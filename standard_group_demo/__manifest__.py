@@ -8,11 +8,14 @@ Odoo.sh production build.
     """,
     'author': "Shamim Hossen",
     'category': 'Hidden',
-    'version': '20.0.1.0.0',
+    'version': '20.0.1.1.0',
     'license': 'LGPL-3',
     'depends': [
-        # add the apps the business case needs (e.g. 'sale_management', 'stock', 'project')
         'contacts',
+        'sale_management',
+        'purchase',
+        'mrp',
+        'accountant',
     ],
     'data': [
         'data/res_partner_data.xml',
