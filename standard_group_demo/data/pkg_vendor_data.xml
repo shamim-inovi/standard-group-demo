@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Suppliers (fictitious companies): two paper mills for the kraft reels and one
+         packaging supplier for starch, ink and wire. -->
+
+    <record id="pkg_vendor_shitalakshya" model="res.partner">
+        <field name="name">Shitalakshya Kraft Mills Ltd</field>
+        <field name="is_company" eval="True"/>
+        <field name="street">Kanchpur Industrial Area</field>
+        <field name="city">Narayanganj</field>
+        <field name="zip">1430</field>
+        <field name="country_id" ref="base.bd"/>
+        <field name="email">sales@shitalakshyakraft.example.com</field>
+        <field name="phone">+880 2 7690 1100</field>
+    </record>
+
+    <record id="pkg_vendor_rupsha" model="res.partner">
+        <field name="name">Rupsha Paper &amp; Board Ltd</field>
+        <field name="is_company" eval="True"/>
+        <field name="street">Khalishpur Industrial Belt</field>
+        <field name="city">Khulna</field>
+        <field name="zip">9000</field>
+        <field name="country_id" ref="base.bd"/>
+        <field name="email">orders@rupshaboard.example.com</field>
+        <field name="phone">+880 41 762 3350</field>
+    </record>
+    <record id="pkg_vendor_teesta" model="res.partner">
+        <field name="name">Teesta Packaging Supplies Ltd</field>
+        <field name="is_company" eval="True"/>
+        <field name="street">Tongi Industrial Area</field>
+        <field name="city">Gazipur</field>
+        <field name="zip">1710</field>
+        <field name="country_id" ref="base.bd"/>
+        <field name="email">orders@teestapack.example.com</field>
+        <field name="phone">+880 2 9814 5520</field>
+    </record>
+</odoo>

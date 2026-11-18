@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- The other raw materials of a carton, kept to the minimum:
+         - Corrugation Starch: glues the liners to the fluting to make the board
+         - Flexo Ink - Black: prints the box (printed cartons only)
+         - Stitching Wire: joins the box (the manufacturer's joint)
+         Bought by the pack (Bag 25 kg, Drum 20 kg, Coil 25 kg), stocked and consumed in kg.
+         Tracked by lot: the vendor's batch number, entered at receipt and picked on the MO.
+         Not valued by lot (one FIFO cost per product). No opening stock and no cost: they are
+         bought in the demo (PO > receipt > bill), the first receipt sets the FIFO cost. -->
+
+    <record id="pkg_product_starch" model="product.template">
+        <field name="name">Corrugation Starch</field>
+        <field name="default_code">RM-STARCH</field>
+        <field name="categ_id" ref="pkg_categ_raw_materials"/>
+        <field name="type">consu</field>
+        <field name="is_storable" eval="True"/>
+        <field name="sale_ok" eval="False"/>
+        <field name="purchase_ok" eval="True"/>
+        <field name="uom_id" ref="uom.product_uom_kgm"/>
+        <field name="uom_ids" eval="[Command.set([ref('pkg_uom_bag_25')])]"/>
+        <field name="tracking">lot</field>
+        <field name="description_purchase">Maize starch for the corrugator glue, 25 kg bags</field>
+        <field name="image_1920" type="base64" file="standard_group_demo/static/img/consumables/starch_bag_25kg.png"/>
+    </record>
+
+    <record id="pkg_product_ink_black" model="product.template">
+        <field name="name">Flexo Ink - Black</field>
+        <field name="default_code">RM-INK-BLK</field>
+        <field name="categ_id" ref="pkg_categ_raw_materials"/>
+        <field name="type">consu</field>
+        <field name="is_storable" eval="True"/>
+        <field name="sale_ok" eval="False"/>
+        <field name="purchase_ok" eval="True"/>
+        <field name="uom_id" ref="uom.product_uom_kgm"/>
+        <field name="uom_ids" eval="[Command.set([ref('pkg_uom_drum_20')])]"/>
+        <field name="tracking">lot</field>
+        <field name="description_purchase">Water-based flexographic ink, black, 20 kg drums</field>
+        <field name="image_1920" type="base64" file="standard_group_demo/static/img/consumables/ink_black_drum_20kg.png"/>
+    </record>
+
+    <record id="pkg_product_stitching_wire" model="product.template">
+        <field name="name">Stitching Wire</field>
+        <field name="default_code">RM-WIRE</field>
+        <field name="categ_id" ref="pkg_categ_raw_materials"/>
+        <field name="type">consu</field>
+        <field name="is_storable" eval="True"/>
+        <field name="sale_ok" eval="False"/>
+        <field name="purchase_ok" eval="True"/>
+        <field name="uom_id" ref="uom.product_uom_kgm"/>
+        <field name="uom_ids" eval="[Command.set([ref('pkg_uom_coil_25')])]"/>
+        <field name="tracking">lot</field>
+        <field name="description_purchase">Galvanised flat stitching wire for carton joints, 25 kg coils</field>
+        <field name="image_1920" type="base64" file="standard_group_demo/static/img/consumables/stitching_wire_coil_25kg.png"/>
+    </record>
+
+    <!-- One supplier for all three, prices per pack (BDT), minimum one pack -->
+    <record id="pkg_supplierinfo_teesta_starch" model="product.supplierinfo">
+        <field name="product_tmpl_id" ref="pkg_product_starch"/>
+        <field name="partner_id" ref="pkg_vendor_teesta"/>
+        <field name="uom_id" ref="pkg_uom_bag_25"/>
+        <field name="min_qty">1</field>
+        <field name="price">1875.00</field>
+        <field name="delay">5</field>
+    </record>
+    <record id="pkg_supplierinfo_teesta_ink_black" model="product.supplierinfo">
+        <field name="product_tmpl_id" ref="pkg_product_ink_black"/>
+        <field name="partner_id" ref="pkg_vendor_teesta"/>
+        <field name="uom_id" ref="pkg_uom_drum_20"/>
+        <field name="min_qty">1</field>
+        <field name="price">9600.00</field>
+        <field name="delay">7</field>
+    </record>
+    <record id="pkg_supplierinfo_teesta_stitching_wire" model="product.supplierinfo">
+        <field name="product_tmpl_id" ref="pkg_product_stitching_wire"/>
+        <field name="partner_id" ref="pkg_vendor_teesta"/>
+        <field name="uom_id" ref="pkg_uom_coil_25"/>
+        <field name="min_qty">1</field>
+        <field name="price">4125.00</field>
+        <field name="delay">7</field>
+    </record>
+</odoo>

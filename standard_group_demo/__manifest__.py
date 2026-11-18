@@ -8,17 +8,31 @@ Odoo.sh production build.
     """,
     'author': "Shamim Hossen",
     'category': 'Hidden',
-    'version': '20.0.1.1.0',
+    'version': '20.0.2.4.0',
     'license': 'LGPL-3',
     'depends': [
         'contacts',
+        'product',
+        'uom',
+        'stock',
         'sale_management',
         'purchase',
+        'purchase_stock',  # buying raw materials from their vendor
         'mrp',
         'accountant',
+        'l10n_bd',  # Bangladesh chart of accounts, company in BDT
     ],
     'data': [
-        'data/res_partner_data.xml',
+        'data/pkg_company_data.xml',
+        'data/pkg_uom_data.xml',
+        'data/pkg_vendor_data.xml',
+        # paper reels (liner and fluting) bought by the mill's reel, stocked in kg, one lot per reel
+        'data/pkg_paper_reel_data.xml',
+        'data/pkg_paper_stock_data.xml',
+        # starch, ink and stitching wire: bought by bag/drum/coil, stocked in kg, by lot
+        'data/pkg_consumable_data.xml',
+        # Carton Box: 18 variants (ply x size x paper grade), one BoM each (per 100), pricelist
+        'data/pkg_carton_data.xml',
     ],
     'post_init_hook': 'post_init_hook',
 }

@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<odoo>
-    <!-- Clients and contacts of the Standard Group business case. -->
-    <record id="partner_sample_client" model="res.partner">
-        <field name="name">Sample Client Ltd</field>
-        <field name="is_company" eval="True"/>
-        <field name="email">contact@sample-client.example.com</field>
-    </record>
-</odoo>

@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Paper is stocked in kg (uom.product_uom_kgm) and bought by the reel (below). -->
+
+    <!-- Show units of measure and lots everywhere, as the Settings checkboxes do. -->
+    <record id="base.group_user" model="res.groups">
+        <field name="implied_ids" eval="[Command.link(ref('uom.group_uom')), Command.link(ref('stock.group_production_lot'))]"/>
+    </record>
+
+    <!-- Kraft paper is bought by the reel. A reel's weight depends on the mill (brand), so each
+         mill has its own reel unit, relative to kg with that mill's nominal reel weight.
+         Stock, cost and BoMs stay in kg: the PO in reels becomes a receipt in kg, each reel is
+         received as a lot with its ACTUAL weight, and the bill follows the received kg
+         (bill on received quantities), e.g. 19.8660 reels of 500 kg = 9,933 kg. -->
+    <record id="pkg_uom_reel_shitalakshya" model="uom.uom">
+        <field name="name">Reel - Shitalakshya (~500 kg)</field>
+        <field name="relative_factor">500</field>
+        <field name="relative_uom_id" ref="uom.product_uom_kgm"/>
+    </record>
+    <record id="pkg_uom_reel_rupsha" model="uom.uom">
+        <field name="name">Reel - Rupsha (~450 kg)</field>
+        <field name="relative_factor">450</field>
+        <field name="relative_uom_id" ref="uom.product_uom_kgm"/>
+    </record>
+
+    <!-- 4 decimals on quantities: a reel bill is the received kg converted back to reels
+         (9,933 kg / 500 = 19.866 reels); with 2 decimals it would round to 19.87 and over-bill. -->
+    <function model="decimal.precision" name="write"
+              eval="[[ref('uom.decimal_product_uom')], {'digits': 4}]"/>
+
+    <!-- Starch, ink and wire come in fixed packs: bought by the pack, stocked and consumed in kg
+         (a BoM uses 1.80 kg of starch per 100 cartons, not a whole bag). -->
+    <record id="pkg_uom_bag_25" model="uom.uom">
+        <field name="name">Bag (25 kg)</field>
+        <field name="relative_factor">25</field>
+        <field name="relative_uom_id" ref="uom.product_uom_kgm"/>
+    </record>
+    <record id="pkg_uom_drum_20" model="uom.uom">
+        <field name="name">Drum (20 kg)</field>
+        <field name="relative_factor">20</field>
+        <field name="relative_uom_id" ref="uom.product_uom_kgm"/>
+    </record>
+    <record id="pkg_uom_coil_25" model="uom.uom">
+        <field name="name">Coil (25 kg)</field>
+        <field name="relative_factor">25</field>
+        <field name="relative_uom_id" ref="uom.product_uom_kgm"/>
+    </record>
+</odoo>

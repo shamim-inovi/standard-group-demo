@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <!-- Standard Group is a Bangladesh company: load the Bangladesh chart of accounts.
+         It also sets the company country to Bangladesh and its currency to BDT (activated).
+         Allowed only while there is no accounting entry, hence noupdate: run once, on install. -->
+    <function model="account.chart.template" name="try_loading">
+        <value>bd</value>
+        <value eval="ref('base.main_company')"/>
+        <value eval="False"/>
+    </function>
+</odoo>
