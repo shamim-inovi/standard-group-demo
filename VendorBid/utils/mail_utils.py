@@ -11,9 +11,11 @@ def get_smtp_server_email(env: Environment):
     mail_server = env['ir.mail_server'].sudo().search([], order='sequence', limit=1)
     if mail_server.smtp_user and '@' in mail_server.smtp_user:
         return mail_server.smtp_user
+    # a request without a user (auth='none') has no company: take the main one
+    company = env.company or env['res.company'].sudo().search([], limit=1)
     return (
-        env['ir.mail_server'].sudo()._get_default_from_address()
-        or env.company.sudo().email_formatted
+        env['ir.mail_server'].sudo().with_company(company)._get_default_from_address()
+        or company.sudo().email_formatted
         or None
     )
 

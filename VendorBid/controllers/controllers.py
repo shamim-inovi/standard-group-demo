@@ -21,8 +21,9 @@ class SupplierRegistration(http.Controller):
         ctx['categories'] = request.env['product.category'].sudo().search([])
         return request.render('VendorBid.portal_supplier_registration', ctx)
 
-    # Odoo 19+: auth='none' routes are read-only by default, these write the OTP
-    @http.route(['/supplies/register/send-otp'], type='jsonrpc', auth='none', methods=['POST'], readonly=False)
+    # auth='public', not 'none': with 'none' there is no user, hence no company, and the email
+    # gets no sender (Odoo takes the default sender from the company's alias domain)
+    @http.route(['/supplies/register/send-otp'], type='jsonrpc', auth='public', methods=['POST'])
     def send_otp(self, **kw):
         """
         Sends an OTP to the given mobile number
@@ -46,8 +47,7 @@ class SupplierRegistration(http.Controller):
             return utils.format_response('error', 'Failed to send OTP')
         return utils.format_response('success', 'OTP sent successfully to your email address')
 
-    # Odoo 19+: auth='none' routes are read-only by default, these write the OTP
-    @http.route(['/supplies/register/verify-otp'], type='jsonrpc', auth='none', methods=['POST'], readonly=False)
+    @http.route(['/supplies/register/verify-otp'], type='jsonrpc', auth='public', methods=['POST'])
     def verify_otp(self, **kw):
         """
         Verifies the OTP
