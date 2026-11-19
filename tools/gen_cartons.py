@@ -200,7 +200,7 @@ w('''<?xml version="1.0" encoding="utf-8"?>
 
     <!-- The edge trim and the slots cut out of the board, baled and sold to paper recyclers by
          the kg. Produced by every carton MO (by-product), valued at its resale value. -->
-    <record id="pkg_product_paper_trim_waste" model="product.template">
+    <record id="pkg_product_paper_trim_waste" model="product.template" context="{'default_uom_id': ref('uom.product_uom_kgm')}">
         <field name="name">Paper Trim Waste</field>
         <field name="default_code">__SCRAP_CODE__</field>
         <field name="categ_id" ref="pkg_categ_finished_goods"/>
@@ -208,7 +208,6 @@ w('''<?xml version="1.0" encoding="utf-8"?>
         <field name="is_storable" eval="True"/>
         <field name="sale_ok" eval="True"/>
         <field name="purchase_ok" eval="False"/>
-        <field name="uom_id" ref="uom.product_uom_kgm"/>
         <field name="list_price">__SCRAP_PRICE__</field>
         <field name="description_sale">Corrugated board trim and slot waste, baled, for recycling</field>
         <field name="image_1920" type="base64" file="standard_group_demo/static/img/carton/paper_trim_waste.png"/>
@@ -262,14 +261,13 @@ w('''
     <function model="stock.route" name="write"
               eval="[[ref('stock.route_warehouse0_mto')], {'active': True}]"/>
 
-    <record id="pkg_product_carton" model="product.template">
+    <record id="pkg_product_carton" model="product.template" context="{'default_uom_id': ref('uom.product_uom_unit')}">
         <field name="name">Carton Box</field>
         <field name="categ_id" ref="pkg_categ_finished_goods"/>
         <field name="type">consu</field>
         <field name="is_storable" eval="True"/>
         <field name="sale_ok" eval="True"/>
         <field name="purchase_ok" eval="False"/>
-        <field name="uom_id" ref="uom.product_uom_unit"/>
         <!-- Made to order: a confirmed sales order creates the MO (the Manufacture route applies
              by itself, from the BoM). -->
         <field name="route_ids" eval="[Command.link(ref('stock.route_warehouse0_mto'))]"/>

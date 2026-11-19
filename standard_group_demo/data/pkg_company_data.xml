@@ -1,11 +1,52 @@
 <?xml version="1.0" encoding="utf-8"?>
-<odoo noupdate="1">
-    <!-- Standard Group is a Bangladesh company: load the Bangladesh chart of accounts.
-         It also sets the company country to Bangladesh and its currency to BDT (activated).
-         Allowed only while there is no accounting entry, hence noupdate: run once, on install. -->
-    <function model="account.chart.template" name="try_loading">
-        <value>bd</value>
-        <value eval="ref('base.main_company')"/>
-        <value eval="False"/>
+<odoo>
+    <data noupdate="1">
+        <!-- Standard Group is a Bangladesh company: load the Bangladesh chart of accounts.
+             It also sets the company country to Bangladesh and its currency to BDT (activated).
+             Allowed only while there is no accounting entry, hence noupdate: run once, on install. -->
+        <function model="account.chart.template" name="try_loading">
+            <value>bd</value>
+            <value eval="ref('base.main_company')"/>
+            <value eval="False"/>
+        </function>
+    </data>
+
+    <!-- Addresses (fictitious): the head office at Mohakhali is the company's address (on
+         invoices, quotations and POs); the factory at Savar is where the goods are made, received
+         and shipped from, so it is the warehouse's address.
+         The company partner (base.main_partner) and the warehouse (stock.warehouse0) are noupdate
+         in Odoo: written by a function, which runs on every update, so edit them here. -->
+    <function model="res.partner" name="write">
+        <value eval="[ref('base.main_partner')]"/>
+        <value eval="{
+            'street': 'Level 9, 26 Mohakhali C/A',
+            'street2': 'Mohakhali Commercial Area',
+            'city': 'Dhaka',
+            'zip': '1212',
+            'state_id': ref('base.state_bd_c'),
+            'country_id': ref('base.bd'),
+            'phone': '+880 2 5506 3300',
+            'email': 'info@standardgroup.example.com',
+            'website': 'https://www.standardgroup.example.com',
+        }"/>
+    </function>
+
+    <record id="pkg_partner_factory_1" model="res.partner">
+        <field name="name">Factory 1 (Savar)</field>
+        <field name="parent_id" ref="base.main_partner"/>
+        <field name="type">delivery</field>
+        <field name="street">Plot 27, Zirabo Industrial Area</field>
+        <field name="street2">Ashulia, Savar</field>
+        <field name="city">Dhaka</field>
+        <field name="zip">1341</field>
+        <field name="state_id" ref="base.state_bd_c"/>
+        <field name="country_id" ref="base.bd"/>
+        <field name="phone">+880 2 7791 2200</field>
+        <field name="email">factory1@standardgroup.example.com</field>
+    </record>
+
+    <function model="stock.warehouse" name="write">
+        <value eval="[ref('stock.warehouse0')]"/>
+        <value eval="{'partner_id': ref('pkg_partner_factory_1')}"/>
     </function>
 </odoo>
