@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="supplies.graph">
+        <canvas t-ref="this.chartRef"/>
+    </t>
+</templates>

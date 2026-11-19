@@ -1,0 +1,178 @@
+[![License: LGPL v3](https://img.shields.io/badge/License-LGPL%20v3-blue.svg)](https://www.gnu.org/licenses/lgpl-3.0)
+
+> **Odoo 20 port** of VendorBid 18.0 (BJIT Limited, LGPL-3), version 20.0.1.0.0. What changed:
+>
+> - **Security**: `ir.model.access.csv` and the record rules are merged into `security/ir.access.csv`
+>   (Odoo 20's `ir.access`); the groups belong to a `res.groups.privilege`. The "portal: own
+>   partner" rule is dropped (Odoo already limits portal users to their own commercial partner).
+> - **Bank**: Odoo 20 has no `res.bank`. The bank's name and SWIFT/BIC are fields of the account
+>   (`bank_name`, `bank_bic`), `acc_number`/`acc_holder_name` became `account_number`/`holder_name`;
+>   the IBAN is a field added on `res.partner.bank`.
+> - **Renamed fields**: users `groups_id` -> `group_ids` (`all_group_ids` to search with implied
+>   groups), PO line `product_uom` -> `uom_id`, `taxes_id` -> `tax_ids`, PO `notes` -> `note`;
+>   `res.partner` lost `mobile` and `company_type` (`is_company` is computed).
+> - **Binary fields** are read as a `BinaryValue` and written as base64 text, no longer bytes:
+>   `utils/schemas.py` converts at both ends (`to_odoo_binary`, `from_odoo_binary`).
+> - **Portal home cards** are `portal.entry` records (`data/portal_entry_data.xml`), shown to
+>   suppliers or requesters by `models/portal_entry.py`.
+> - **Dashboard** ported to Owl 3 (`proxy`, signals, `useProps`, `this.` in templates) and Odoo's own
+>   Chart.js bundle (no CDN). jQuery is no longer in Odoo: the registration page uses the copy in
+>   `static/lib/jquery`.
+> - Routes: `type='json'` -> `'jsonrpc'`; the OTP routes are `readonly=False` (`auth='none'` routes
+>   are read-only by default). QWeb `t-esc` -> `t-out`, `get_param` -> `get_str`.
+> - Python libraries: `pydantic`, `email-validator` (in the repository's `requirements.txt`).
+
+
+# Supplies (Procurement Management System)
+
+This Odoo project implements an Odoo 17 solution for supplier registration, RFP creation, and quotation management. It is designed as a containerized application for ease of development and production deployment. This repository includes all necessary Docker, Nginx, and configuration files.
+
+## Table of Contents
+
+- [Supplies (Procurement Management System)](#supplies-procurement-management-system)
+  - [Table of Contents](#table-of-contents)
+  - [Overview](#overview)
+  - [Dependencies](#dependencies)
+  - [Prerequisites](#prerequisites)
+  - [Installation](#installation)
+    - [Method 1: Simple Run](#method-1-simple-run)
+    - [Method 2: Build the Image](#method-2-build-the-image)
+  - [Odoo Setup](#odoo-setup)
+  - [Customization](#customization)
+  - [Additional Notes](#additional-notes)
+  - [Release Notes](#release-notes)
+    - [v1.0.0 (Initial Release) - 2025-02-25](#v100-initial-release---2025-02-25)
+
+## Overview
+
+This project is built on Odoo 17 and is containerized using Docker. It integrates with Nginx as a reverse proxy to ensure smooth request handling and security. The solution leverages additional Python libraries, including Pydantic 2 and the Pydantic email validator, and depends on the wkhtml2pdf binary. The project is intended to run on Ubuntu 24.
+
+## Dependencies
+
+- **Odoo 18**
+- **wkhtml2pdf Binary**
+- **Ubuntu 24**
+- **Additional Python Libraries:**
+  - Pydantic 2
+  - Pydantic email validator
+
+## Prerequisites
+
+- [Docker](https://www.docker.com/get-started)
+- [Docker Compose](https://docs.docker.com/compose/install/)
+- Git for cloning repositories
+
+## Installation
+
+### Method 1: Simple Run
+
+1. **Clone the Supplies Repository:**
+
+   ```bash
+   git clone --branch main --single-branch https://github.com/rnium/supplies.git supplies
+   ```
+
+2. **Pull the Prebuilt Image:**
+
+   ```bash
+   docker-compose pull
+   ```
+
+3. **Run the Containers in Detached Mode:**
+
+   ```bash
+   docker-compose up -d
+   ```
+
+### Method 2: Build the Image
+
+1. **Clone the Docker Branch:**
+
+   ```bash
+   git clone --branch supplies-docker --single-branch https://github.com/rnium/supplies.git supplies-docker
+   ```
+
+2. **Enter the Directory:**
+
+   ```bash
+   cd supplies-docker
+   ```
+
+3. **Clone the Supplies Repository:**
+
+   Inside the `supplies-docker` directory, run:
+
+   ```bash
+   git clone --branch rony_30207_final_project --single-branch https://github.com/rnium/supplies.git supplies
+   ```
+
+4. **Prepare the Enterprise Code:**
+
+   Copy your Odoo 17 enterprise code into the current folder and rename the folder to `enterprise` (as expected by the Dockerfile).
+
+5. **Build the Docker Image:**
+
+   ```bash
+   docker-compose build
+   ```
+
+6. **Start the Containers:**
+
+   ```bash
+   docker-compose up
+   ```
+
+## Odoo Setup
+
+After the containers are running, follow these steps to complete the Odoo configuration:
+
+1. **Create a New Database:**
+   - Open your web browser and navigate to your Odoo instance (usually at `http://localhost:80`).
+   - On the database management screen, click **"Create Database"**.
+   - Fill in the required details such as the master password, database name, email, password, and company information.
+   - Click **"Create Database"** to proceed.
+
+2. **Install the 'Supplies' Module:**
+   - Once logged into Odoo, navigate to the **Apps** menu.
+   - If you don’t see the Supplies module, click on **"Update Apps List"** to refresh the available modules.
+   - Search for **"Supplies"**.
+   - Click **"Install"** next to the Supplies module.
+
+3. **User Management:**
+   - Navigate to **Settings > Users & Companies > Users**.
+   - Create new user accounts as needed.
+   - Assign appropriate groups to each user:
+     - **Reviewer:** For users responsible for reviewing supplier registrations and quotations.
+     - **Approver:** For users with final approval rights over supplier registrations and RFPs.
+   - Configure additional user settings and access rights as required.
+
+## Customization
+
+- **Nginx Configuration:**  
+  You can customize the `nginx.conf` file to meet your requirements. For production deployment, ensure you configure the server hostname and implement other necessary security optimizations.
+
+- **Odoo Configuration:**  
+  The `odoodocker.conf` file is available for adjustments. Modify it according to your deployment environment or performance needs.
+
+- **Docker Compose:**  
+  Feel free to edit the `docker-compose.yml` file to change service configurations, add volumes, or update environment variables.
+
+## Additional Notes
+
+- **Production Deployment:**  
+  When deploying to production, it is recommended to review and adjust the Nginx settings for SSL termination, load balancing, and other security measures.
+
+- **Further Customizations:**  
+  Users can extend and customize other configuration files and services (such as the Odoo enterprise code and additional libraries) based on their project needs.
+
+## Release Notes
+
+### v1.0.0 (Initial Release) - 2025-02-25
+- Released the initial version of the Supplies (Procurement Management System).
+- Implemented supplier registration with email OTP verification.
+- Developed the two-step verification process for supplier account creation.
+- Introduced RFP creation, publication, and quotation management features.
+- Configured Docker containerization, Nginx reverse proxy, and Odoo 17 integration.
+- Provided basic user management with roles for Reviewer and Approver.
+- Established core dependencies including wkhtml2pdf, Pydantic 2, and Pydantic email validator.
+- Licensed under GNU LGPL-3.0.

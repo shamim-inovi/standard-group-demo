@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="portal_entry_bid_on_rfp" model="portal.entry">
+        <field name="name">Bid on RFP</field>
+        <field name="description">View Request for Purchases</field>
+        <field name="url">/my/supplies</field>
+        <field name="image" type="bytes" file="purchase/static/src/img/calculator.svg"/>
+        <field name="category">vendor_category</field>
+        <field name="is_config_card" eval="True"/>
+        <field name="vendorbid_audience">supplier</field>
+        <field name="sequence" eval="110"/>
+    </record>
+
+    <record id="portal_entry_my_bids" model="portal.entry">
+        <field name="name">My Bids</field>
+        <field name="description">Requests for Quotation</field>
+        <field name="url">/my/supplies/rfq</field>
+        <field name="image" type="bytes" file="web/static/img/rfq.svg"/>
+        <field name="category">vendor_category</field>
+        <field name="is_config_card" eval="True"/>
+        <field name="vendorbid_audience">supplier</field>
+        <field name="sequence" eval="120"/>
+    </record>
+
+    <record id="portal_entry_request_rfp" model="portal.entry">
+        <field name="name">Request for Purchase</field>
+        <field name="description">RFP request</field>
+        <field name="url">/my/supplies/request/rfp/</field>
+        <field name="image" type="bytes" file="web/static/img/rfq.svg"/>
+        <field name="category">vendor_category</field>
+        <field name="is_config_card" eval="True"/>
+        <field name="vendorbid_audience">requester</field>
+        <field name="sequence" eval="110"/>
+    </record>
+
+    <record id="portal_entry_your_rfps" model="portal.entry">
+        <field name="name">Your RFPs</field>
+        <field name="description">View RFPs you've posted</field>
+        <field name="url">/my/supplies</field>
+        <field name="image" type="bytes" file="web/static/img/folder.svg"/>
+        <field name="category">vendor_category</field>
+        <field name="is_config_card" eval="True"/>
+        <field name="vendorbid_audience">requester</field>
+        <field name="sequence" eval="120"/>
+    </record>
+</odoo>

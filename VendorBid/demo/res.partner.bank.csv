@@ -1,0 +1,12 @@
+id,holder_name,account_number,bank_name,bank_bic,iban,partner_id:id,branch_address
+bank_account_1,Azharul Islam,0000000001,ABC BANK LTD,HSBCBDDH,IBAN0000000001,supplier_1,"Banani, Dhaka"
+bank_account_2,Karim Ahmed,0000000002,DBBL,DBBLBDH,IBAN0000000002,supplier_2,"Gulshan, Dhaka"
+bank_account_3,Mehedi Hasan,0000000003,SCB,SCBLBDH,IBAN0000000003,supplier_3,"Dhanmondi, Dhaka"
+bank_account_4,Nusrat Jahan,0000000004,EBL,EBLBDH,IBAN0000000004,supplier_4,"Mirpur, Dhaka"
+bank_account_5,Rafiqul Islam,0000000005,BBL,BRACBDH,IBAN0000000005,supplier_5,"Uttara, Dhaka"
+bank_account_6,Fatema Begum,0000000006,UCBLd,UCBLBDH,IBAN0000000006,supplier_6,"Motijheel, Dhaka"
+bank_account_7,Kamal Hossain,0000000007,OBL,OBLBDH,IBAN0000000007,supplier_7,"Bashundhara, Dhaka"
+bank_account_8,Nasrin Akter,0000000008,PBL,PRBLBDH,IBAN0000000008,supplier_8,"Khilgaon, Dhaka"
+bank_account_9,Jahid Hasan,0000000009,TBLd,TBLBDH,IBAN0000000009,supplier_9,"Paltan, Dhaka"
+bank_account_10,Rafiq Ahmed,0000000010,SIBL,SJIBBDH,IBAN0000000010,supplier_10,"Farmgate, Dhaka"
+bank_account_11,Sohel Rana,0000000011,ABC BANK LTD,HSBCBDDH,IBAN0000000001,supplier_11,"Elephant Road, Dhaka"
