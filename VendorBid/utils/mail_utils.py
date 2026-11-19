@@ -2,8 +2,20 @@ from odoo.api import Environment
 from .common import get_descendant_category_ids
 
 def get_smtp_server_email(env: Environment):
+    """
+    The sender of VendorBid's emails: the login of the first outgoing mail server when it is an
+    email address, else Odoo's default sender (the company's alias domain, e.g.
+    notifications@<domain>, as on Odoo.sh), else the company's email. Never empty: an empty
+    sender makes Odoo refuse the email when no alias domain is set.
+    """
     mail_server = env['ir.mail_server'].sudo().search([], order='sequence', limit=1)
-    return mail_server.smtp_user
+    if mail_server.smtp_user and '@' in mail_server.smtp_user:
+        return mail_server.smtp_user
+    return (
+        env['ir.mail_server'].sudo()._get_default_from_address()
+        or env.company.sudo().email_formatted
+        or None
+    )
 
 def get_approver_emails(env: Environment) -> str:
     group = env.ref('VendorBid.group_supplies_approver')
