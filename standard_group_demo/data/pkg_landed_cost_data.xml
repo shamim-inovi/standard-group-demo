@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Transport of purchased goods to our warehouse, added to their stock value as a landed
+         cost: bill the transporter with this product, then "Create Landed Costs" on the bill and
+         pick the receipt(s). Split by quantity: our raw materials are all stocked in kg, so this
+         spreads the transport per kg received.
+
+         Accounts: the Services category's expense account (610010 Expense Clearing Account on
+         the Bangladesh chart). The bill debits it, the landed cost credits it back and debits
+         the stock account (115100), so the clearing account nets to zero. -->
+    <record id="pkg_product_inbound_transport" model="product.template">
+        <field name="name">Inbound Transport</field>
+        <field name="default_code">LC-TRANSPORT</field>
+        <field name="categ_id" ref="product.product_category_services"/>
+        <field name="type">service</field>
+        <field name="sale_ok" eval="False"/>
+        <field name="purchase_ok" eval="True"/>
+        <field name="landed_cost_ok" eval="True"/>
+        <field name="split_method_landed_cost">by_quantity</field>
+        <field name="description_purchase">Truck trip: purchased goods to the Standard Group warehouse</field>
+    </record>
+
+    <!-- The transporter's rate: per truck trip (1 unit = 1 trip), booked the day before. -->
+    <record id="pkg_supplierinfo_meghna_inbound_transport" model="product.supplierinfo">
+        <field name="product_tmpl_id" ref="pkg_product_inbound_transport"/>
+        <field name="partner_id" ref="pkg_vendor_meghna_transport"/>
+        <field name="uom_id" ref="uom.product_uom_unit"/>
+        <field name="min_qty">1</field>
+        <field name="price">3000.00</field>
+        <field name="delay">1</field>
+    </record>
+</odoo>

@@ -134,6 +134,18 @@ Bought by the pack, stocked and consumed in kg:
 
 No opening stock and no cost: buy them in the demo before the first MO.
 
+## Transport: landed cost
+
+**Inbound Transport** (service, *Is a Landed Cost*, split **By Quantity**) adds the transport of a
+purchase to the stock value of its receipt. Transporter: **Meghna Transport Agency** (Dhaka),
+3,000 BDT per truck trip. Make a PO to Meghna for 1 trip (the price comes from its vendor line),
+set the trip received, create the bill, click **Create Landed Costs** on it, pick the receipt,
+**Compute**, **Validate**. (A bill typed from scratch takes the product's Cost, 0: type the
+price.) Our raw materials are all
+stocked in kg, so *By Quantity* spreads it per kg: 3,000 BDT on 830 kg (80 ink, 500 starch, 250
+wire) = 3.61 BDT/kg, e.g. starch 75 -> 78.61 BDT/kg. Entry: Dr 115100 / Cr 610010 Expense Clearing
+(which the transporter's bill debits), so the transport ends up in stock, then in the MO cost.
+
 ## Carton Box: variants and BoMs
 
 One finished product, **Carton Box** (*Finished Goods*, FIFO, perpetual), with

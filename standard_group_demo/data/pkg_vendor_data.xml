@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <!-- Suppliers (fictitious companies): two paper mills for the kraft reels and one
-         packaging supplier for starch, ink and wire. -->
+    <!-- Suppliers (fictitious companies): two paper mills for the kraft reels, one
+         packaging supplier for starch, ink and wire, and one transporter (Inbound Transport). -->
 
     <record id="pkg_vendor_shitalakshya" model="res.partner">
         <field name="name">Shitalakshya Kraft Mills Ltd</field>
@@ -33,5 +33,16 @@
         <field name="country_id" ref="base.bd"/>
         <field name="email">orders@teestapack.example.com</field>
         <field name="phone">+880 2 9814 5520</field>
+    </record>
+
+    <record id="pkg_vendor_meghna_transport" model="res.partner">
+        <field name="name">Meghna Transport Agency</field>
+        <field name="is_company" eval="True"/>
+        <field name="street">Tejgaon Truck Stand</field>
+        <field name="city">Dhaka</field>
+        <field name="zip">1208</field>
+        <field name="country_id" ref="base.bd"/>
+        <field name="email">booking@meghnatransport.example.com</field>
+        <field name="phone">+880 2 5501 7740</field>
     </record>
 </odoo>
