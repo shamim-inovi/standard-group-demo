@@ -137,7 +137,6 @@
         const contacts = [
             ['Rafiqul Islam', 'rafiq', '+880 1711 ' + randomDigits(6)],
             ['Nasrin Akter', 'accounts', '+880 1819 ' + randomDigits(6)],
-            ['Kamal Hossain', 'md', '+880 1912 ' + randomDigits(6)],
         ];
         contacts.forEach(([name, mailbox, phone], i) => {
             const n = i + 1;

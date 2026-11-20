@@ -96,7 +96,6 @@
                                 <group string="Contact Information">
                                     <field name="primary_contact_id" readonly="1"/>
                                     <field name="finance_contact_id" readonly="1"/>
-                                    <field name="authorized_contact_id" readonly="1"/>
                                 </group>
                                 <group string="Trade Information">
                                     <field name="trade_license_number" readonly="1"/>

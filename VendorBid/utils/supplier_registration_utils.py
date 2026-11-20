@@ -7,7 +7,6 @@ def get_child_contacts(self):
     contact_function_mapping = {
         'primary_contact_id': 'Primary Contact',
         'finance_contact_id': 'Finance Contact',
-        'authorized_contact_id': 'Authorized Contact'
     }
     for field_name, field_label in contact_function_mapping.items():
         contact = getattr(self, field_name)

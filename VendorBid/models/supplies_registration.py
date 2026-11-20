@@ -29,7 +29,6 @@ class SuppliesRegistrationContact(models.Model):
         used_contact_ids = (
             all_registrations.mapped('primary_contact_id').ids +
             all_registrations.mapped('finance_contact_id').ids +
-            all_registrations.mapped('authorized_contact_id').ids +
             all_registrations.mapped('client_ref_ids').ids
         )
         dangling_contacts = self.search([('id', 'not in', used_contact_ids)])
@@ -89,7 +88,6 @@ class SuppliesRegistration(models.TransientModel):
     # -------------------------
     primary_contact_id = fields.Many2one('supplies.contact', string='Primary Contact', required=True)
     finance_contact_id = fields.Many2one('supplies.contact', string='Finance Contact', required=True)
-    authorized_contact_id = fields.Many2one('supplies.contact', string='Authorized Contact', required=True)
     client_ref_ids = fields.Many2many('supplies.contact', string='Client References')
 
     expiry_date = fields.Date(string='Expiry Date')

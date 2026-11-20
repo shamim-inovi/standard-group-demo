@@ -39,7 +39,7 @@ def validate_email_address(request, email: str) -> Tuple[bool, str]:
 
 def create_supplier_registration(env: Environment, data: dict):
     # create the contacts first
-    contact_names = ['primary_contact_id', 'finance_contact_id', 'authorized_contact_id']
+    contact_names = ['primary_contact_id', 'finance_contact_id']
     for name in contact_names:
         contact_data = data.pop(name, None)
         if not contact_data:
@@ -82,7 +82,6 @@ def format_labels(*labels):
         'vat': "Tax Identification Number",
         'primary_contact_id': 'Primary Contact',
         'finance_contact_id': 'Finance Contact',
-        'authorized_contact_id': 'Authorized Contact',
         'acc_number': 'Account Number',
         'client_ref_ids': 'Client Reference'
     }

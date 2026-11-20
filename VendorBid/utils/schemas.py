@@ -98,7 +98,6 @@ class SupplierRegistrationSchema(BaseModel):
     commencement_date: Optional[date] = None
     primary_contact_id: ContactSchema
     finance_contact_id: Optional[ContactSchema] = None
-    authorized_contact_id: Optional[ContactSchema] = None
     expiry_date: Optional[date] = None
     # Bank info
     bank_name: str
@@ -146,7 +145,6 @@ class SupplierRegistrationSchema(BaseModel):
         contact_mapping = {
             'contact_1': 'primary_contact_id',
             'contact_2': 'finance_contact_id',
-            'contact_3': 'authorized_contact_id'
         }
         for key in contact_mapping.keys():
             if key in grouped_data:

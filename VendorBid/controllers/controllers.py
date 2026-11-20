@@ -11,7 +11,7 @@ import json
 
 class SupplierRegistration(http.Controller):
     @http.route(['/supplies/register'], type='http', auth='public', website=True)
-    def show_supplier_registration(self):
+    def show_supplier_registration(self, **kw):
         """
         Renders the supplier registration page  '
         """

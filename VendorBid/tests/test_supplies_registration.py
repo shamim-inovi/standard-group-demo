@@ -11,7 +11,6 @@ class TestSuppliesRegistration(TransactionCase):
         # Create test contacts
         self.contact_1 = self.env['supplies.contact'].create({'name': 'John Primary', 'email': 'john@example.com'})
         self.contact_2 = self.env['supplies.contact'].create({'name': 'Jane Finance', 'email': 'jane@example.com'})
-        self.contact_3 = self.env['supplies.contact'].create({'name': 'Jack Authorized', 'email': 'jack@example.com'})
         self.client_ref = self.env['supplies.contact'].create({'name': 'Client X', 'email': 'client@example.com'})
 
         self.registration = self.env['supplies.registration'].create({
@@ -22,7 +21,6 @@ class TestSuppliesRegistration(TransactionCase):
             'street': '123 Street',
             'primary_contact_id': self.contact_1.id,
             'finance_contact_id': self.contact_2.id,
-            'authorized_contact_id': self.contact_3.id,
             'client_ref_ids': [(6, 0, [self.client_ref.id])],
             'bank_name': 'Test Bank',
             'branch_address': 'Branch Street',
