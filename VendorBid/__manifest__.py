@@ -16,7 +16,7 @@
     # Check https://github.com/odoo/odoo/blob/15.0/odoo/addons/base/data/ir_module_category_data.xml
     # for the full list
     'category': 'Purchases',
-    'version': '20.0.1.0.8',
+    'version': '20.0.1.0.9',
     # any module necessary for this one to work correctly
     'depends': ['purchase', 'website','contacts'],
     'live_test_url': 'https://vendorbid.app-odoo.bjitgroup.org/app/preview',

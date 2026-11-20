@@ -133,38 +133,7 @@
                             </group>
                         </page>
 
-                        <!-- Client References Page -->
-                        <page string="Client References">
-                            <field name="client_ref_ids" readonly="1">
-                                <kanban >
-                                    <field name="name" readonly="1"/>
-                                    <field name="email" readonly="1"/>
-                                    <field name="phone" readonly="1"/>
-                                    <field name="address" readonly="1"/>
-                                    <templates>
-                                        <t t-name="card">
-                                            <div class="o_kanban_record">
-                                                <strong class="o_kanban_record_title">
-                                                    <field name="name" readonly="1"/>
-                                                </strong>
-                                                <span class="o_kanban_record_subtitle">
-                                                    <i class="fa fa-envelope me-2" title="Email"/>
-                                                    <field name="email" readonly="1"/>
-                                                </span>
-                                                <span class="o_kanban_record_subtitle">
-                                                    <i class="fa fa-phone me-2" title="Phone"/>
-                                                    <field name="phone" readonly="1"/>
-                                                </span>
-                                                <span class="o_kanban_record_subtitle">
-                                                    <i class="fa fa-map-marker me-2" title="Address"/>
-                                                    <field name="address" readonly="1"/>
-                                                </span>
-                                            </div>
-                                        </t>
-                                    </templates>
-                                </kanban>
-                            </field>
-                        </page>
+                        <!-- no Client References page: the registration form no longer asks for them -->
 
                         <!-- Documents Page -->
                         <page string="Documents">
