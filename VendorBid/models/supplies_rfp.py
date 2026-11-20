@@ -155,27 +155,21 @@ class SuppliesRfp(models.Model):
 
     def action_view_all_rfq(self):
         """
-                Returns an action to open a list view of all RFQs related to the current RFP.
-
-                Depending on the user's group and the RFQ state, the domain will filter the RFQs.
-
-                If the user is an approver, it filters for recommended RFQs only.
-                Otherwise, it shows all RFQs associated with the RFP.
-
-                Args:
-                    self: The current instance of the RFP record.
-
-                Returns:
-                    dict: The action dictionary to open the RFQs in the appropriate view.
+        The requisition's quotations, side by side to compare: the officer scores them (inline)
+        and recommends the best (select, then Recommend); the manager accepts one (select, then
+        Accept). Recommended quotations show in green.
         """
-        action = self.env['ir.actions.act_window']._for_xml_id('purchase.purchase_rfq')
-        # a manager approving others' requisitions looks at the recommended quotations; on a
-        # requisition they raised themselves they work as its officer and see them all
-        if self.env.user.has_group('VendorBid.group_supplies_approver') and not self._raised_by_current_user():
-            action['domain'] = [('rfp_id', '=', self.id), ('recommended', '=', True)]
-            return action
-        action['domain'] = [('rfp_id', '=', self.id)]
-        return action
+        self.ensure_one()
+        return {
+            'type': 'ir.actions.act_window',
+            'name': f'Quotations for {self.rfp_number}',
+            'res_model': 'purchase.order',
+            'view_mode': 'list,form',
+            'views': [(self.env.ref('VendorBid.view_requisition_quotation_list').id, 'list'), (False, 'form')],
+            'search_view_id': [self.env.ref('VendorBid.view_requisition_quotation_search').id],
+            'domain': [('rfp_id', '=', self.id)],
+            'context': {'create': False, 'delete': False},
+        }
 
     @api.depends('product_line_ids', 'product_line_ids.subtotal_price')
     def _compute_total_amount(self):

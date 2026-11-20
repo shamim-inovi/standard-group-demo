@@ -82,6 +82,48 @@ class PurchaseOrder(models.Model):
         store=True
     )
 
+    rfp_state = fields.Selection(related='rfp_id.state', string='Requisition Status')
+    can_score = fields.Boolean(compute='_compute_can_score')
+
+    @api.depends_context('uid')
+    @api.depends('rfp_id.state')
+    def _compute_can_score(self):
+        # the officer scores the quotations of a closed requisition (being evaluated); a manager
+        # only on a requisition they raised (as its officer)
+        user = self.env.user
+        is_officer = user.has_group('VendorBid.group_supplies_reviewer')
+        is_manager = user.has_group('VendorBid.group_supplies_approver')
+        for order in self:
+            rfp = order.rfp_id
+            order.can_score = bool(rfp) and rfp.state == 'closed' and is_officer and (
+                not is_manager or rfp._raised_by_current_user())
+
+    def action_recommend_quotations(self):
+        """
+        Officer, from the requisition's quotations: recommend the selected ones, which moves the
+        requisition to Recommendation and tells the managers (one step instead of ticking each
+        quotation then pressing Recommend on the requisition).
+        """
+        rfp = self.rfp_id
+        if not self or len(rfp) != 1:
+            raise UserError(_("Select quotations of one requisition."))
+        if not self.env.user.has_group('VendorBid.group_supplies_reviewer'):
+            raise UserError(_("Only a Procurement Officer can recommend quotations."))
+        if rfp.state != 'closed':
+            raise UserError(_("Close the requisition first: quotations are recommended once no more can come."))
+        self.write({'recommended': True})
+        rfp.action_recommendation()
+        return {'type': 'ir.actions.client', 'tag': 'soft_reload'}
+
+    def action_accept_quotation(self):
+        """Manager, from the requisition's quotations: accept the selected recommended one"""
+        if len(self) != 1:
+            raise UserError(_("Select the one quotation to accept."))
+        if not self.recommended or self.rfp_id.state != 'recommendation':
+            raise UserError(_("Accept a recommended quotation of a requisition in Recommendation."))
+        self.action_accept()
+        return {'type': 'ir.actions.client', 'tag': 'soft_reload'}
+
     @api.depends('state')
     def _compute_last_changed_status_date(self):
         for rfq in self:
