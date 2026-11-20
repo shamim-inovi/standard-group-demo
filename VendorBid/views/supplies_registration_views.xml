@@ -244,7 +244,10 @@
         <field name="name">Vendor Registrations</field>
         <field name="res_model">supplies.registration</field>
         <field name="view_mode">list,kanban,form</field>
-        <!-- all registrations: the officer reviews (submitted), the manager finalizes (approved) -->
+        <!-- all registrations: the officer reviews (submitted), the manager finalizes (approved).
+             The domain is cleared explicitly: an update keeps a value removed from the XML, and the
+             old one hid the approved registrations -->
+        <field name="domain" eval="False"/>
         <field name="context" eval="{'search_default_needs_action': True}"/>
         <field name="help" type="html">
               <p class="o_view_nocontent_smiling_face">
@@ -262,6 +265,7 @@
                 No Registrations
               </p>
         </field>
+        <field name="domain" eval="False"/>
         <field name="context" eval="{'search_default_needs_action': True}"/>
     </record>
 
