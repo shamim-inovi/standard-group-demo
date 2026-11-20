@@ -17,10 +17,13 @@ class PortalEntry(models.Model):
         user = self.env.user
         is_portal = user.has_group('base.group_portal')
         is_requester = user.has_group('VendorBid.group_supplies_requester')
+        # a vendor, not any portal user (customers have portal access too)
+        is_supplier = user.partner_id.commercial_partner_id.supplier_rank > 0
         allowed = {
-            'supplier': is_portal and not is_requester,
+            'supplier': is_portal and is_supplier and not is_requester,
             'requester': is_portal and is_requester,
         }
-        return visible.filtered(
+        visible = visible.filtered(
             lambda entry: not entry.vendorbid_audience or allowed[entry.vendorbid_audience]
         )
+        return visible

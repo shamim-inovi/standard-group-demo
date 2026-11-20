@@ -21,6 +21,24 @@ import base64
 REQUESTER_REGISTRATION_ENABLED = False
 
 class SuppliesPortal(CustomerPortal):
+
+    def _prepare_portal_layout_values(self):
+        """
+        A vendor's quotations are under "My Quotations": remove Purchase's own "Requests for
+        Quotation" card from a vendor's portal home, two quotation cards side by side confuse.
+        Removed from the page, not only hidden: the portal shows a card with a counter again
+        as soon as its count is not zero.
+        """
+        values = super()._prepare_portal_layout_values()
+        purchase_rfq = request.env.ref('purchase.portal_rfq', raise_if_not_found=False)
+        if purchase_rfq and request.env.user.partner_id.commercial_partner_id.supplier_rank > 0:
+            if 'portal_cards' in values:
+                values['portal_cards'] -= purchase_rfq
+            if 'portal_hidden_cards' in values:
+                values['portal_hidden_cards'] -= purchase_rfq
+            for category, entries in values.get('portal_entries', {}).items():
+                values['portal_entries'][category] = entries - purchase_rfq
+        return values
     @http.route(['/my/supplies', '/my/supplies/page/<int:page>'], auth='user', website=True)
     def supplies_portal(self, page=1, sortby=None, search=None, search_in=None, groupby=None, **kw):
         """
