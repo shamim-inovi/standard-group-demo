@@ -15,7 +15,7 @@
     />
     <menuitem
         id="supplies_rfp_menu"
-        name="Request for Purchases"
+        name="Purchase Requisitions"
         parent="supplies_menu"
         action="supplies_rfp_action"
         sequence="5"

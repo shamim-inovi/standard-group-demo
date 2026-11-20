@@ -87,7 +87,7 @@
                         />
                         <t t-if="this.selectedSupplierId() !== '0'">
                             <div t-if="this.state.rfqStatusChartData" class="bg-white p-4 shadow-1 border-1 mt-3">
-                                <Graph title="'RFQ Status'" type="'doughnut'" data="this.state.rfqStatusChartData"/>
+                                <Graph title="'Quotation Status'" type="'doughnut'" data="this.state.rfqStatusChartData"/>
                             </div>
                             <div t-if="this.state.rfpPurchaseChartData" class="bg-white p-4 shadow-1 border-1 mt-3">
                                 <Graph title="'Purchase Breakdown'" type="'line'" data="this.state.rfpPurchaseChartData"/>

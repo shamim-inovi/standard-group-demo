@@ -7,7 +7,7 @@ def rfp_state_flow(*from_state):
         def wrapper(self, *args, **kwargs):
             if self.state not in from_state:
                 states_str="', '".join(from_state)
-                raise UserError(f"This action can be performed on RFPs in '{states_str}' state.")
+                raise UserError(f"This action can be performed on Requisitions in '{states_str}' state.")
             return func(self, *args, **kwargs)
         return wrapper
     return rfp_state_flow_decorator

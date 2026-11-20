@@ -233,7 +233,7 @@
     </record>
 
     <record id="supplies_registration_reviewer_action" model="ir.actions.act_window">
-        <field name="name">Registration Reviewer</field>
+        <field name="name">Registration Procurement Officer</field>
         <field name="res_model">supplies.registration</field>
         <field name="view_mode">list,kanban,form</field>
         <field name="domain">[('state', 'in', ('submitted','finalized','blacklisted','rejected'))]</field>
@@ -246,7 +246,7 @@
     </record>
 
     <record id="supplies_registration_approver_action" model="ir.actions.act_window">
-        <field name="name">Registration Approver</field>
+        <field name="name">Registration Procurement Manager</field>
         <field name="res_model">supplies.registration</field>
         <field name="view_mode">list,kanban,form</field>
         <field name="help" type="html">

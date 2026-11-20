@@ -58,10 +58,10 @@
                     </div>
                 </div>
 
-                <!-- RFP Table -->
+                <!-- Requisition Table -->
                 <div class="row mb-4">
                     <div class="col-12">
-                        <h3 class="text-center">Request for Purchases</h3>
+                        <h3 class="text-center">Purchase Requisitions</h3>
                         <table class="table table-bordered">
                             <thead class="thead-light bg-primary text-white">
                                 <tr>

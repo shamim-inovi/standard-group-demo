@@ -1,6 +1,6 @@
 from odoo import models, fields, api
 from odoo.exceptions import UserError
-from ..utils.mail_utils import get_smtp_server_email, get_approver_emails, get_supplier_emails
+from ..utils.mail_utils import get_smtp_server_email, get_approver_emails
 
 
 class PartnerEditRequest(models.TransientModel):

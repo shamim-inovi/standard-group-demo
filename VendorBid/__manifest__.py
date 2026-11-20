@@ -2,7 +2,7 @@
 {
     'name': "VendorBid",
 
-    'summary': "Register vendors, Create & Manage RFPs, Manage RFQ submitted by vendors",
+    'summary': "Register vendors, Create & Manage Requisitions, Manage Quotation submitted by vendors",
 
     'description': """
         This module is designed to efficiently manage suppliers and Requests for Proposals (RFPs).
@@ -16,7 +16,7 @@
     # Check https://github.com/odoo/odoo/blob/15.0/odoo/addons/base/data/ir_module_category_data.xml
     # for the full list
     'category': 'Purchases',
-    'version': '20.0.1.1.2',
+    'version': '20.0.1.2.0',
     # any module necessary for this one to work correctly
     'depends': ['purchase', 'website','contacts'],
     'live_test_url': 'https://vendorbid.app-odoo.bjitgroup.org/app/preview',

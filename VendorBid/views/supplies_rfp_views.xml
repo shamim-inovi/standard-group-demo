@@ -4,7 +4,7 @@
         <field name="name">supplies.rfp.tree</field>
         <field name="model">supplies.rfp</field>
         <field name="arch" type="xml">
-            <list string="Request for Purchases">
+            <list string="Purchase Requisitions">
                 <field name="rfp_number" string="Reference"/>
                 <field name="create_uid" string="Requested By"/>
                 <field name="required_date"/>
@@ -25,7 +25,7 @@
         <field name="name">supplies.rfp.form</field>
         <field name="model">supplies.rfp</field>
         <field name="arch" type="xml">
-            <form string="Request for Purchase">
+            <form string="Purchase Requisition">
                 <header>
                     <field
                             name="state"
@@ -83,7 +83,7 @@
                     />
                     <button
                             name="action_close"
-                            string="Close This RFP"
+                            string="Close This Requisition"
                             type="object"
                             class="btn-primary"
                             groups="VendorBid.group_supplies_approver"
@@ -106,7 +106,7 @@
 
                         <button type="object" name="action_view_all_rfq" class="oe_stat_button" icon="shopping_cart" invisible="state in ['draft','submitted','approved']">
                         <field name="total_rfq"> </field>
-                        <span>RFQs</span>
+                        <span>Quotations</span>
 
                         </button>
                         <button type="object" name="action_view_purchase_order" class="oe_stat_button" icon="shopping_cart"
@@ -151,7 +151,8 @@
                             >
                                 <list editable="bottom">
                                     <field name="product_id" string="Product"/>
-                                    <field name="product_image" widget="image" options='{"size": [120, 120]}'/>
+                                    <!-- hidden by default (column menu to show it): keeps the lines compact like a PO -->
+                                    <field name="product_image" widget="image" options='{"size": [48, 48]}' optional="hide"/>
                                     <field name="description" string="Description"/>
                                     <field name="product_qty" string="Quantity"/>
                                     <field name="product_uom" string="UoM"/>
@@ -159,7 +160,7 @@
                             </field>
                         </page>
 
-                        <page string="RFQs">
+                        <page string="Quotations">
                             <field
                                     name="rfq_ids"
                                     options="{'create': 0, 'delete': 0}"
@@ -177,7 +178,7 @@
                                     <field name="score"/>
                                     <field name="recommended"/>
                                 </list>
-                                <form string="RFQ">
+                                <form string="Quotation">
                                     <header>
                                         <button
                                                 name="action_accept"
@@ -200,7 +201,7 @@
                                         </group>
                                     </group>
                                     <notebook>
-                                        <page string="RFQ Lines">
+                                        <page string="Quotation Lines">
                                             <field name="order_line" readonly="1">
                                                 <list>
                                                     <field name="currency_id" column_invisible="1"/>
@@ -237,7 +238,7 @@
         <field name="name">supplies.rfp.search</field>
         <field name="model">supplies.rfp</field>
         <field name="arch" type="xml">
-            <search string="Search Request for Purchases">
+            <search string="Search Purchase Requisitions">
                 <field name="rfp_number" string="Reference"/>
                 <field name="create_uid" string="Requested By"/>
                 <field name="required_date"/>
@@ -256,7 +257,7 @@
         <field name="name">supplies.rfp.graph.view</field>
         <field name="model">supplies.rfp</field>
         <field name="arch" type="xml">
-            <graph string="Request for Purchases" type="line" disable_linking="1" stacked="0">
+            <graph string="Purchase Requisitions" type="line" disable_linking="1" stacked="0">
                 <field name="required_date" type="row" interval="month"/>
                 <field name="total_amount" type="measure"/>
                 <field name="rfp_number" type="group"/>
@@ -270,7 +271,7 @@
         <field name="name">supplies.rfp.pivot</field>
         <field name="model">supplies.rfp</field>
         <field name="arch" type="xml">
-            <pivot string="RFP Pivot" display_quantity="1" disable_linking="1" default_order="total_amount desc">
+            <pivot string="Requisition Pivot" display_quantity="1" disable_linking="1" default_order="total_amount desc">
                 <field name="approved_supplier_id" type="row"/>
                 <field name="state" type="row"/>
                 <field name="required_date" type="col" interval="month"/>
@@ -281,12 +282,12 @@
 
 
     <record id="supplies_rfp_action" model="ir.actions.act_window">
-        <field name="name">Request For Purchases</field>
+        <field name="name">Purchase Requisitions</field>
         <field name="res_model">supplies.rfp</field>
         <field name="view_mode">list,form,graph,pivot</field>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">
-                No Request for Purchases
+                No Purchase Requisitions
             </p>
         </field>
         <field name="context">{'search_default_running': 1}</field>

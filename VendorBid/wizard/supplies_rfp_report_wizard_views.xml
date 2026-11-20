@@ -5,7 +5,7 @@
             <field name="name">supplies.supplies_rfp_report_wizard.form</field>
             <field name="model">supplies.rfp.report.wizard</field>
             <field name="arch" type="xml">
-                <form string="RFP Report" create="False">
+                <form string="Requisition Report" create="False">
                     <group>
                         <field name="supplier_id" options="{'no_quick_create': True, 'no_create_edit' : True}"/>
                         <field name="start_date"/>
@@ -19,7 +19,7 @@
         </record>
 
         <record id="supplies_rfp_report_wizard_act_window" model="ir.actions.act_window">
-            <field name="name">RFP Report</field>
+            <field name="name">Requisition Report</field>
             <field name="type">ir.actions.act_window</field>
             <field name="res_model">supplies.rfp.report.wizard</field>
             <field name="view_mode">form</field>

@@ -835,13 +835,13 @@
         <t t-call="portal.portal_layout">
             <div class="container">
                 <!-- Odoo 20: t-call takes its values as attributes -->
-                <t t-call="portal.portal_searchbar" title.translate="Request for Purchases"/>
+                <t t-call="portal.portal_searchbar" title.translate="Purchase Requisitions"/>
                 <div class="row">
                     <div class="col-md-12">
                         <t t-if="not rfps">
                             <div class="my-5 py-5 text-center text-muted">
                                 <i class="fa fa-shopping-cart fa-3x mb-3"/>
-                                <h5>No Request for Purchases Available</h5>
+                                <h5>No Purchase Requisitions Available</h5>
                             </div>
                         </t>
                         <t t-if="rfps" t-call="portal.portal_table">
@@ -900,7 +900,7 @@
         </t>
     </template>
 
-    <template id="portal_supplies_rfp_form_view" name="Supplier RFP Portal Form View">
+    <template id="portal_supplies_rfp_form_view" name="Supplier Requisition Portal Form View">
         <t t-if="not rfp" t-call="http_routing.404"/>
         <t t-if="rfp" t-call="portal.portal_layout">
             <script src="/VendorBid/static/src/js/portal.js" defer=""/>
@@ -909,11 +909,11 @@
                     <div class="d-flex justify-content-center align-items-center my-5 py-3">
                         <div class="text-center">
                             <img src="/VendorBid/static/img/cloud-check.svg" width="200" alt="Success"/>
-                            <h4 class="mt-4 text-muted">Your Request for Quotation Posted Successfully</h4>
+                            <h4 class="mt-4 text-muted">Your Quotation Posted Successfully</h4>
                             <a t-attf-href="/my/supplies/rfq/{{submitted_rfq.name}}"
                                class="btn btn-outline-primary rounded mt-4">
                                 <i class="fa fa-list-alt mr-2"/>
-                                View Request for Quotation (<t t-out="submitted_rfq.name"/>)
+                                View Quotation (<t t-out="submitted_rfq.name"/>)
                             </a>
                         </div>
                     </div>
@@ -947,8 +947,8 @@
                         <div class="card shadow-sm mb-4">
                             <div class="card-header bg-primary text-white">
                                 <h5 class="mb-0">
-                                    <i class="fa fa-shopping-cart mr-2" title="Request for Purchase"/>
-                                    Request for Purchase:
+                                    <i class="fa fa-shopping-cart mr-2" title="Purchase Requisition"/>
+                                    Purchase Requisition:
                                     <span t-field="rfp.rfp_number"/>
                                 </h5>
                             </div>
@@ -1036,10 +1036,10 @@
                                                         />
 
                                                         <td>
-                                                            <img t-if="line.product_id.image_1920"
-                                                                 t-att-src="image_data_uri(line.product_id.image_1920)"
+                                                            <img t-if="line.product_id.image_128"
+                                                                 t-att-src="image_data_uri(line.product_id.image_128)"
                                                                  class="img-thumbnail" alt="Product image"
-                                                                 style="max-width: 100px;"/>
+                                                                 style="max-width: 48px;"/>
                                                             <div t-else="" class="text-muted">No image</div>
                                                         </td>
                                                         <td>
@@ -1090,7 +1090,7 @@
                                         <div class="mt-4 d-flex justify-content-end">
                                             <button type="submit" class="btn btn-success">
                                                 <i class="fa fa-paper-plane mr-2"/>
-                                                Submit Proposal
+                                                Submit Quotation
                                             </button>
                                         </div>
                                     </div>
@@ -1103,15 +1103,15 @@
         </t>
     </template>
 
-    <template id="portal_supplies_rfp_form_view_requester" name="Supplier RFP Requester Portal Form View">
+    <template id="portal_supplies_rfp_form_view_requester" name="Supplier Requisition Requester Portal Form View">
         <t t-if="not rfp" t-call="http_routing.404"/>
         <t t-if="rfp" t-call="portal.portal_layout">
             <div class="container">
                 <div class="card shadow-sm">
                     <div class="card-header bg-primary text-white">
                         <h5 class="mb-0">
-                            <i class="fa fa-shopping-cart me-2" title="Request for Purchase"/>
-                            My Request for Purchase:
+                            <i class="fa fa-shopping-cart me-2" title="Purchase Requisition"/>
+                            My Purchase Requisition:
                             <span t-field="rfp.rfp_number"/>
                         </h5>
                     </div>
@@ -1153,10 +1153,10 @@
                                         <t t-foreach="rfp.product_line_ids" t-as="line">
                                             <tr>
                                                 <td>
-                                                    <img t-if="line.product_id.image_1920"
-                                                         t-att-src="image_data_uri(line.product_id.image_1920)"
+                                                    <img t-if="line.product_id.image_128"
+                                                         t-att-src="image_data_uri(line.product_id.image_128)"
                                                          class="img-thumbnail" alt="Product image"
-                                                         style="max-width: 100px;"/>
+                                                         style="max-width: 48px;"/>
                                                     <div t-else="" class="text-muted">No image</div>
                                                 </td>
                                                 <td>
@@ -1184,19 +1184,19 @@
         <t t-call="portal.portal_layout">
             <div class="container">
                 <!-- Odoo 20: t-call takes its values as attributes -->
-                <t t-call="portal.portal_searchbar" title.translate="My Request for Quotations"/>
+                <t t-call="portal.portal_searchbar" title.translate="My Quotations"/>
                 <div class="row">
                     <div class="col-md-12">
                         <t t-if="not rfqs">
                             <div class="alert alert-info" role="alert">
-                                No Request for Quotations found.
+                                No Quotations found.
                             </div>
                         </t>
                         <t t-if="rfqs" t-call="portal.portal_table">
                             <thead class="table-primary">
                                 <tr>
                                     <th>Reference</th>
-                                    <th>RFP Ref</th>
+                                    <th>Requisition Ref</th>
                                     <th>Posted On</th>
                                     <th>Delivery Date</th>
                                     <th>Status</th>
@@ -1266,8 +1266,8 @@
                 <div class="card shadow-sm mb-4">
                     <div class="card-header bg-primary text-white">
                         <h5 class="mb-0">
-                            <i class="fa fa-list-alt mr-2" title="Request for Quotation"/>
-                            Request for Quotation:
+                            <i class="fa fa-list-alt mr-2" title="Quotation"/>
+                            Quotation:
                             <span t-field="rfq.name"/>
                         </h5>
                     </div>
@@ -1276,7 +1276,7 @@
                             <!-- Main Header Row -->
                             <div class="col-md-12 d-flex justify-content-between align-items-start mb-3">
                                 <h5 class="text-primary">
-                                    <u>RFP Reference</u>:
+                                    <u>Requisition Reference</u>:
                                     <span class="fw-normal" t-out="rfq.rfp_id.rfp_number"/>
                                 </h5>
 
@@ -1372,10 +1372,10 @@
                                         <t t-foreach="rfq.order_line" t-as="line">
                                             <tr>
                                                 <td>
-                                                    <img t-if="line.product_id.image_1920"
-                                                         t-att-src="image_data_uri(line.product_id.image_1920)"
+                                                    <img t-if="line.product_id.image_128"
+                                                         t-att-src="image_data_uri(line.product_id.image_128)"
                                                          class="img-thumbnail" alt="Product image"
-                                                         style="max-width: 100px;"/>
+                                                         style="max-width: 48px;"/>
                                                     <div t-else="" class="text-muted">No image</div>
                                                 </td>
                                                 <td>
@@ -1441,7 +1441,7 @@
         </t>
     </template>
 
-    <template id="portal_request_rfp_form" name="RFQ Product Filter Page">
+    <template id="portal_request_rfp_form" name="Quotation Product Filter Page">
         <t t-call="portal.portal_layout">
             <script src="/VendorBid/static/src/js/requester.js" defer=""/>
             <div class="container mt-5">
@@ -1453,7 +1453,7 @@
                         <div class="card-header bg-primary text-white">
                             <h5 class="mb-0">
                                 <i class="fa fa-shopping-cart mr-2"/>
-                                Request for Purchase
+                                Purchase Requisition
                             </h5>
                         </div>
                         <div class="card-body">
@@ -1662,14 +1662,14 @@
         </t>
     </template>
 
-    <template id="portal_rfp_thank_you" name="RFP Submission Thank You Page">
+    <template id="portal_rfp_thank_you" name="Requisition Submission Thank You Page">
         <t t-call="portal.portal_layout">
             <div class="container mt-5 mb-5">
                 <div class="alert alert-success text-center" role="alert">
                     <h2>🎉 Thank You for Your Submission!</h2>
-                    <p>Your Request for Purchase has been submitted successfully.</p>
+                    <p>Your Purchase Requisition has been submitted successfully.</p>
                     <p>
-                        <a href="/my/supplies" class="btn btn-primary mt-3">View Your RFPs</a>
+                        <a href="/my/supplies" class="btn btn-primary mt-3">View Your Requisitions</a>
                     </p>
                 </div>
             </div>
@@ -1694,22 +1694,22 @@
 
     <template id="portal_supplies_breadcrumb" inherit_id="portal.portal_breadcrumbs">
         <xpath expr="//ol[hasclass('breadcrumb')]" position="inside">
-            <li t-if="page_name == 'rfp_list'" class="breadcrumb-item">Request for Purchases</li>
+            <li t-if="page_name == 'rfp_list'" class="breadcrumb-item">Purchase Requisitions</li>
             <li t-if="page_name in ['rfp_view']" class="breadcrumb-item">
-                <a t-att-href="'/my/supplies'">Request for Purchases</a>
+                <a t-att-href="'/my/supplies'">Purchase Requisitions</a>
             </li>
             <li t-if="page_name == 'rfp_view'" class="breadcrumb-item">
                 <t t-out="rfp.rfp_number"/>
             </li>
-            <li t-if="page_name == 'rfq_list'" class="breadcrumb-item">Request for Quotation</li>
+            <li t-if="page_name == 'rfq_list'" class="breadcrumb-item">My Quotations</li>
             <li t-if="page_name in ['rfq_detail']" class="breadcrumb-item">
-                <a t-att-href="'/my/supplies/rfq'">Request for Quotation</a>
+                <a t-att-href="'/my/supplies/rfq'">My Quotations</a>
             </li>
             <li t-if="page_name == 'rfq_detail'" class="breadcrumb-item">
                 <t t-out="rfq.name"/>
             </li>
             <li t-if="page_name == 'request_rfp'" class="breadcrumb-item">
-                Request for RFP
+                New Requisition
             </li>
             <li t-if="page_name == 'vendor_profile'" class="breadcrumb-item">
                 View Profile

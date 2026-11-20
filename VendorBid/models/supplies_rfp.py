@@ -1,7 +1,7 @@
 from odoo import models, fields, api
 from odoo.exceptions import UserError
 from ..utils.rfp_utils import rfp_state_flow
-from ..utils.mail_utils import get_smtp_server_email, get_approver_emails, get_supplier_emails
+from ..utils.mail_utils import get_smtp_server_email, get_approver_emails, get_supplier_users
 
 
 class SuppliesRfp(models.Model):
@@ -36,7 +36,7 @@ class SuppliesRfp(models.Model):
 
     _name = 'supplies.rfp'
     _inherit = ['mail.thread']
-    _description = 'Request for Purchase'
+    _description = 'Purchase Requisition'
     _rec_name = 'rfp_number'
 
     state = fields.Selection([
@@ -48,13 +48,13 @@ class SuppliesRfp(models.Model):
         ('recommendation', 'Recommendation'),
         ('accepted', 'Accepted'),
     ], string='Status', readonly=True, copy=False, index=True, tracking=True, default='draft')
-    rfp_number = fields.Char(string='RFP Number', readonly=True, index=True, copy=False, default='New')
+    rfp_number = fields.Char(string='Requisition Number', readonly=True, index=True, copy=False, default='New')
     required_date = fields.Date(string='Required Date', tracking=True,
                                 default=lambda self: fields.Date.add(fields.Date.today(), days=7))
     approved_supplier_id = fields.Many2one('res.partner', string='Approved Supplier')
     product_line_ids = fields.One2many('supplies.rfp.product.line', 'rfp_id', string='Product Lines')
-    rfq_ids = fields.One2many('purchase.order', 'rfp_id', string='RFQs', domain=lambda self: self._get_rfq_domain())
-    num_rfq = fields.Integer(string='Number of RFQs', compute='_compute_num_rfq', store=True)
+    rfq_ids = fields.One2many('purchase.order', 'rfp_id', string='Quotations', domain=lambda self: self._get_rfq_domain())
+    num_rfq = fields.Integer(string='Number of Quotations', compute='_compute_num_rfq', store=True)
     total_amount = fields.Monetary(string='Total Amount', compute='_compute_total_amount', store=True)
     currency_id = fields.Many2one('res.currency', string='Currency', default=lambda self: self.env.company.currency_id)
     date_approve = fields.Date(string='Reviewed On', readonly=True)  # when an approver either approves or rejects
@@ -62,7 +62,7 @@ class SuppliesRfp(models.Model):
                                 readonly=True)  # an approver either approves or rejects
     date_accept = fields.Date(string='Accepted On', readonly=True)
     product_category_id = fields.Many2one('product.category', string="Product Category", store=True)
-    total_rfq = fields.Integer(string='Total RFQs', compute='_compute_total_rfq', store=False)
+    total_rfq = fields.Integer(string='Total Quotations', compute='_compute_total_rfq', store=False)
     visible_to_reviewer = fields.Boolean(compute='_compute_visible_to_reviewer', search='_search_visible_to_reviewer')
     submitted_by = fields.Many2one('res.users', string='Submitted By', readonly=True)
 
@@ -255,7 +255,7 @@ class SuppliesRfp(models.Model):
         email_values = {
             'email_from': get_smtp_server_email(self.env),
             'email_to': get_approver_emails(self.env),
-            'subject': f'New RFP Submitted {self.rfp_number}',
+            'subject': f'New Requisition Submitted {self.rfp_number}',
         }
         contexts = {
             'reviwer_name': self.env.user.name,
@@ -286,8 +286,8 @@ class SuppliesRfp(models.Model):
         # notify reviewer
         email_values = {
             'email_from': get_smtp_server_email(self.env),
-            'email_to': self.create_uid.login,
-            'subject': f'RFP Approved {self.rfp_number}',
+            'email_to': self.create_uid.email or self.create_uid.login,
+            'subject': f'Requisition Approved {self.rfp_number}',
         }
         contexts = {
             'rfp_number': self.rfp_number,
@@ -298,14 +298,13 @@ class SuppliesRfp(models.Model):
 
         # notify suppliers
         template = self.env.ref('VendorBid.email_template_model_supplies_rfp_approved_supplier').sudo()
-        supplier_emails = get_supplier_emails(
-            self.env,
-            self.product_category_id
-        )
-        email_values['subject'] = f"New Request for Purchase Available {self.rfp_number}"
-        for email in supplier_emails:
-            email_values['email_to'] = email
-            template.with_context(**contexts).send_mail(self.id, email_values=email_values)
+        suppliers = get_supplier_users(self.env, self.product_category_id)
+        email_values['subject'] = f"New Purchase Requisition Available {self.rfp_number}"
+        for supplier in suppliers:
+            email_values['email_to'] = supplier.email or supplier.login
+            # "Dear <vendor>" in the email
+            template.with_context(**contexts, supplier_name=supplier.partner_id.commercial_partner_id.name) \
+                .send_mail(self.id, email_values=email_values)
 
     @rfp_state_flow('submitted')
     def action_reject(self):
@@ -318,8 +317,8 @@ class SuppliesRfp(models.Model):
         self.write({'state': 'rejected', 'review_by': self.env.user.id, 'date_approve': fields.Date.today()})
         email_values = {
             'email_from': get_smtp_server_email(self.env),
-            'email_to': self.create_uid.login,
-            'subject': f'RFP Rejected {self.rfp_number}',
+            'email_to': self.create_uid.email or self.create_uid.login,
+            'subject': f'Requisition Rejected {self.rfp_number}',
         }
         contexts = {
             'rfp_number': self.rfp_number,
@@ -353,12 +352,12 @@ class SuppliesRfp(models.Model):
         """
         approved_rfqs = self.rfq_ids.filtered(lambda rfq: rfq.recommended)
         if not approved_rfqs:
-            raise UserError('Please approve at least one RFQ before recommending.')
+            raise UserError('Please approve at least one Quotation before recommending.')
         self.state = 'recommendation'
         email_values = {
             'email_from': get_smtp_server_email(self.env),
             'email_to': get_approver_emails(self.env),
-            'subject': f'RFQ Recommendation for {self.rfp_number}',
+            'subject': f'Quotation Recommendation for {self.rfp_number}',
         }
         contexts = {
             'rfp_number': self.rfp_number,

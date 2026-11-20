@@ -9,7 +9,7 @@ from datetime import datetime
 
 def get_error_response_html(message=None):
     if not message:
-        message = 'No accepted RFPs found for the selected supplier for the specified interval.'
+        message = 'No accepted Requisitions found for the selected supplier for the specified interval.'
     return f"""
     <h3 class='mt-3 text-danger'>
         {message}
@@ -34,8 +34,8 @@ def get_report_data(company, supplier, accepted_rfps: Iterable):
             'Account name': (bank_ac.holder_name or 'N/A') if bank_ac else 'N/A',
             'Account number': (bank_ac.account_number or 'N/A') if bank_ac else 'N/A',
         },
-        'rfp_headers': ['RFP Number', 'Date', 'Required Date', 'Total Amount'],
-        'product_line_headers': ['RFP', 'Product', 'Quantity', 'Unit Price', 'Delivery Charge', 'Subtotal'],
+        'rfp_headers': ['Requisition Number', 'Date', 'Required Date', 'Total Amount'],
+        'product_line_headers': ['Requisition', 'Product', 'Quantity', 'Unit Price', 'Delivery Charge', 'Subtotal'],
         'rfps': [
             [
                 rfp.rfp_number,
@@ -136,7 +136,7 @@ def generate_excel_report(env: Environment, supplier, accepted_rfps: Iterable, r
         ROW_OFFSET += 3
         header = report_data['rfp_headers']
         rfp_data = report_data['rfps']
-        worksheet.merge_range(ROW_OFFSET, COL_OFFSET, ROW_OFFSET, COL_OFFSET + len(header) - 1, 'Accepted RFPs', workbook.add_format(header_style_config))
+        worksheet.merge_range(ROW_OFFSET, COL_OFFSET, ROW_OFFSET, COL_OFFSET + len(header) - 1, 'Accepted Requisitions', workbook.add_format(header_style_config))
         ROW_OFFSET += 1
         for i, cell in enumerate(header):
             worksheet.write(ROW_OFFSET, COL_OFFSET + i, cell, workbook.add_format(table_header_style_config))

@@ -38,8 +38,8 @@ class SuppliesRfpProductLine(models.Model):
     """
 
     _name = 'supplies.rfp.product.line'
-    _description = 'Request for Purchase Product Line'
-    rfp_id = fields.Many2one('supplies.rfp', string='RFP', required=True, ondelete='cascade', index=True, copy=False)
+    _description = 'Purchase Requisition Product Line'
+    rfp_id = fields.Many2one('supplies.rfp', string='Requisition', required=True, ondelete='cascade', index=True, copy=False)
     product_id = fields.Many2one('product.product', string='Product', required=True,
                                  domain="[('categ_id', 'child_of', parent.product_category_id)]")
     product_name = fields.Char(string='Product Name', related='product_id.name')

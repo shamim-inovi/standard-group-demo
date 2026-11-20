@@ -3,7 +3,7 @@ from ..utils import report_utils as utils
 
 class RfpReportWizard(models.TransientModel):
     _name = 'supplies.rfp.report.wizard'
-    _description = 'RFP Report Wizard'
+    _description = 'Requisition Report Wizard'
     _rec_name = 'display_name'
 
     supplier_id = fields.Many2one('res.partner', string='Supplier', domain="[('supplier_rank', '>', 0)]")
@@ -15,7 +15,7 @@ class RfpReportWizard(models.TransientModel):
 
     def _compute_display_name(self):
         for record in self:
-            record.display_name = 'Generate RFP Report'
+            record.display_name = 'Generate Requisition Report'
 
     def _check_fields_for_report(self):
         """
@@ -80,7 +80,7 @@ class RfpReportWizard(models.TransientModel):
                 'tag': 'display_notification',
                 'params': {
                     'title': 'Error',
-                    'message': 'No accepted RFPs found for the selected supplier for the specified interval.',
+                    'message': 'No accepted Requisitions found for the selected supplier for the specified interval.',
                     'type': 'danger',
                     'sticky': False,
                 }

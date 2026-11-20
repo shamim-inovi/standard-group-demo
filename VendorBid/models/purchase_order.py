@@ -71,13 +71,13 @@ class PurchaseOrder(models.Model):
     """
     _inherit = 'purchase.order'
 
-    rfp_id = fields.Many2one('supplies.rfp', string='RFP', index=True, copy=False)
+    rfp_id = fields.Many2one('supplies.rfp', string='Requisition', index=True, copy=False)
     warrenty_period = fields.Integer(string='Warrenty Period (in months)')
     score = fields.Float(string='Score', default=0)
     system_score = fields.Float(string='System Score', compute='_compute_system_score')
     recommended = fields.Boolean(string='Recommended', default=False)
     last_changed_status_date = fields.Datetime(
-        string='Last Updated Date of RFQ Status',
+        string='Last Updated Date of Quotation Status',
         compute='_compute_last_changed_status_date',
         store=True
     )
@@ -127,7 +127,7 @@ class PurchaseOrder(models.Model):
                 ])
                 if existing_recommendation:
                     raise UserError(
-                        f'The supplier {order.partner_id.name} is recommended multiple times for the same RFP.'
+                        f'The supplier {order.partner_id.name} is recommended multiple times for the same Requisition.'
                     )
 
     @api.model
@@ -136,7 +136,7 @@ class PurchaseOrder(models.Model):
 
     def write(self, vals):
         if 'score' in vals and vals['score'] is not None and vals['score'] < 0:
-            raise ValidationError(_("Score of this RFQ can not be negative"))
+            raise ValidationError(_("Score of this Quotation can not be negative"))
         return super(PurchaseOrder, self).write(vals)
 
     @api.depends('order_line.price_unit', 'order_line.delivery_charge', 'warrenty_period')

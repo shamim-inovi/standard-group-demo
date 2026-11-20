@@ -6,7 +6,7 @@
         <field name="subject">Your OTP</field>
         <field name="email_to">{{object.email}}</field>
         <field name="body_html" type="html">
-            <h3>Dear User</h3>
+            <h3>Dear Supplier,</h3>
             <p>
                 Your OTP is: <strong t-field="object.otp"/>.
             </p>
@@ -22,12 +22,12 @@
     </record>
 
     <record id="email_template_model_supplies_vendor_registration_reviewer" model="mail.template">
-        <field name="name">Supplier Registration Reviewer Notification</field>
+        <field name="name">Supplier Registration Procurement Officer Notification</field>
         <field name="model_id" ref="base.model_res_users"/>
         <field name="email_to">{{object.email}}</field>
         <field name="subject">New Supplier Registration</field>
         <field name="body_html" type="html">
-            <h3>Dear User</h3>
+            <h3>Dear <t t-out="object.name"/>,</h3>
             <p>
                 A new supplier registration is submitted for review. Please review the registration and take necessary
                 actions.
@@ -46,7 +46,7 @@
         <field name="subject">Supplier Account Confirmation</field>
         <field name="email_to">{{object.email}}</field>
         <field name="body_html" type="html">
-            <h3>Dear User</h3>
+            <h3>Dear <t t-out="object.primary_contact_id.name or object.name"/>,</h3>
             <p>
                 Congratulations! Your registration is reviewed and confirmed. Your login is your email address:
                 <t t-out="ctx.get('email') or not_available"/>
@@ -67,7 +67,7 @@
         <field name="name">Supplier Registration Rejection</field>
         <field name="model_id" ref="model_supplies_registration"/>
         <field name="body_html" type="html">
-            <h3>Dear User</h3>
+            <h3>Dear <t t-out="object.primary_contact_id.name or object.name"/>,</h3>
             <p>
                 We are sorry to inform you that your registration for supplier account is rejected. The reason for
                 rejection is stated below.
@@ -84,13 +84,13 @@
     </record>
 
     <record id="email_template_model_purchase_order_rfq_submission" model="mail.template">
-        <field name="name">RFQ Submission Reviewer Notification</field>
+        <field name="name">Quotation Submission Procurement Officer Notification</field>
         <field name="model_id" ref="purchase.model_purchase_order"/>
         <field name="body_html" type="html">
-            <h3>Dear User</h3>
+            <h3>Dear <t t-out="object.rfp_id.create_uid.name or 'Procurement Officer'"/>,</h3>
             <p>
-                A new RFQ is submitted for your Request for Purchase <t t-out="ctx.get('rfp_number') or not_available"/>.
-                Please review the RFQ and take necessary actions.
+                A new Quotation is submitted for your Purchase Requisition <t t-out="ctx.get('rfp_number') or not_available"/>.
+                Please review the Quotation and take necessary actions.
             </p>
             <p>Regards</p>
             <p>
@@ -100,12 +100,12 @@
     </record>
 
     <record id="email_template_model_supplies_rfp_submission" model="mail.template">
-        <field name="name">RFP Submission Approver Notification</field>
+        <field name="name">Requisition Submission Procurement Manager Notification</field>
         <field name="model_id" ref="model_supplies_rfp"/>
         <field name="body_html" type="html">
-            <h3>Dear User</h3>
+            <h3>Dear Procurement Manager,</h3>
             <p>
-                A new RFP is submitted by <t t-out="ctx.get('reviwer_name') or not_available"/>. Please review the RFP
+                A new Requisition is submitted by <t t-out="ctx.get('reviwer_name') or not_available"/>. Please review the Requisition
                 and take necessary actions.
             </p>
             <p>Regards</p>
@@ -116,15 +116,15 @@
     </record>
 
     <record id="email_template_model_supplies_rfp_approved_reviewer" model="mail.template">
-        <field name="name">RFP Approved Notification</field>
+        <field name="name">Requisition Approved Notification</field>
         <field name="model_id" ref="model_supplies_rfp"/>
         <field name="body_html" type="html">
-            <h3>Dear User</h3>
+            <h3>Dear <t t-out="object.create_uid.name"/>,</h3>
             <p>
-                Congratulations! Your Request for Purchase
+                Congratulations! Your Purchase Requisition
                 <t t-out="ctx.get('rfp_number') or not_available"/>
                 is approved.
-                It is now accessible for RFQ submission through the portal.
+                It is now accessible for Quotation submission through the portal.
             </p>
             <p>Regards</p>
             <p>
@@ -134,12 +134,12 @@
     </record>
 
     <record id="email_template_model_supplies_rfp_rejected_reviewer" model="mail.template">
-        <field name="name">RFP Rejected Notification</field>
+        <field name="name">Requisition Rejected Notification</field>
         <field name="model_id" ref="model_supplies_rfp"/>
         <field name="body_html" type="html">
-            <h3>Dear User</h3>
+            <h3>Dear <t t-out="object.create_uid.name"/>,</h3>
             <p>
-                Your Request for Purchase
+                Your Purchase Requisition
                 <t t-out="ctx.get('rfp_number') or not_available"/>
                 is rejected by <t t-out="ctx.get('approver_name') or not_available"/>.
             </p>
@@ -151,12 +151,12 @@
     </record>
 
     <record id="email_template_model_supplies_rfp_approved_supplier" model="mail.template">
-        <field name="name">New RFP for Supplier</field>
+        <field name="name">New Requisition for Supplier</field>
         <field name="model_id" ref="model_supplies_rfp"/>
         <field name="body_html" type="html">
-            <h3>Dear User</h3>
+            <h3>Dear <t t-out="ctx.get('supplier_name') or 'Supplier'"/>,</h3>
             <p>
-                A new Request for Purchase
+                A new Purchase Requisition
                 <t t-out="ctx.get('rfp_number') or not_available"/>
                 is available now.
                 Please visit the portal and see if you can provide the requested items. We are looking forward to your
@@ -170,15 +170,15 @@
     </record>
 
     <record id="email_template_model_supplies_rfp_recommended" model="mail.template">
-        <field name="name">RFP Recommended Approver Notification</field>
+        <field name="name">Requisition Recommended Procurement Manager Notification</field>
         <field name="model_id" ref="model_supplies_rfp"/>
         <field name="body_html" type="html">
-            <h3>Dear User</h3>
+            <h3>Dear Procurement Manager,</h3>
             <p>
-                The Request for Purchase
+                The Purchase Requisition
                 <t t-out="ctx.get('rfp_number') or not_available"/>
-                now has recommended RFQ lines.
-                Please review the recommended RFQ lines and take necessary actions.
+                now has recommended Quotation lines.
+                Please review the recommended Quotation lines and take necessary actions.
             </p>
             <p>Regards</p>
             <p>
@@ -193,7 +193,7 @@
         <field name="email_to">{{object.email}}</field>
         <field name="subject">Partner Edit Request Submitted</field>
         <field name="body_html" type="html">
-            <p>Dear Reviewer,</p>
+            <p>Dear <t t-out="object.name"/>,</p>
             <p>A supplier has submitted a partner information edit request for your approval.</p>
             <p>
                 <strong>Supplier Name:</strong>
@@ -218,7 +218,7 @@
         <field name="model_id" ref="model_partner_edit_request"/>
         <field name="body_html" type="html">
 
-            <h3>Dear Supplier,</h3>
+            <h3>Dear <t t-out="object.partner_id.name"/>,</h3>
             <p>
                 We regret to inform you that your recent partner edit request has been <strong>rejected</strong>.
             </p>
@@ -271,10 +271,10 @@
     </record>
 
     <record id="email_template_model_supplies_requester_rejected" model="mail.template">
-        <field name="name">RFP Rejected Notification</field>
+        <field name="name">Requester Registration Rejected</field>
         <field name="model_id" ref="model_supplies_requester"/>
         <field name="body_html" type="html">
-            <h3>Dear User</h3>
+            <h3>Dear <t t-out="object.name"/>,</h3>
             <p>
                 Your Request for register as a requester is rejected. We appreciate your interest and looking for future
                 collaboration.
@@ -290,7 +290,7 @@
         <field name="name">Requester Registration Success Notification</field>
         <field name="model_id" ref="model_supplies_requester"/>
         <field name="body_html" type="html">
-            <h3>Dear User</h3>
+            <h3>Dear <t t-out="object.name"/>,</h3>
             <p>
                 Congratulations! Your registration is approved. Your login is your email address:
                 <t t-out="ctx.get('email') or not_available"/>
@@ -307,12 +307,12 @@
     </record>
 
     <record id="email_template_requester_submit_rfp" model="mail.template">
-        <field name="name">Requester RFP Submitted</field>
+        <field name="name">Requester Requisition Submitted</field>
         <field name="model_id" ref="base.model_res_users"/>
         <field name="email_to">{{object.email}}</field>
         <field name="body_html" type="html">
-            <p>Dear Reviewer,</p>
-            <p>A Requester has submitted a RFP waiting for your review.</p>
+            <p>Dear <t t-out="object.name"/>,</p>
+            <p>A Requester has submitted a Requisition waiting for your review.</p>
             <p>
                 <strong>Requester ID:</strong>
                 <t t-out="ctx.get('requester_id')"/>
@@ -322,10 +322,10 @@
                 <t t-out="ctx.get('requester_name')"/>
             </p>
             <p>
-                <strong>RFP Number:</strong>
+                <strong>Requisition Number:</strong>
                 <t t-out="ctx.get('rfp_number')"/>
             </p>
-            <p>Please review the RFP</p>
+            <p>Please review the Requisition</p>
 
             <p>Thank you.</p>
             <p>
@@ -337,11 +337,11 @@
     </record>
 
     <record id="email_template_requester_registration" model="mail.template">
-        <field name="name">Requester RFP Submitted</field>
+        <field name="name">Requester Registration Submitted</field>
         <field name="model_id" ref="base.model_res_users"/>
         <field name="email_to">{{object.email}}</field>
         <field name="body_html" type="html">
-            <p>Dear Reviewer,</p>
+            <p>Dear <t t-out="object.name"/>,</p>
             <p>A Requester has registered now!</p>
             <p>
                 <strong>Requester ID:</strong>

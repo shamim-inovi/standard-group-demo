@@ -178,13 +178,13 @@ class SuppliesPortal(CustomerPortal):
                         line['tax_ids'] = [(4, tax_id)]
                     # create the PO line
                     request.env['purchase.order.line'].sudo().create(line)
-                success_list.append('RFQ submitted successfully.')
+                success_list.append('Quotation submitted successfully.')
                 # send email to reviewer
                 template = request.env.ref('VendorBid.email_template_model_purchase_order_rfq_submission').sudo()
                 email_values = {
                     'email_from': mail_utils.get_smtp_server_email(request.env),
-                    'email_to': rfp.create_uid.login,
-                    'subject': f'New RFQ Submission for {rfp.rfp_number}',
+                    'email_to': rfp.create_uid.email or rfp.create_uid.login,
+                    'subject': f'New Quotation Submission for {rfp.rfp_number}',
                 }
                 contexts = {'rfp_number': rfp.rfp_number, 'company_name': rfq.company_id.name}
                 template.with_context(**contexts).send_mail(rfq.id, email_values=email_values)
@@ -408,7 +408,7 @@ class SuppliesPortal(CustomerPortal):
             reviewers = get_reviewers(request.env)
             email_values = {
                 'email_from': get_smtp_server_email(request.env),
-                'subject': 'New RFP Submitted'
+                'subject': 'New Requisition Submitted'
             }
             contexts = {
                 'company_name': request.env.company.name,

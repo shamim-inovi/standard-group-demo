@@ -51,7 +51,7 @@
         <field name="name">supplies.rfp.list</field>
         <field name="model">supplies.requester</field>
         <field name="arch" type="xml">
-            <list string="Request for Purchases">
+            <list string="Purchase Requisitions">
                 <field name="name" string="Name"/>
                 <field name="email" string="Email"/>
                 <field name="phone" string="Phone"/>
