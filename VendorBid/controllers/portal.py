@@ -326,9 +326,60 @@ class SuppliesPortal(CustomerPortal):
             raise AccessDenied("You do not have the necessary permissions to access this page.")
 
         partner = request.env.user.partner_id
+        today = fields.Date.context_today(partner)
+
+        def validity(expiry):
+            # (label, bootstrap colour) of a license or certificate valid until `expiry`
+            if not expiry:
+                return 'Not set', 'secondary'
+            if expiry < today:
+                return 'Expired', 'danger'
+            if (expiry - today).days <= 60:
+                return 'Expires soon', 'warning'
+            return 'Valid', 'success'
+
+        documents = [
+            ('Trade License', partner.trade_license_doc),
+            ('Certificate of Incorporation', partner.certificate_of_incorporation_doc),
+            ('Certificate of Good Standing', partner.certificate_of_good_standing_doc),
+            ('Establishment Card', partner.establishment_card_doc),
+            ('VAT / Tax Certificate', partner.vat_tax_certificate_doc),
+            ('Memorandum of Association', partner.memorandum_of_association_doc),
+            ('Authorized Person ID', partner.identification_of_authorised_person_doc),
+            ('Bank Letter', partner.bank_letter_doc),
+            ('Financial Statements (2 years)', partner.past_2_years_financial_statement_doc),
+            ('Other Certification', partner.other_certification_doc),
+        ]
+        documents = [(label, bool(value)) for label, value in documents]
+        contacts = partner.child_ids.filtered(lambda c: c.function)
+        bank = partner.bank_ids[:1]
+        # profile completion: each piece of information counts the same
+        checks = [
+            ('Logo', partner.image_1920), ('Company category', partner.company_category_type),
+            ('Product category', partner.product_category_id), ('Email', partner.email),
+            ('Phone', partner.phone), ('Address', partner.street), ('TIN', partner.vat),
+            ('Trade license number', partner.trade_license_number),
+            ('Trade license dates', partner.commencement_date and partner.expiry_date),
+            ('Bank account', bank.account_number), ('Bank branch', bank.branch_address),
+            ('Certification', partner.certification_name and partner.certificate_number),
+            ('Certification dates', partner.certification_award_date and partner.certification_expiry_date),
+            ('Contacts', len(contacts) >= 2),
+            ('Signatories', partner.signatory_name and partner.authorized_signatory_name),
+            ('Company stamp', partner.company_stamp),
+        ] + documents
+        missing = [label for label, value in checks if not value]
+        completion = round(100 * (len(checks) - len(missing)) / len(checks))
         return request.render('VendorBid.portal_partner_profile_view', {
             'partner': partner,
-            'page_name': 'vendor_profile'
+            'page_name': 'vendor_profile',
+            'license_status': validity(partner.expiry_date),
+            'certification_status': validity(partner.certification_expiry_date),
+            'documents': documents,
+            'documents_uploaded': sum(1 for _label, uploaded in documents if uploaded),
+            'contacts': contacts,
+            'bank': bank,
+            'completion': completion,
+            'missing': missing,
         })
 
     @http.route(['/my/supplies/request/rfp', '/my/supplies/request/rfp/<int:category_id>'], auth='user', website=True)
