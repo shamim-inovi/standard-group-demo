@@ -252,7 +252,8 @@ function validateStepInputs(step) {
 }
 
 function isValidEmail(email) {
-    const emailPattern = /^[a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,6}$/;
+    // '+' allowed: name+tag@gmail.com is a valid address (handy for demo registrations)
+    const emailPattern = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,24}$/;
     return emailPattern.test(email);
 }
 

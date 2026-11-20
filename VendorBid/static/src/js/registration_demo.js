@@ -4,12 +4,12 @@
 (function () {
     'use strict';
 
-    const DEMO_COMPANIES = [
-        ['Karnaphuli Kraft Papers Ltd', 'Kalurghat Heavy Industrial Area', 'Chattogram'],
-        ['Padma Packaging Materials Ltd', 'Plot 12, BSCIC Industrial Estate, Tongi', 'Gazipur'],
-        ['Jamuna Starch & Chemicals Ltd', 'Bhaluka Industrial Zone', 'Mymensingh'],
-        ['Meghna Wire Industries Ltd', 'Kanchpur Industrial Area', 'Narayanganj'],
-    ];
+    // used when the server cannot give a fresh company name (see /supplies/register/demo-company)
+    const FALLBACK_COMPANY = ['Karnaphuli Kraft Papers Ltd', 'Kalurghat Heavy Industrial Area', 'Chattogram'];
+    const FIRST_NAMES = ['Rafiqul', 'Nasrin', 'Kamal', 'Farhana', 'Shahidul', 'Tahmina', 'Mizanur',
+        'Sabina', 'Anisur', 'Rokeya', 'Habibur', 'Nusrat', 'Jahangir', 'Sharmin', 'Mahbubur', 'Ayesha'];
+    const LAST_NAMES = ['Islam', 'Akter', 'Hossain', 'Rahman', 'Chowdhury', 'Ahmed', 'Karim', 'Sultana',
+        'Haque', 'Begum', 'Uddin', 'Khan', 'Siddiqui', 'Talukder', 'Mia', 'Sarker'];
 
     function randomDigits(n) {
         let out = '';
@@ -108,10 +108,44 @@
         }
     }
 
+    function pick(list) {
+        return list[Math.floor(Math.random() * list.length)];
+    }
+
+    function personName(used) {
+        let name;
+        do {
+            name = `${pick(FIRST_NAMES)} ${pick(LAST_NAMES)}`;
+        } while (used.includes(name));
+        used.push(name);
+        return name;
+    }
+
+    // a company name no registration nor vendor uses yet, from the server
+    async function demoCompany() {
+        try {
+            const response = await fetch('/supplies/register/demo-company', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ jsonrpc: '2.0', method: 'call', params: {} }),
+            });
+            const company = (await response.json()).result;
+            if (company && company.name) {
+                return [company.name, company.street, company.city];
+            }
+        } catch {
+            // fall back below
+        }
+        return FALLBACK_COMPANY;
+    }
+
     async function fillDemoData(form) {
-        const [company, street, city] = DEMO_COMPANIES[Math.floor(Math.random() * DEMO_COMPANIES.length)];
+        const [company, street, city] = await demoCompany();
         const initials = company.split(' ').slice(0, 2).map((w) => w[0]).join('');
-        const domain = company.split(' ')[0].toLowerCase() + '.example.com';
+        const domain = company.split(' ').slice(0, 2).join('-').toLowerCase().replace(/[^a-z-]/g, '') + '.example.com';
+        const people = [];
+        const primary = personName(people);
+        const finance = personName(people);
         const values = {
             company_name: company,
             street: street,
@@ -131,12 +165,12 @@
             certifying_body: 'Bureau Veritas Bangladesh',
             certification_award_date: isoDate(-400),
             certification_expiry_date: isoDate(700),
-            signatory_name: 'Rafiqul Islam',
+            signatory_name: primary,
             authorized_signatory_name: 'Managing Director',
         };
         const contacts = [
-            ['Rafiqul Islam', 'rafiq', '+880 1711 ' + randomDigits(6)],
-            ['Nasrin Akter', 'accounts', '+880 1819 ' + randomDigits(6)],
+            [primary, primary.split(' ')[0].toLowerCase(), '+880 1711 ' + randomDigits(6)],
+            [finance, 'accounts', '+880 1819 ' + randomDigits(6)],
         ];
         contacts.forEach(([name, mailbox, phone], i) => {
             const n = i + 1;

@@ -7,6 +7,23 @@ from pydantic import ValidationError
 from odoo import fields
 from ..utils.mail_utils import get_smtp_server_email, get_reviewers
 import json
+import random
+
+# Demo auto-fill (static/src/js/registration_demo.js): fictitious Bangladeshi suppliers, a river
+# name and a trade (12 x 8 = 96 names), and an industrial area for the address.
+DEMO_PLACES = ['Karnaphuli', 'Padma', 'Jamuna', 'Meghna', 'Surma', 'Teesta', 'Buriganga',
+               'Dhaleshwari', 'Kushiyara', 'Madhumati', 'Gorai', 'Brahmaputra']
+DEMO_TRADES = ['Kraft Papers Ltd', 'Packaging Materials Ltd', 'Starch & Chemicals Ltd',
+               'Wire Industries Ltd', 'Ink & Coatings Ltd', 'Paper Mills Ltd', 'Board Industries Ltd',
+               'Industrial Supplies Ltd']
+DEMO_AREAS = [('Kalurghat Heavy Industrial Area', 'Chattogram'),
+              ('BSCIC Industrial Estate, Tongi', 'Gazipur'),
+              ('Bhaluka Industrial Zone', 'Mymensingh'),
+              ('Kanchpur Industrial Area', 'Narayanganj'),
+              ('Ashulia Industrial Belt, Savar', 'Dhaka'),
+              ('Mongla Export Processing Zone', 'Bagerhat'),
+              ('Khulna BSCIC Industrial Estate', 'Khulna'),
+              ('Comilla Export Processing Zone', 'Cumilla')]
 
 
 class SupplierRegistration(http.Controller):
@@ -60,6 +77,23 @@ class SupplierRegistration(http.Controller):
         if not otp_obj or not otp_obj.verify_otp():
             return utils.format_response('error', 'Invalid OTP')
         return utils.format_response('success', 'OTP verified successfully')
+
+    @http.route(['/supplies/register/demo-company'], type='jsonrpc', auth='public', methods=['POST'])
+    def demo_company(self, **kw):
+        """
+        A company name for the demo auto-fill that no registration nor vendor uses yet, so two
+        demo vendors never share a name; with its address. Returns only the chosen name.
+        """
+        used = set(request.env['supplies.registration'].sudo().search([]).mapped('name'))
+        used |= set(request.env['res.partner'].sudo().with_context(active_test=False).search(
+            [('is_company', '=', True)]).mapped('name'))
+        free = [f'{place} {trade}' for place in DEMO_PLACES for trade in DEMO_TRADES
+                if f'{place} {trade}' not in used]
+        if not free:
+            return {}
+        street, city = random.choice(DEMO_AREAS)
+        plot = random.randint(1, 120)
+        return {'name': random.choice(free), 'street': f'Plot {plot}, {street}', 'city': city}
 
     @http.route(['/supplies/register/submit'], type='http', auth='public', methods=['POST'], csrf=False)
     def submit_registration(self, **post):
