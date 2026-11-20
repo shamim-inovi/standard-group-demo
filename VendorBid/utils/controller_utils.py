@@ -41,7 +41,10 @@ def create_supplier_registration(env: Environment, data: dict):
     # create the contacts first
     contact_names = ['primary_contact_id', 'finance_contact_id', 'authorized_contact_id']
     for name in contact_names:
-        contact_data = data.pop(name, {})
+        contact_data = data.pop(name, None)
+        if not contact_data:
+            # the finance and authorized contacts are optional on the form
+            continue
         existing_contact = env['supplies.contact'].sudo().search(
             [('email', '=', contact_data.get('email'))]
         )
@@ -153,27 +156,13 @@ def check_unique_tin_trade_lic(env: Environment, formdata):
 
 def generate_registration_url(env: Environment, registration_id: int) -> str:
     """
-    Generates the registration URL
+    Generates the URL of the registration in the backend (Odoo 17+ /odoo/action-<id>/<record>)
     """
-    model_name = 'supplies.registration'
-    
-    action = env.ref('supplies_registration_reviewer_action', raise_if_not_found=False)
-    action_id = action.id if action else 340
-    
-    cids = env.company.id
-    
     base_url = env['ir.config_parameter'].sudo().get_str('web.base.url')
-    
-    params = {
-        'id': registration_id,
-        'model': model_name,
-        'action': action_id,
-        'view_type': 'form',
-        'cids': cids,
-    }
-    fragment = urlencode(params)
-    url = f"{base_url}/web#{fragment}"
-    return url
+    action = env.ref('VendorBid.supplies_registration_reviewer_action', raise_if_not_found=False)
+    if not action:
+        return f"{base_url}/odoo/supplies.registration/{registration_id}"
+    return f"{base_url}/odoo/action-{action.id}/{registration_id}"
 
 def get_res_partner_field_changes(res_partner, form_data: dict) -> dict:
     """

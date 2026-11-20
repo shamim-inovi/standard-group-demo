@@ -232,24 +232,16 @@
                                         <h4 class="mt-4">Contacts</h4>
                                         <div class="row mb-3">
                                             <div class="col-md-4">
-                                                <t t-call="VendorBid.contact-sub-form">
-                                                    <t t-set="contact_id" t-value="1"/>
-                                                    <t t-set="title">Primary Contact</t>
-                                                    <t t-set="prefix">company</t>
-                                                    <t t-set="required">required</t>
-                                                </t>
+                                                <!-- Odoo 20: t-call takes its values as attributes -->
+                                                <t t-call="VendorBid.contact-sub-form" contact_id="1" title.translate="Primary Contact" prefix.f="company" required.f="required"/>
                                             </div>
                                             <div class="col-md-4">
-                                                <t t-call="VendorBid.contact-sub-form">
-                                                    <t t-set="contact_id" t-value="2"/>
-                                                    <t t-set="title">Finance Contact</t>
-                                                </t>
+                                                <!-- Odoo 20: t-call takes its values as attributes -->
+                                                <t t-call="VendorBid.contact-sub-form" contact_id="2" title.translate="Finance Contact" required.f="required"/>
                                             </div>
                                             <div class="col-md-4">
-                                                <t t-call="VendorBid.contact-sub-form">
-                                                    <t t-set="contact_id" t-value="3"/>
-                                                    <t t-set="title">Authorized Contact</t>
-                                                </t>
+                                                <!-- Odoo 20: t-call takes its values as attributes -->
+                                                <t t-call="VendorBid.contact-sub-form" contact_id="3" title.translate="Authorized Contact" required.f="required"/>
                                             </div>
                                         </div>
                                     </div>
@@ -285,50 +277,40 @@
                                         <div class="row mb-3">
                                             <div class="col-md-6">
                                                 <div class="client">
-                                                    <t t-call="VendorBid.client-reference-sub-form">
-                                                        <t t-set="contact_id" t-value="1"/>
-                                                        <t t-set="title">Client Reference 1</t>
-                                                    </t>
+                                                    <!-- Odoo 20: t-call takes its values as attributes -->
+                                                    <t t-call="VendorBid.client-reference-sub-form" contact_id="1" title.translate="Client Reference 1"/>
                                                 </div>
                                             </div>
                                         </div>
                                         <div class="row mb-3">
                                             <div class="col-md-6">
                                                 <div class="client" style="display: none;">
-                                                    <t t-call="VendorBid.client-reference-sub-form">
-                                                        <t t-set="contact_id" t-value="2"/>
-                                                        <t t-set="title">Client Reference 2</t>
-                                                    </t>
+                                                    <!-- Odoo 20: t-call takes its values as attributes -->
+                                                    <t t-call="VendorBid.client-reference-sub-form" contact_id="2" title.translate="Client Reference 2"/>
                                                 </div>
                                             </div>
                                         </div>
                                         <div class="row mb-3">
                                             <div class="col-md-6">
                                                 <div class="client" style="display: none;">
-                                                    <t t-call="VendorBid.client-reference-sub-form">
-                                                        <t t-set="contact_id" t-value="3"/>
-                                                        <t t-set="title">Client Reference 3</t>
-                                                    </t>
+                                                    <!-- Odoo 20: t-call takes its values as attributes -->
+                                                    <t t-call="VendorBid.client-reference-sub-form" contact_id="3" title.translate="Client Reference 3"/>
                                                 </div>
                                             </div>
                                         </div>
                                         <div class="row mb-3">
                                             <div class="col-md-6">
                                                 <div class="client" style="display: none;">
-                                                    <t t-call="VendorBid.client-reference-sub-form">
-                                                        <t t-set="contact_id" t-value="4"/>
-                                                        <t t-set="title">Client Reference 4</t>
-                                                    </t>
+                                                    <!-- Odoo 20: t-call takes its values as attributes -->
+                                                    <t t-call="VendorBid.client-reference-sub-form" contact_id="4" title.translate="Client Reference 4"/>
                                                 </div>
                                             </div>
                                         </div>
                                         <div class="row mb-3">
                                             <div class="col-md-6">
                                                 <div class="client" style="display: none;">
-                                                    <t t-call="VendorBid.client-reference-sub-form">
-                                                        <t t-set="contact_id" t-value="5"/>
-                                                        <t t-set="title">Client Reference 5</t>
-                                                    </t>
+                                                    <!-- Odoo 20: t-call takes its values as attributes -->
+                                                    <t t-call="VendorBid.client-reference-sub-form" contact_id="5" title.translate="Client Reference 5"/>
                                                 </div>
                                             </div>
                                         </div>

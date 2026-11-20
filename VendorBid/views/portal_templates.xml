@@ -834,9 +834,8 @@
     <template id="portal_supplies_rfp_tree_view">
         <t t-call="portal.portal_layout">
             <div class="container">
-                <t t-call="portal.portal_searchbar">
-                    <t t-set="title">Request for Purchases</t>
-                </t>
+                <!-- Odoo 20: t-call takes its values as attributes -->
+                <t t-call="portal.portal_searchbar" title.translate="Request for Purchases"/>
                 <div class="row">
                     <div class="col-md-12">
                         <t t-if="not rfps">
@@ -1193,9 +1192,8 @@
     <template id="portal_supplies_rfq_tree_view">
         <t t-call="portal.portal_layout">
             <div class="container">
-                <t t-call="portal.portal_searchbar">
-                    <t t-set="title">My Request for Quotations</t>
-                </t>
+                <!-- Odoo 20: t-call takes its values as attributes -->
+                <t t-call="portal.portal_searchbar" title.translate="My Request for Quotations"/>
                 <div class="row">
                     <div class="col-md-12">
                         <t t-if="not rfqs">
