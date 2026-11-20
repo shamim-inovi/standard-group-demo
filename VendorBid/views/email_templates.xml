@@ -169,6 +169,29 @@
         </field>
     </record>
 
+    <record id="email_template_requisition_withdrawn_supplier" model="mail.template">
+        <field name="name">Requisition Withdrawn, to the Vendor</field>
+        <field name="model_id" ref="purchase.model_purchase_order"/>
+        <field name="subject">Requisition {{ ctx.get('rfp_number') }} withdrawn: your quotation {{ object.name }} is cancelled</field>
+        <field name="body_html" type="html">
+            <h3>Dear <t t-out="object.partner_id.commercial_partner_id.name"/>,</h3>
+            <p>
+                Purchase Requisition <strong t-out="ctx.get('rfp_number') or not_available"/> has been withdrawn.
+                Your quotation <strong t-out="object.name"/>, submitted on
+                <t t-out="object.create_date" t-options="{'widget': 'date'}"/>, is therefore cancelled:
+                no further action is needed from you.
+            </p>
+            <p>
+                Thank you for your time and your offer. We look forward to your quotations for our
+                next requisitions.
+            </p>
+            <p>Regards</p>
+            <p>
+                <t t-out="ctx.get('company_name') or not_available"/>
+            </p>
+        </field>
+    </record>
+
     <record id="email_template_model_supplies_rfp_recommended" model="mail.template">
         <field name="name">Requisition Recommended Procurement Manager Notification</field>
         <field name="model_id" ref="model_supplies_rfp"/>

@@ -208,6 +208,36 @@ class SuppliesRfp(models.Model):
             return [('recommended', '=', True)] if self.state in aprrover_states else [('id', '=', -1)]
         return []
 
+    def unlink(self):
+        """
+        Deleting a requisition withdraws it: its quotations are cancelled and deleted, and each
+        vendor who sent one is told by email. Refused once a quotation became a purchase order
+        (accepted): cancel the purchase order first.
+        """
+        quotations = self.sudo().rfq_ids
+        ordered = quotations.filtered(lambda q: q.state in ('to approve', 'purchase'))
+        if ordered:
+            raise UserError(
+                "A quotation of this requisition is already a purchase order (%s): cancel the "
+                "purchase order first, then delete the requisition." % ', '.join(ordered.mapped('name'))
+            )
+        template = self.env.ref('VendorBid.email_template_requisition_withdrawn_supplier', raise_if_not_found=False)
+        for quotation in quotations.filtered(lambda q: q.state != 'cancel' and q.partner_id.email):
+            if template:
+                # not linked to the quotation, which is deleted below
+                template.sudo().with_context(
+                    rfp_number=quotation.rfp_id.rfp_number,
+                    company_name=self.env.company.name,
+                ).send_mail(quotation.id, email_values={
+                    'email_from': get_smtp_server_email(self.env),
+                    'email_to': quotation.partner_id.email,
+                    'model': False,
+                    'res_id': False,
+                })
+        quotations.filtered(lambda q: q.state != 'cancel').button_cancel()
+        quotations.unlink()
+        return super().unlink()
+
     @api.model_create_multi
     def create(self, vals_list):
         """
