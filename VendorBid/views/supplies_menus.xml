@@ -54,6 +54,7 @@
         sequence="15"
     />
 
+    <!-- hidden while requester registration is switched off (REQUESTER_REGISTRATION_ENABLED) -->
     <menuitem
             name="Requesters"
             id="supplies_requester_menu"
@@ -61,6 +62,7 @@
             action="supplies_requester_action"
             sequence="20"
             groups="VendorBid.group_supplies_reviewer"
+            active="False"
     />
 
 

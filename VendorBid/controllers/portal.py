@@ -14,6 +14,12 @@ from odoo.exceptions import AccessDenied
 import base64
 
 
+
+# Requester self-registration (portal users who post RFPs) is not used for now: the page and its
+# website link are off, reviewers create the RFPs. Set to True (and restore the navbar link in
+# views/website_views.xml and the "Requesters" menu) to bring it back.
+REQUESTER_REGISTRATION_ENABLED = False
+
 class SuppliesPortal(CustomerPortal):
     @http.route(['/my/supplies', '/my/supplies/page/<int:page>'], auth='user', website=True)
     def supplies_portal(self, page=1, sortby=None, search=None, search_in=None, groupby=None, **kw):
@@ -430,6 +436,8 @@ class SuppliesPortal(CustomerPortal):
         - POST: Creates a requester if the email is not already used.
         Redirects after submission to a thank-you page.
         """
+        if not REQUESTER_REGISTRATION_ENABLED:
+            return request.not_found()
         if request.httprequest.method == 'POST':
             name = post.get('name')
             email = post.get('email')
@@ -580,6 +588,8 @@ class SuppliesPortal(CustomerPortal):
 
     @http.route('/my/requester/registration/thank-you', type='http', auth="public", website=True)
     def requester_thank_you_page(self):
+        if not REQUESTER_REGISTRATION_ENABLED:
+            return request.not_found()
         return request.render('VendorBid.portal_requester_thank_you', {
             'page_name': 'success',
         })

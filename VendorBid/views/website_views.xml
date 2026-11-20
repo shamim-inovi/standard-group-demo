@@ -5,9 +5,12 @@
             <li t-if="request.env.user.is_public" class="nav-item">
                 <a class="nav-link" href="/supplies/register">Supplier Registration</a>
             </li>
+            <!-- Requester registration is switched off for now (controllers/portal.py,
+                 REQUESTER_REGISTRATION_ENABLED): put the link back with it.
             <li t-if="request.env.user.is_public" class="nav-item">
                 <a class="nav-link" href="/my/requester/registration">Requester Registration</a>
             </li>
+            -->
         </xpath>
     </template>
 </odoo>
