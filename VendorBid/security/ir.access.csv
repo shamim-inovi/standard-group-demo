@@ -9,7 +9,7 @@ access_supplies_rfp_reviewer,access.supplies.rfp.reviewer,supplies.rfp,group_sup
 access_supplies_rfp_approver,access.supplies.rfp.approver,supplies.rfp,group_supplies_approver,ru,"[('state', '!=', 'draft')]"
 access_supplies_rfp_product_line,access.supplies.rfp.product.line,supplies.rfp.product.line,base.group_user,crud,
 access_supplies_blacklist_wizard,access.supplies.blacklist.wizard,supplies.blacklist.wizard,base.group_system,crud,
-access_supplies_rfp_report_wizard,access.supplies.rfp.report.wizard,supplies.rfp.report.wizard,base.group_user,crud,
+access_supplies_rfp_report_wizard,access.supplies.rfp.report.wizard,supplies.rfp.report.wizard,group_supplies_approver,crud,
 access_partner_edit_request_user,partner.edit.request.user,partner.edit.request,group_supplies_reviewer,rud,
 access_supplies_requester_reviewer,access.supplies.requester.reviewer,supplies.requester,group_supplies_reviewer,rud,
 access_partner_edit_req_reject_wizard,access.partner.edit.req.reject.wizard,partner.edit.reject.wizard,group_supplies_reviewer,crud,

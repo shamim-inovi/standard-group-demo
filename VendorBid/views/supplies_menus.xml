@@ -6,12 +6,14 @@
             sequence="10"
             web_icon="VendorBid,static/description/icon.png"
     />
+    <!-- Dashboard and Reporting (vendor spend and prices): managers only -->
     <menuitem
       name="Dashboard"
       id="menu_supplies_dashboard_root"
       sequence="3"
       parent="supplies_menu"
       action="action_supplies_dashboard"
+      groups="VendorBid.group_supplies_approver"
     />
     <menuitem
         id="supplies_rfp_menu"
@@ -55,6 +57,7 @@
         parent="supplies_menu"
         action="supplies_rfp_report_wizard_act_window"
         sequence="15"
+        groups="VendorBid.group_supplies_approver"
     />
 
     <!-- hidden while requester registration is switched off (REQUESTER_REGISTRATION_ENABLED) -->

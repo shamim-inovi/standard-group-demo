@@ -1,4 +1,7 @@
+from markupsafe import Markup, escape
+
 from odoo import models, fields, api
+from odoo.tools import format_date
 from odoo.exceptions import UserError
 from ..utils.mail_utils import get_smtp_server_email, get_approver_emails
 
@@ -86,10 +89,77 @@ class PartnerEditRequest(models.TransientModel):
     company_stamp = fields.Binary(string='Company Stamp')
     company_stamp_filename = fields.Char(string='Company Stamp Filename')
 
+    # the requested values a reviewer compares with the vendor's current ones (documents apart)
+    _REVIEWED_FIELDS = [
+        'product_category_id', 'trade_license_number', 'commencement_date', 'expiry_date', 'street',
+        'phone', 'certification_name', 'certificate_number', 'certifying_body',
+        'certification_award_date', 'certification_expiry_date', 'signatory_name',
+        'authorized_signatory_name',
+    ]
+    _DOCUMENT_FIELDS = [
+        'trade_license_doc', 'certificate_of_incorporation_doc', 'certificate_of_good_standing_doc',
+        'establishment_card_doc', 'vat_tax_certificate_doc', 'memorandum_of_association_doc',
+        'identification_of_authorised_person_doc', 'bank_letter_doc',
+        'past_2_years_financial_statement_doc', 'other_certification_doc', 'company_stamp',
+    ]
+
+    change_count = fields.Integer(string='Changes', compute='_compute_changes')
+    changes_html = fields.Html(string='Requested Changes', compute='_compute_changes', sanitize=False)
+
+    def _format_value(self, field_name, value):
+        if not value:
+            return Markup('<span class="text-muted">-</span>')
+        field = self._fields[field_name]
+        if field.type == 'many2one':
+            return escape(value.display_name)
+        if field.type == 'date':
+            return escape(format_date(self.env, value))
+        return escape(value)
+
+    @api.depends(lambda self: self._REVIEWED_FIELDS + self._DOCUMENT_FIELDS + ['state', 'partner_id'])
+    def _compute_changes(self):
+        for request in self:
+            rows = []
+            changes = 0
+            pending = request.state == 'pending'
+            for name in request._REVIEWED_FIELDS:
+                requested = request[name]
+                if not requested:
+                    continue
+                current = request.partner_id[name]
+                changed = current != requested
+                changes += changed
+                rows.append(Markup(
+                    '<tr%s><td class="fw-bold">%s</td>%s<td>%s%s</td></tr>'
+                ) % (
+                    Markup(' class="table-warning"') if pending and changed else '',
+                    request._fields[name].string,
+                    Markup('<td>%s</td>') % request._format_value(name, current) if pending else '',
+                    request._format_value(name, requested),
+                    Markup(' <span class="badge text-bg-warning ms-1">changed</span>') if pending and changed else '',
+                ))
+            documents = [request._fields[name].string for name in request._DOCUMENT_FIELDS if request[name]]
+            for label in documents:
+                rows.append(Markup(
+                    '<tr%s><td class="fw-bold">%s</td>%s<td>new file uploaded'
+                    ' <span class="badge text-bg-info ms-1">document</span></td></tr>'
+                ) % (Markup(' class="table-info"') if pending else '', label, Markup('<td></td>') if pending else ''))
+            # what the approval changes: the values that differ, and each new document
+            request.change_count = changes + len(documents)
+            if not rows:
+                request.changes_html = Markup('<p class="text-muted mb-0">No change requested.</p>')
+                continue
+            head = Markup('<th>Current</th><th>Requested</th>') if pending else Markup('<th>Requested</th>')
+            request.changes_html = Markup(
+                '<table class="table table-sm table-bordered align-middle mb-0">'
+                '<thead><tr class="table-light"><th style="width: 28%%">Field</th>%s</tr></thead>'
+                '<tbody>%s</tbody></table>'
+            ) % (head, Markup('').join(rows))
+
     def _compute_display_name(self):
         """Compute the display name as '<Partner Name>'s Edit Request'."""
         for record in self:
-            record.display_name = f"{record.partner_id.name}'s Edit Request"
+            record.display_name = f"{record.partner_id.name}: profile change"
 
     def action_approve(self):
         """
