@@ -9,11 +9,12 @@ from datetime import datetime
 
 def get_error_response_html(message=None):
     if not message:
-        message = 'No accepted Requisitions found for the selected supplier for the specified interval.'
+        message = 'This vendor has no accepted quotation in this period. Try another vendor or a longer period.'
     return f"""
-    <h3 class='mt-3 text-danger'>
-        {message}
-    </h3>
+    <div class="alert alert-info d-flex align-items-center gap-2 mb-0" role="status">
+        <i class="fa fa-info-circle fa-lg"></i>
+        <span>{message}</span>
+    </div>
     """
 
 def get_report_data(company, supplier, accepted_rfps: Iterable):

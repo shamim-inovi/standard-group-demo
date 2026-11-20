@@ -7,15 +7,16 @@ class RfpReportWizard(models.TransientModel):
     _rec_name = 'display_name'
 
     supplier_id = fields.Many2one('res.partner', string='Supplier', domain="[('supplier_rank', '>', 0)]")
-    start_date = fields.Date(string='Start Date')
-    end_date = fields.Date(string='End Date')
+    # default period: this month so far
+    start_date = fields.Date(string='Start Date', default=lambda self: fields.Date.today().replace(day=1))
+    end_date = fields.Date(string='End Date', default=fields.Date.today)
     excel_report = fields.Binary(string='Excel Report File', readonly=True)
     company_logo = fields.Image(max_width=200, max_height=200, string='Company Logo')
     html_preview = fields.Html('Report Preview', readonly=True)
 
     def _compute_display_name(self):
         for record in self:
-            record.display_name = 'Generate Requisition Report'
+            record.display_name = 'Vendor Report'
 
     def _check_fields_for_report(self):
         """
@@ -80,7 +81,7 @@ class RfpReportWizard(models.TransientModel):
                 'tag': 'display_notification',
                 'params': {
                     'title': 'Error',
-                    'message': 'No accepted Requisitions found for the selected supplier for the specified interval.',
+                    'message': 'This vendor has no accepted quotation in this period. Try another vendor or a longer period.',
                     'type': 'danger',
                     'sticky': False,
                 }

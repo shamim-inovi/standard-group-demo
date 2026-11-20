@@ -2,146 +2,101 @@
 <odoo>
     <data>
         <template id="supplies_rfp_template_html">
-            <div class="container-fluid p-3 border mt-3">
-                <!-- Header Section -->
-                <div class="row mb-4">
-                    <div class="col-12">
-                        <div class="text-left">
-                            <img t-att-src="image_data_uri(company_logo)" alt="Company Logo" style="width: 130px;"/>
+            <div class="p-3 border rounded">
+                <!-- Header: our company on the left, the report and the vendor on the right -->
+                <div class="d-flex justify-content-between align-items-start gap-4 pb-3 mb-3 border-bottom">
+                    <div class="d-flex align-items-center gap-3">
+                        <img t-if="company_logo" t-att-src="image_data_uri(company_logo)" alt="Company Logo" style="max-height: 56px; max-width: 140px;"/>
+                        <div>
+                            <div class="fw-bold fs-5" t-out="company_name"/>
+                            <div class="small text-muted">
+                                <span t-out="company_data['Address']"/><br/>
+                                <span t-out="company_data['Email']"/> · <span t-out="company_data['Phone']"/>
+                            </div>
                         </div>
-                        <hr style="border-top: 2px solid #000;"/>
+                    </div>
+                    <div class="text-end">
+                        <div class="text-muted small text-uppercase">Vendor Report</div>
+                        <div class="fw-bold fs-4" t-out="vendor_name"/>
                     </div>
                 </div>
 
-                <!-- Vendor Information -->
-                <div class="row mb-4 p-3 justify-content-end">
-                    <div class="col-5">
-                        <h3 class="text-center mb-3" t-out="vendor_name"/>
-                        <table class="table table-bordered">
-                            <tr>
-                                <td class="text-center align-middle"><strong>Email</strong></td>
-                                <td class="text-center align-middle"><span t-out="vendor_info['Email']"/></td>
-                            </tr>
-                            <tr>
-                                <td class="text-center align-middle"><strong>Phone</strong></td>
-                                <td class="text-center align-middle"><span t-out="vendor_info['Phone']"/></td>
-                            </tr>
-                            <tr>
-                                <td class="text-center align-middle"><strong>Address</strong></td>
-                                <td class="text-center align-middle"><span t-out="vendor_info['Address']"/></td>
-                            </tr>
-                            <tr>
-                                <td class="text-center align-middle"><strong>TIN</strong></td>
-                                <td class="text-center align-middle"><span t-out="vendor_info['TIN']"/></td>
-                            </tr>
-                            <tr>
-                                <td class="text-center align-middle"><strong>Bank</strong></td>
-                                <td class="text-center align-middle"><span t-out="vendor_info['Bank']"/></td>
-                            </tr>
-                            <tr>
-                                <td class="text-center align-middle"><strong>IBAN</strong></td>
-                                <td class="text-center align-middle"><span t-out="vendor_info['IBAN No.']"/></td>
-                            </tr>
-                            <tr>
-                                <td class="text-center align-middle"><strong>Swift Code</strong></td>
-                                <td class="text-center align-middle"><span t-out="vendor_info['Swift Code']"/></td>
-                            </tr>
-                            <tr>
-                                <td class="text-center align-middle"><strong>Account Name</strong></td>
-                                <td class="text-center align-middle"><span t-out="vendor_info['Account name']"/></td>
-                            </tr>
-                            <tr>
-                                <td class="text-center align-middle"><strong>Account Number</strong></td>
-                                <td class="text-center align-middle"><span t-out="vendor_info['Account number']"/></td>
-                            </tr>
+                <!-- Vendor: contact and bank side by side -->
+                <div class="row g-3 mb-4">
+                    <div class="col-md-6">
+                        <h5 class="mb-2">Contact</h5>
+                        <table class="table table-sm mb-0">
+                            <tr><th class="w-25">Email</th><td t-out="vendor_info['Email']"/></tr>
+                            <tr><th>Phone</th><td t-out="vendor_info['Phone']"/></tr>
+                            <tr><th>Address</th><td t-out="vendor_info['Address']"/></tr>
+                            <tr><th>TIN</th><td t-out="vendor_info['TIN']"/></tr>
+                        </table>
+                    </div>
+                    <div class="col-md-6">
+                        <h5 class="mb-2">Bank</h5>
+                        <table class="table table-sm mb-0">
+                            <tr><th class="w-25">Bank</th><td t-out="vendor_info['Bank']"/></tr>
+                            <tr><th>SWIFT</th><td t-out="vendor_info['Swift Code']"/></tr>
+                            <tr><th>IBAN</th><td t-out="vendor_info['IBAN No.']"/></tr>
+                            <tr><th>Account</th><td><span t-out="vendor_info['Account name']"/> · <span t-out="vendor_info['Account number']"/></td></tr>
                         </table>
                     </div>
                 </div>
 
-                <!-- Requisition Table -->
-                <div class="row mb-4">
-                    <div class="col-12">
-                        <h3 class="text-center">Purchase Requisitions</h3>
-                        <table class="table table-bordered">
-                            <thead class="thead-light bg-primary text-white">
+                <!-- Requisitions won -->
+                <h5 class="mb-2">Purchase Requisitions</h5>
+                <table class="table table-sm table-bordered mb-4">
+                    <thead>
+                        <tr class="table-active">
+                            <t t-foreach="rfp_headers" t-as="header">
+                                <th t-att-class="'text-end' if header_last else ''" t-out="header"/>
+                            </t>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr t-foreach="rfps" t-as="rfp">
+                            <t t-foreach="rfp[:-1]" t-as="field">
+                                <td t-if="field_last" class="text-end" t-out="field" t-options="{'widget': 'float', 'precision': 2}"/>
+                                <td t-else="" t-out="field"/>
+                            </t>
+                        </tr>
+                        <tr class="fw-bold">
+                            <td t-att-colspan="len(rfp_headers) - 1" class="text-end">Net Total</td>
+                            <td class="text-end" t-out="rfp_net_amount" t-options="{'widget': 'float', 'precision': 2}"/>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <!-- What was bought -->
+                <h5 class="mb-2">Product Lines</h5>
+                <table class="table table-sm table-bordered mb-0">
+                    <thead>
+                        <tr class="table-active">
+                            <t t-foreach="product_line_headers" t-as="header">
+                                <th t-att-class="'text-end' if header_index >= 2 else ''" t-out="header"/>
+                            </t>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <t t-foreach="rfps" t-as="rfp">
+                            <t t-set="rowspan_count" t-value="len(rfp[-1])"/>
+                            <t t-foreach="rfp[-1]" t-as="line">
                                 <tr>
-                                    <t t-foreach="rfp_headers" t-as="header">
-                                        <th class="text-center align-middle" t-out="header"/>
+                                    <td t-if="line_index == 0" t-att-rowspan="rowspan_count" class="align-middle" t-out="rfp[0]"/>
+                                    <t t-foreach="line" t-as="field">
+                                        <td t-if="field_index >= 2" class="text-end" t-out="field" t-options="{'widget': 'float', 'precision': 2}"/>
+                                        <td t-elif="field_index == 1" class="text-end" t-out="field"/>
+                                        <td t-else="" t-out="field"/>
                                     </t>
                                 </tr>
-                            </thead>
-                            <tbody>
-                                <tr t-foreach="rfps" t-as="rfp">
-                                    <td class="text-center align-middle" t-foreach="rfp[:-1]" t-as="field" t-out="field"/>
-                                </tr>
-                                <tr>
-                                    <td class="text-center" t-att-colspan="len(rfp_headers) - 1">
-                                        <strong>Net Total</strong>
-                                    </td>
-                                    <td t-out="rfp_net_amount" class="text-center"/>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-
-                <!-- Product Lines Table -->
-                <div class="row mb-4">
-                    <div class="col-12">
-                        <h4>Product Lines</h4>
-                        <table class="table table-bordered">
-                            <thead class="thead-light bg-primary text-white">
-                                <tr>
-                                    <t t-foreach="product_line_headers" t-as="header">
-                                        <th class="text-center align-middle" t-out="header"/>
-                                    </t>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <t t-foreach="rfps" t-as="rfp">
-                                    <t t-set="rowspan_count" t-value="len(rfp[-1])"/>
-                                    <t t-foreach="rfp[-1]" t-as="line" t-foreach-index="line_index">
-                                        <tr>
-                                            <t t-if="line_index == 0">
-                                                <td class="text-center align-middle" t-att-rowspan="rowspan_count" t-out="rfp[0]" style="vertical-align: middle; text-align: center" />
-                                            </t>
-                                            <td class="text-center align-middle" t-foreach="line" t-as="field" t-out="field"/>
-                                        </tr>
-                                    </t>
-                                </t>
-                                <tr>
-                                    <td class="text-center" t-att-colspan="len(product_line_headers) - 1">
-                                        <strong>Net Total</strong>
-                                    </td>
-                                    <td t-out="product_line_net_amount" class="text-center"/>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-
-                <!-- Company Information -->
-                <div class="row mt-5 bg-light">
-                    <div class="col-4 pt-3">
-                        <h3 t-out="company_name"/>
-                        <table class="table table-borderless">
-                            <tbody>
-                                <tr>
-                                    <th class="text-start p-0">Email</th>
-                                    <td class="text-start p-0" colspan="2"><span t-out="company_data['Email']"/></td>
-                                </tr>
-                                <tr>
-                                    <th class="text-start p-0">Phone</th>
-                                    <td class="text-start p-0" colspan="2"><span t-out="company_data['Phone']"/></td>
-                                </tr>
-                                <tr>
-                                    <th class="text-start p-0">Address</th>
-                                    <td class="text-start p-0" colspan="2"><span t-out="company_data['Address']"/></td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
+                            </t>
+                        </t>
+                        <tr class="fw-bold">
+                            <td t-att-colspan="len(product_line_headers) - 1" class="text-end">Net Total</td>
+                            <td class="text-end" t-out="product_line_net_amount" t-options="{'widget': 'float', 'precision': 2}"/>
+                        </tr>
+                    </tbody>
+                </table>
             </div>
         </template>
     </data>
