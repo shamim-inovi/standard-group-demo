@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <!-- Two Procurement Managers (VendorBid), to show maker-checker in the demo: a manager can
+         raise a requisition but not approve it (nor accept its quotation), the other manager does.
+         No password here (the repository would publish it): set one in Settings > Users >
+         Action > Change Password. noupdate: the passwords and edits made in the UI stay. -->
+    <record id="pkg_user_procurement_head" model="res.users">
+        <field name="name">Shahidul Islam</field>
+        <field name="login">shahidul@standardgroup.example.com</field>
+        <field name="email">shahidul@standardgroup.example.com</field>
+        <field name="function">Head of Procurement</field>
+        <field name="company_id" ref="base.main_company"/>
+        <field name="company_ids" eval="[(6, 0, [ref('base.main_company')])]"/>
+        <field name="group_ids" eval="[(6, 0, [ref('base.group_user'), ref('purchase.group_purchase_user'), ref('VendorBid.group_supplies_approver')])]"/>
+    </record>
+
+    <record id="pkg_user_procurement_manager" model="res.users">
+        <field name="name">Farhana Rahman</field>
+        <field name="login">farhana@standardgroup.example.com</field>
+        <field name="email">farhana@standardgroup.example.com</field>
+        <field name="function">Procurement Manager</field>
+        <field name="company_id" ref="base.main_company"/>
+        <field name="company_ids" eval="[(6, 0, [ref('base.main_company')])]"/>
+        <field name="group_ids" eval="[(6, 0, [ref('base.group_user'), ref('purchase.group_purchase_user'), ref('VendorBid.group_supplies_approver')])]"/>
+    </record>
+</odoo>
