@@ -223,6 +223,8 @@
                 <header>
                     <button name="action_recommend_quotations" type="object" string="Recommend"
                             class="btn-primary" groups="VendorBid.group_supplies_reviewer"/>
+                    <button name="action_compare_quotations" type="object" string="Compare"
+                            groups="VendorBid.group_supplies_approver"/>
                     <button name="action_accept_quotation" type="object" string="Accept"
                             class="btn-primary" groups="VendorBid.group_supplies_approver"/>
                 </header>

@@ -1,4 +1,4 @@
-from odoo import models, fields, api, _
+from odoo import Command, models, fields, api, _
 from odoo.exceptions import UserError, ValidationError
 
 
@@ -118,6 +118,19 @@ class PurchaseOrder(models.Model):
         rfp.action_recommendation()
         return {'type': 'ir.actions.client', 'tag': 'soft_reload'}
 
+    def action_compare_quotations(self):
+        """
+        Manager, from the requisition's quotations: link the selected ones as alternatives (Odoo
+        Purchase) and compare them line by line, product by product, before accepting one.
+        """
+        if len(self) < 2 or len(self.rfp_id) != 1:
+            raise UserError(_("Select at least two quotations of one requisition to compare."))
+        if len(self.purchase_group_id) != 1 or self.purchase_group_id.order_ids != self:
+            self.env['purchase.order.group'].sudo().create({'order_ids': [Command.set(self.ids)]})
+        action = self[0].action_compare_alternative_lines()
+        action['name'] = _("Compare quotations for %s", self.rfp_id.rfp_number)
+        return action
+
     def action_accept_quotation(self):
         """Manager, from the requisition's quotations: accept the selected recommended one"""
         if len(self) != 1:
@@ -140,7 +153,8 @@ class PurchaseOrder(models.Model):
             'approved_supplier_id': self.partner_id.id,
             'date_accept': fields.Date.today()
         })
-        self.button_confirm()
+        # the other quotations are cancelled below: no "what about the alternatives?" wizard
+        self.with_context(skip_alternative_check=True).button_confirm()
         # updating RFP product line prices
         for line in self.rfp_id.product_line_ids:
             rfq_line = self.order_line.filtered(lambda x: x.product_id == line.product_id)
