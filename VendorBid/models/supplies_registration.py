@@ -172,11 +172,21 @@ class SuppliesRegistration(models.TransientModel):
         bank_data = bank_ids_schema.model_dump()
         child_ids = utils.get_child_contacts(self)
 
-        company_data['bank_ids'] = [(0, 0, bank_data)]
-        company_data['child_ids'] = child_ids
+        # Create the vendor, then its contacts and bank account one by one: res.partner and
+        # res.partner.bank refuse sudo x2many commands (Odoo 20 runs them as the requesting user, a
+        # Procurement Manager who cannot create contacts), so no child_ids / bank_ids commands here
+        Partner = self.env['res.partner'].sudo()
+        company = Partner.create(company_data)
+        for command in child_ids:
+            if command[0] == 0:  # a new contact
+                Partner.create({**command[2], 'parent_id': company.id})
+            elif command[0] == 4:  # an existing contact with that email, now the vendor's
+                Partner.browse(command[1]).write({'parent_id': company.id})
+            elif command[0] == 1:  # its details from the registration
+                Partner.browse(command[1]).write(command[2])
+        self.env['res.partner.bank'].sudo().create({**bank_data, 'partner_id': company.id})
 
-        # Create partner and user
-        company = self.env['res.partner'].sudo().create(company_data)
+        # Create the portal user
         user_data = user_schema.model_dump(
             partner_id=company.id,
             company_id=self.env.company.id,
