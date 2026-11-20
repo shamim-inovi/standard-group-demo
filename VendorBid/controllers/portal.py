@@ -48,13 +48,19 @@ class SuppliesPortal(CustomerPortal):
             'date': {'label': 'Newest', 'order': 'date_approve desc'},
             'name': {'label': 'Name', 'order': 'rfp_number'},
         }
+        # a supplier only sees the RFPs open for bidding (all "Approved"): grouping by status
+        # would show a single "Approved" group, so suppliers get no grouping by default
+        is_supplier = request.env.user.partner_id.supplier_rank > 0
         groupby_list = {
+            'none': {'input': '', 'label': _('None')},
             'required_date': {'input': 'required_date', 'label': _('Required Date')},
-            'state': {'input': 'state', 'label': _('Status')},
         }
+        if not is_supplier:
+            groupby_list['state'] = {'input': 'state', 'label': _('Status')}
         search_in = search_in or 'name'
         order = searchbar_sortings[sortby]['order'] if sortby else 'date_approve desc'
-        groupby = groupby or 'state'
+        if groupby not in groupby_list:
+            groupby = 'none' if is_supplier else 'state'
         search_list = {
             'all': {'label': _('All'), 'input': 'all', 'domain': []},
             'name': {'label': _('Name'), 'input': 'rfp_number', 'domain': [('rfp_number', 'ilike', search)]},
@@ -72,8 +78,8 @@ class SuppliesPortal(CustomerPortal):
         )
         rfps = request.env['supplies.rfp'].sudo().search(search_domain, order=order, limit=limit,
                                                          offset=pager['offset'])
-        group_by_rfp = groupby_list.get(groupby, {})
-        if groupby_list[groupby]['input']:
+        group_by_rfp = groupby_list[groupby]
+        if group_by_rfp['input']:
             rfp_group_list = [{group_by_rfp['input']: i, 'rfps': list(j)} for i, j in
                               groupbyelem(rfps, itemgetter(group_by_rfp['input']))]
         else:

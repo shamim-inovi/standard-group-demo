@@ -848,9 +848,8 @@
                             <thead class="table-primary">
                                 <tr>
                                     <th>Reference</th>
-                                    <th>Requested On</th>
+                                    <th>Published On</th>
                                     <th>Required Date</th>
-                                    <th>Reviewed By</th>
                                 </tr>
                             </thead>
                             <t t-set="count" t-value="0"/>
@@ -858,7 +857,7 @@
                                 <t t-set="count" t-value="count + 1"/>
                                 <tbody>
                                     <tr t-if="len(rfp_group) > 1">
-                                        <td colspan="4" class="bg-light">
+                                        <td colspan="3" class="bg-light">
                                             <t t-if="'required_date' in rfp_group">
                                                 <div class="text-primary d-flex align-items-center justify-content-center font-weight-bold">
                                                     <i class="fa fa-calendar mr-4" title="Required Date"/>
@@ -889,14 +888,6 @@
                                             </td>
                                             <td>
                                                 <t t-out="rfp.required_date"/>
-                                            </td>
-                                            <td>
-                                                <t t-if="rfp.submitted_by">
-                                                    <t t-out="rfp.submitted_by.name"/>
-                                                </t>
-                                                <t t-else="">
-                                                    Not yet reviewed
-                                                </t>
                                             </td>
                                         </tr>
                                     </t>
