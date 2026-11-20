@@ -30,13 +30,15 @@
     >
         <menuitem
             id="supplies_registration_reviewer_menu"
-            name="Registration"
+            name="Registrations"
             action="supplies_registration_reviewer_action"
             sequence="10"
         />
 
     </menuitem>
 
+    <!-- managers are officers too: one Vendor > Registrations menu for both (its list shows what
+         needs action, the buttons follow the role); this one is kept, hidden -->
     <menuitem
         id="supplies_registration_approver_menu"
         name="Vendor Registration"
@@ -44,6 +46,7 @@
         groups="VendorBid.group_supplies_approver"
         parent="supplies_menu"
         sequence="10"
+        active="False"
     />
 
     <menuitem

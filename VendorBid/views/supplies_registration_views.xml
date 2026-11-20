@@ -226,18 +226,26 @@
                 <field name="vat"/>
                 <field name="commencement_date"/>
                 <field name="expiry_date"/>
-                <filter string="Waiting for approval" name="submission" domain="[('state','=','submitted')]"/>
-                <filter string="Waiting for finalization" name="finalization" domain="[('state','=','approved')]"/>
+                <!-- one list for officers and managers: what needs someone's action by default -->
+                <filter string="Needs action" name="needs_action" domain="[('state', 'in', ('submitted', 'approved'))]"/>
+                <separator/>
+                <filter string="To review (officer)" name="submission" domain="[('state','=','submitted')]"/>
+                <filter string="To finalize (manager)" name="finalization" domain="[('state','=','approved')]"/>
+                <filter string="Finalized" name="finalized" domain="[('state','=','finalized')]"/>
+                <filter string="Rejected or blacklisted" name="refused" domain="[('state', 'in', ('rejected', 'blacklisted'))]"/>
+                <group>
+                    <filter string="Status" name="group_state" context="{'group_by': 'state'}"/>
+                </group>
             </search>
         </field>
     </record>
 
     <record id="supplies_registration_reviewer_action" model="ir.actions.act_window">
-        <field name="name">Registration Procurement Officer</field>
+        <field name="name">Vendor Registrations</field>
         <field name="res_model">supplies.registration</field>
         <field name="view_mode">list,kanban,form</field>
-        <field name="domain">[('state', 'in', ('submitted','finalized','blacklisted','rejected'))]</field>
-        <field name="context" eval="{'search_default_submission': True}"/>
+        <!-- all registrations: the officer reviews (submitted), the manager finalizes (approved) -->
+        <field name="context" eval="{'search_default_needs_action': True}"/>
         <field name="help" type="html">
               <p class="o_view_nocontent_smiling_face">
                 No Registrations
@@ -246,7 +254,7 @@
     </record>
 
     <record id="supplies_registration_approver_action" model="ir.actions.act_window">
-        <field name="name">Registration Procurement Manager</field>
+        <field name="name">Vendor Registrations</field>
         <field name="res_model">supplies.registration</field>
         <field name="view_mode">list,kanban,form</field>
         <field name="help" type="html">
@@ -254,8 +262,7 @@
                 No Registrations
               </p>
         </field>
-        <field name="context" eval="{'search_default_finalization': True}"/>
-        <field name="domain">[('state', 'in', ('approved','finalized','blacklisted','rejected'))]</field>
+        <field name="context" eval="{'search_default_needs_action': True}"/>
     </record>
 
     <record id="ir_cron_cleanup_dangling_contacts" model="ir.cron">
