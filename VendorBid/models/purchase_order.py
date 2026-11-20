@@ -88,6 +88,8 @@ class PurchaseOrder(models.Model):
             rfq.last_changed_status_date = fields.Date.today()
 
     def action_accept(self):
+        # maker-checker: not by who raised the requisition
+        self.rfp_id._check_maker_checker('accept its quotation')
         self.rfp_id.write({
             'state': 'accepted',
             'approved_supplier_id': self.partner_id.id,

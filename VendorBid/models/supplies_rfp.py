@@ -53,7 +53,8 @@ class SuppliesRfp(models.Model):
                                 default=lambda self: fields.Date.add(fields.Date.today(), days=7))
     approved_supplier_id = fields.Many2one('res.partner', string='Approved Supplier')
     product_line_ids = fields.One2many('supplies.rfp.product.line', 'rfp_id', string='Product Lines')
-    rfq_ids = fields.One2many('purchase.order', 'rfp_id', string='Quotations', domain=lambda self: self._get_rfq_domain())
+    # all the quotations of the requisition (the "Recommended" column tells which to look at)
+    rfq_ids = fields.One2many('purchase.order', 'rfp_id', string='Quotations')
     num_rfq = fields.Integer(string='Number of Quotations', compute='_compute_num_rfq', store=True)
     total_amount = fields.Monetary(string='Total Amount', compute='_compute_total_amount', store=True)
     currency_id = fields.Many2one('res.currency', string='Currency', default=lambda self: self.env.company.currency_id)
@@ -167,8 +168,10 @@ class SuppliesRfp(models.Model):
                 Returns:
                     dict: The action dictionary to open the RFQs in the appropriate view.
         """
-        action = self.env.ref('purchase.purchase_rfq').read()[0]
-        if self.env.user.has_group('VendorBid.group_supplies_approver'):
+        action = self.env['ir.actions.act_window']._for_xml_id('purchase.purchase_rfq')
+        # a manager approving others' requisitions looks at the recommended quotations; on a
+        # requisition they raised themselves they work as its officer and see them all
+        if self.env.user.has_group('VendorBid.group_supplies_approver') and not self._raised_by_current_user():
             action['domain'] = [('rfp_id', '=', self.id), ('recommended', '=', True)]
             return action
         action['domain'] = [('rfp_id', '=', self.id)]
@@ -274,6 +277,19 @@ class SuppliesRfp(models.Model):
         """
         self.state = 'draft'
 
+    def _raised_by_current_user(self):
+        """Whether the current user created or submitted this requisition"""
+        self.ensure_one()
+        return self.env.user in (self.create_uid | self.submitted_by)
+
+    def _check_maker_checker(self, what):
+        """Maker-checker: who raises a requisition does not approve it, nor accept its quotation"""
+        for rfp in self:
+            if rfp._raised_by_current_user():
+                raise UserError(
+                    f"You raised requisition {rfp.rfp_number}: another Procurement Manager must {what}."
+                )
+
     @rfp_state_flow('submitted')
     def action_approve(self):
         """
@@ -282,6 +298,7 @@ class SuppliesRfp(models.Model):
         Args:
             self: The current instance of the RFP record.
         """
+        self._check_maker_checker('approve it')
         self.write({'state': 'approved', 'date_approve': fields.Date.today(), 'review_by': self.env.user.id})
         # notify reviewer
         email_values = {
@@ -376,7 +393,7 @@ class SuppliesRfp(models.Model):
         Returns:
             dict: The action dictionary to view the related purchase order.
         """
-        action = self.env.ref('purchase.purchase_rfq').read()[0]
+        action = self.env['ir.actions.act_window']._for_xml_id('purchase.purchase_rfq')
         action['domain'] = [('rfp_id', '=', self.id), ('recommended', '=', True),
                             ('partner_id', '=', self.approved_supplier_id.id)]
         return action
