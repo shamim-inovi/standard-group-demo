@@ -2,6 +2,7 @@
 
 Read this first. It hands the work over between sessions and machines: the repository records the
 code, this file records how we work and where we are. Keep it up to date when something changes.
+To continue on another computer (and restore the Claude conversation): `RESUME_ON_ANOTHER_PC.md`.
 
 ## The project
 
