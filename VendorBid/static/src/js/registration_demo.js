@@ -145,17 +145,6 @@
             values[`contact_${n}_phone`] = phone;
             values[`contact_${n}_address`] = `${street}, ${city}`;
         });
-        const clients = [
-            ['Standard Group', 'purchase@standardgroup.example.com', 'Dhaka'],
-            ['Ananta Apparels Ltd', 'scm@ananta.example.com', 'Gazipur'],
-        ];
-        clients.forEach(([name, email, address], i) => {
-            const n = i + 1;
-            values[`client_${n}_name`] = name;
-            values[`client_${n}_email`] = email;
-            values[`client_${n}_phone`] = '+880 2 ' + randomDigits(8);
-            values[`client_${n}_address`] = address;
-        });
         for (const [name, value] of Object.entries(values)) {
             setValue(form, name, value);
         }

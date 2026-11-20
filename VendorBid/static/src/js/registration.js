@@ -9,7 +9,7 @@ const VERIFY_OTP_BTN_ID = '#verify_otp_btn';
 const OTP_RESEND_BTN_ID = '#resend_otp_button';
 const ALERT_CONTAINER_ID = '#alert_container';
 const STEPS_CONTAINER_ID = '#steps_container';
-const CLIENT_REF_CONTAINER_ID = '#step_3';
+const CLIENT_REF_CONTAINER_ID = '#client_references';  // step removed: matches nothing
 const ADD_MORE_CLIENT_BTN_ID = '#add_client_reference';
 const NEXT_BTN_ID = '#next_btn';
 const PREV_BTN_ID = '#prev_btn';
@@ -32,7 +32,7 @@ function get_csrf_token() {
 }
 
 const pageManager = {
-    totalSteps: 5,
+    totalSteps: 4,
     page: 1,
     email: '',
     otp: '',

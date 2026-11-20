@@ -130,7 +130,7 @@
                             </div>
                             <div id="registration_form_container" class="card shadow-sm my-5" style="display: none;">
                                 <div class="progress rounded-0" style="height: 8px;" role="progressbar" aria-label="Basic example" aria-valuenow="25" aria-valuemin="0" aria-valuemax="100">
-                                    <div id="progress_bar" class="progress-bar" style="width: 20%;border-radius: 0;"></div>
+                                    <div id="progress_bar" class="progress-bar" style="width: 25%;border-radius: 0;"></div>
                                 </div>
 
                                 <div class="card-body p-5 rounded-lg" id="steps_container">
@@ -267,52 +267,10 @@
                                             <input type="text" class="form-control" name="acc_holder_name"/>
                                         </div>
                                     </div>
+                                    <!-- No "Client References" step: Standard Group's suppliers are a few known mills
+                                         and suppliers, references add a page and decide nothing -->
                                     <div class="step" style="display: none;" id="step_3">
-                                        <h5 class="mb-4 text-primary border-bottom pb-3">Step 3: Client References</h5>
-                                        <div class="row mb-3">
-                                            <div class="col-md-6">
-                                                <div class="client">
-                                                    <!-- Odoo 20: t-call takes its values as attributes -->
-                                                    <t t-call="VendorBid.client-reference-sub-form" contact_id="1" title.translate="Client Reference 1"/>
-                                                </div>
-                                            </div>
-                                        </div>
-                                        <div class="row mb-3">
-                                            <div class="col-md-6">
-                                                <div class="client" style="display: none;">
-                                                    <!-- Odoo 20: t-call takes its values as attributes -->
-                                                    <t t-call="VendorBid.client-reference-sub-form" contact_id="2" title.translate="Client Reference 2"/>
-                                                </div>
-                                            </div>
-                                        </div>
-                                        <div class="row mb-3">
-                                            <div class="col-md-6">
-                                                <div class="client" style="display: none;">
-                                                    <!-- Odoo 20: t-call takes its values as attributes -->
-                                                    <t t-call="VendorBid.client-reference-sub-form" contact_id="3" title.translate="Client Reference 3"/>
-                                                </div>
-                                            </div>
-                                        </div>
-                                        <div class="row mb-3">
-                                            <div class="col-md-6">
-                                                <div class="client" style="display: none;">
-                                                    <!-- Odoo 20: t-call takes its values as attributes -->
-                                                    <t t-call="VendorBid.client-reference-sub-form" contact_id="4" title.translate="Client Reference 4"/>
-                                                </div>
-                                            </div>
-                                        </div>
-                                        <div class="row mb-3">
-                                            <div class="col-md-6">
-                                                <div class="client" style="display: none;">
-                                                    <!-- Odoo 20: t-call takes its values as attributes -->
-                                                    <t t-call="VendorBid.client-reference-sub-form" contact_id="5" title.translate="Client Reference 5"/>
-                                                </div>
-                                            </div>
-                                        </div>
-                                        <button class="btn btn-outline-primary" id="add_client_reference">Add More Client Reference</button>
-                                    </div>
-                                    <div class="step" style="display: none;" id="step_4">
-                                        <h5 class="mb-4 text-primary border-bottom pb-3">Step 4: Certification</h5>
+                                        <h5 class="mb-4 text-primary border-bottom pb-3">Step 3: Certification</h5>
                                         <div class="mb-3">
                                             <label class="form-label">Certification</label>
                                             <input type="text" class="form-control" name="certification_name"/>
@@ -352,8 +310,8 @@
                                             </div>
                                         </div>
                                     </div>
-                                    <div class="step" style="display: none;" id="step_5">
-                                        <h5 class="mb-4 text-primary border-bottom pb-3">Step 5: Documents</h5>
+                                    <div class="step" style="display: none;" id="step_4">
+                                        <h5 class="mb-4 text-primary border-bottom pb-3">Step 4: Documents</h5>
                                         <div class="row mb-3">
                                             <div class="col-md-6">
                                                 <label class="form-label">Trade License / Business Registration</label>
