@@ -90,7 +90,20 @@ class RfpReportWizard(models.TransientModel):
         return {
             'type': 'ir.actions.act_url',
             'url': '/web/content/%s/%s/%s?download=true' % (self._name, self.id, 'excel_report'),
-            'target': 'self',
+            # a download: the pop-up stays open
+            'target': 'download',
+        }
+
+    def _reopen(self):
+        """The wizard is a pop-up, which a button returning nothing would close: reopen it"""
+        return {
+            'type': 'ir.actions.act_window',
+            'name': 'Vendor Report',
+            'res_model': self._name,
+            'res_id': self.id,
+            'view_mode': 'form',
+            'target': 'new',
+            'context': {'dialog_size': 'extra-large'},
         }
 
     def action_preview_html(self):
@@ -103,10 +116,11 @@ class RfpReportWizard(models.TransientModel):
         accepted_rfps = self._get_accepted_rfps()
         if not accepted_rfps:
             self.html_preview = utils.get_error_response_html()
-            return
+            return self._reopen()
         try:
             self.html_preview = utils.generate_html_preview(self.env, self.supplier_id, accepted_rfps)
         except Exception as e:
             print(e, flush=True)
             self.html_preview = utils.get_error_response_html('Failed to generate the report')
+        return self._reopen()
 
