@@ -88,14 +88,14 @@ class PurchaseOrder(models.Model):
     @api.depends_context('uid')
     @api.depends('rfp_id.state')
     def _compute_can_score(self):
-        # the officer scores the quotations of a closed requisition (being evaluated); a manager
-        # only on a requisition they raised (as its officer)
+        # the officer scores the quotations while the requisition is open or closed (being
+        # evaluated), until they are recommended; a manager only on a requisition they raised
         user = self.env.user
         is_officer = user.has_group('VendorBid.group_supplies_reviewer')
         is_manager = user.has_group('VendorBid.group_supplies_approver')
         for order in self:
             rfp = order.rfp_id
-            order.can_score = bool(rfp) and rfp.state == 'closed' and is_officer and (
+            order.can_score = bool(rfp) and rfp.state in ('approved', 'closed') and is_officer and (
                 not is_manager or rfp._raised_by_current_user())
 
     def action_recommend_quotations(self):
@@ -109,8 +109,11 @@ class PurchaseOrder(models.Model):
             raise UserError(_("Select quotations of one requisition."))
         if not self.env.user.has_group('VendorBid.group_supplies_reviewer'):
             raise UserError(_("Only a Procurement Officer can recommend quotations."))
-        if rfp.state != 'closed':
-            raise UserError(_("Close the requisition first: quotations are recommended once no more can come."))
+        if rfp.state not in ('approved', 'closed'):
+            raise UserError(_("Quotations are recommended on an approved or closed requisition."))
+        if rfp.state == 'approved':
+            # recommending ends the call for quotations
+            rfp.sudo().write({'state': 'closed'})
         self.write({'recommended': True})
         rfp.action_recommendation()
         return {'type': 'ir.actions.client', 'tag': 'soft_reload'}
