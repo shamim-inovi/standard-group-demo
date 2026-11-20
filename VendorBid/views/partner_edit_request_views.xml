@@ -36,7 +36,7 @@
                             string="Approve"
                             class="btn btn-primary me-2"
                             type="object"
-                            icon="fa-check"
+                            icon="check"
                             groups="VendorBid.group_supplies_reviewer"
                             invisible="state != 'pending'"
                     />
@@ -45,7 +45,7 @@
                             string="Reject"
                             class="btn btn-danger"
                             type="object"
-                            icon="fa-close"
+                            icon="close"
                             groups="VendorBid.group_supplies_reviewer"
                             invisible="state != 'pending'"
                     />

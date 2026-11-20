@@ -40,7 +40,7 @@
                             string="Submit"
                             class="oe_highlight"
                             type="object"
-                            icon="fa-paper-plane"
+                            icon="send"
                             groups="VendorBid.group_supplies_reviewer"
                             invisible="state != 'draft'"
                     />
@@ -49,7 +49,7 @@
                             name="action_return_to_draft"
                             string="Return to Draft"
                             type="object"
-                            icon="fa-undo"
+                            icon="undo"
                             groups="VendorBid.group_supplies_reviewer"
                             invisible="state not in ('submitted','rejected')"
                     />
@@ -59,7 +59,7 @@
                             string="Recommend"
                             type="object"
                             class="btn-primary"
-                            icon="fa-paper-plane-o"
+                            icon="thumb_up"
                             groups="VendorBid.group_supplies_reviewer"
                             invisible="state != 'closed'"
                     />
@@ -68,7 +68,7 @@
                             string="Approve"
                             class="oe_highlight"
                             type="object"
-                            icon="fa-check"
+                            icon="check"
                             groups="VendorBid.group_supplies_approver"
                             invisible="state != 'submitted'"
                     />
@@ -77,7 +77,7 @@
                             string="Reject"
                             class="btn-warning"
                             type="object"
-                            icon="fa-close"
+                            icon="close"
                             groups="VendorBid.group_supplies_approver"
                             invisible="state != 'submitted'"
                     />
@@ -99,17 +99,17 @@
                             invisible="state != 'accepted'"/>
                     <div class="oe_button_box" name="button_box">
 
-                        <button type="object" name="action_view_all_rfq" class="oe_stat_button" icon="fa-cube"
+                        <button type="object" name="action_view_all_rfq" class="oe_stat_button" icon="shopping_cart"
                                 invisible="state in ['draft','submitted']">
                             <field widget="statinfo" name="total_rfq" string="Quotations"> </field>
                         </button>
 
-                        <button type="object" name="action_view_all_rfq" class="oe_stat_button" icon="fa-cube" invisible="state in ['draft','submitted','approved']">
+                        <button type="object" name="action_view_all_rfq" class="oe_stat_button" icon="shopping_cart" invisible="state in ['draft','submitted','approved']">
                         <field name="total_rfq"> </field>
                         <span>RFQs</span>
 
                         </button>
-                        <button type="object" name="action_view_purchase_order" class="oe_stat_button" icon="fa-cube"
+                        <button type="object" name="action_view_purchase_order" class="oe_stat_button" icon="shopping_cart"
                                 invisible="state != 'accepted'">View Purchase Order </button>
                     </div>
                     <div class="oe_title">
