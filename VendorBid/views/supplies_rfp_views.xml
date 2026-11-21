@@ -89,6 +89,15 @@
                             groups="VendorBid.group_supplies_reviewer"
                             invisible="state not in ('approved', 'closed', 'recommendation', 'accepted') or not total_rfq"
                     />
+                    <button
+                            name="action_generate_cs_ai_summary"
+                            string="AI Summary"
+                            type="object"
+                            icon="lightbulb"
+                            groups="VendorBid.group_supplies_reviewer"
+                            invisible="state not in ('approved', 'closed', 'recommendation', 'accepted') or not total_rfq"
+                            confirm="Odoo AI writes a summary of the quotations (Comparative Statement); it replaces the current one. Continue?"
+                    />
 
                 </header>
                 <sheet>
@@ -153,6 +162,14 @@
                                     <field name="product_uom" string="UoM"/>
                                 </list>
                             </field>
+                        </page>
+                        <!-- printed on the Comparative Statement -->
+                        <page string="AI Summary" name="cs_ai_summary" invisible="not cs_ai_summary">
+                            <field name="cs_ai_summary" readonly="state in ('draft', 'submitted', 'rejected')"/>
+                            <div class="text-muted small">
+                                Written by Odoo AI from the quotations<span invisible="not cs_ai_summary_date">, on
+                                <field name="cs_ai_summary_date" class="d-inline"/></span>: check it before printing.
+                            </div>
                         </page>
 
                     </notebook>

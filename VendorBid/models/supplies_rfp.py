@@ -66,6 +66,9 @@ class SuppliesRfp(models.Model):
     total_rfq = fields.Integer(string='Total Quotations', compute='_compute_total_rfq', store=False)
     visible_to_reviewer = fields.Boolean(compute='_compute_visible_to_reviewer', search='_search_visible_to_reviewer')
     submitted_by = fields.Many2one('res.users', string='Submitted By', readonly=True)
+    # the Comparative Statement's AI summary (Odoo AI), generated on demand, editable, printed on the CS
+    cs_ai_summary = fields.Html(string='AI Summary', copy=False, sanitize=True)
+    cs_ai_summary_date = fields.Datetime(string='AI Summary Generated On', readonly=True, copy=False)
 
     def _compute_visible_to_reviewer(self):
         for rec in self:
@@ -413,12 +416,90 @@ class SuppliesRfp(models.Model):
         is approved and quotations came in. After acceptance it shows every quotation (the others
         are cancelled then), before only the ones still open.
         """
+        return self._cs_quotations().action_print_comparative_statement()
+
+    def _cs_quotations(self):
+        """The quotations on the CS: all once accepted (the others are cancelled then), else the open ones"""
         self.ensure_one()
         quotations = self.rfq_ids if self.state == 'accepted' else \
             self.rfq_ids.filtered(lambda q: q.state != 'cancel')
         if not quotations:
             raise UserError(f"No quotation received for {self.rfp_number} yet.")
-        return quotations.action_print_comparative_statement()
+        return quotations
+
+    def action_generate_cs_ai_summary(self):
+        """
+        Odoo AI reads the Comparative Statement (prices, totals, terms, scores, status) and writes a
+        short analysis for the decision makers, printed on the CS. Generated again on each click;
+        the officer can edit it.
+        """
+        self.ensure_one()
+        cs = self._cs_quotations()._get_comparative_statement()
+        instructions = (
+            "You are a procurement analyst at a manufacturing company in Bangladesh. You write the "
+            "summary of a Comparative Statement (CS): the quotations received for one purchase "
+            "requisition, compared side by side. Be factual: use only the figures given, never invent "
+            "any. Write in English, in Markdown, at most 180 words, as 4 to 6 short bullet points, no "
+            "heading, no table: the lowest offer (L1) and how much cheaper it is than the others (amount "
+            "and %); items where another vendor is cheaper than L1, or not quoted; delivery date, warranty "
+            "and payment terms that set the offers apart; the scores; and whether the recommended or "
+            "accepted vendor is L1, and if not, what may justify it. End with one line: 'Suggested:' and "
+            "the vendor that gives the best value, with the reason in a few words."
+        )
+        summary = self._cs_ai_complete(instructions, self._cs_ai_prompt(cs))
+        self.write({'cs_ai_summary': summary, 'cs_ai_summary_date': fields.Datetime.now()})
+        return True
+
+    def _cs_ai_complete(self, instructions, prompt):
+        """One answer of Odoo AI (the AI app, IAP credits), as sanitized HTML"""
+        if 'ai.session' not in self.env:
+            raise UserError("The AI summary uses Odoo AI: install the AI app (Apps > AI) first.")
+        from odoo.addons.ai.utils.ai_utils import get_text_from_parts, markdown_format
+        try:
+            parts = self.env['ai.session']._get_direct_response(
+                instructions=instructions, message=[{'type': 'text', 'text': prompt}])
+        except UserError:
+            raise
+        except Exception as e:  # noqa: BLE001  the AI service is remote: say why, don't crash
+            raise UserError(f"Odoo AI could not write the summary: {e}") from e
+        text = get_text_from_parts(parts)
+        if not text or not isinstance(text, str):
+            raise UserError("Odoo AI returned no summary: try again.")
+        return markdown_format(text)
+
+    def _cs_ai_prompt(self, cs):
+        """The CS as plain text for the AI"""
+        currency = cs['currency']
+
+        def money(amount):
+            return f"{currency.name} {amount:,.2f}"
+
+        lines = [
+            f"Requisition {self.rfp_number}, category {self.product_category_id.display_name or '-'}, "
+            f"required by {self.required_date or '-'}, status {dict(self._fields['state'].selection).get(self.state)}.",
+            "",
+            "Vendors (rank by grand total, L1 = lowest):",
+        ]
+        for v in cs['vendors']:
+            order = v['order']
+            status = ('accepted' if order.state in ('to approve', 'purchase') else
+                      'recommended' if order.recommended else
+                      'not selected' if order.state == 'cancel' else 'under evaluation')
+            lines.append(
+                f"- {v['rank']} {order.partner_id.name} ({order.name}): subtotal {money(order.amount_untaxed)}, "
+                f"tax {money(order.amount_tax)}, delivery charge {money(v['delivery'])}, grand total "
+                f"{money(v['grand_total'])}; delivery date {fields.Datetime.context_timestamp(self, order.date_planned).date() if order.date_planned else '-'}; "
+                f"warranty {order.warrenty_period or 0} months; payment terms {order.payment_term_id.name or '-'}; "
+                f"system score {order.system_score:.1f}; evaluation score {order.score or '-'}; status {status}."
+            )
+        lines += ["", "Items (quantity, then unit price per vendor in the order above):"]
+        for row in cs['rows']:
+            prices = []
+            for vendor, cell in zip(cs['vendors'], row['cells']):
+                name = vendor['order'].partner_id.name
+                prices.append(f"{name}: {money(cell['price_unit'])}" if cell['quoted'] else f"{name}: not quoted")
+            lines.append(f"- {row['product'].display_name}, {row['qty']:g} {row['uom']}: " + "; ".join(prices))
+        return "\n".join(lines)
 
     def action_view_purchase_order(self):
         """

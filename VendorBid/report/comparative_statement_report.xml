@@ -69,6 +69,9 @@
                         .o_vb_cs .o_vb_cs_head { width: 100%; border: none; margin-bottom: 10px; }
                         .o_vb_cs .o_vb_cs_head td { vertical-align: middle; padding: 0; border: none; }
                         .o_vb_cs .o_vb_cs_head p { margin: 0; }
+                        .o_vb_cs .o_vb_cs_ai { border-left: 3px solid #714B67; padding: 4px 10px; background-color: #f8f9fa; }
+                        .o_vb_cs .o_vb_cs_ai ul { margin: 2px 0 0 0; padding-left: 18px; }
+                        .o_vb_cs .o_vb_cs_ai p { margin: 2px 0; }
                         .o_vb_cs .o_vb_cs_sign { border-top: 1px solid #333; padding-top: 4px; text-align: center; }
                     </style>
 
@@ -230,6 +233,13 @@
                             </tr>
                         </tbody>
                     </table>
+
+                    <!-- the AI summary of the requisition, when generated (requisition form) -->
+                    <div t-if="rfp and not is_html_empty(rfp.cs_ai_summary)" class="mt-3 o_vb_cs_ai" style="page-break-inside: avoid;">
+                        <strong>AI Summary</strong>
+                        <span class="small text-muted">(Odoo AI<t t-if="rfp.cs_ai_summary_date">, <span t-out="rfp.cs_ai_summary_date" t-options="{'widget': 'date'}"/></t>)</span>
+                        <div t-out="rfp.cs_ai_summary"/>
+                    </div>
 
                     <!-- recommendation -->
                     <div class="mt-3">

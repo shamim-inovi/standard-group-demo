@@ -100,4 +100,8 @@ Open points and ideas:
   the page numbers. Values in
   `purchase.order._get_comparative_statement()` (no `report.VendorBid.*` model: Odoo 20 refuses
   upper case in model names).
-- Idea: an AI summary of the quotations on the CS, with Odoo's AI module.
+- CS AI summary (VendorBid 20.0.1.20.0): requisition button "AI Summary" asks Odoo AI
+  (`ai.session._get_direct_response`, IAP credits) for a short analysis of the CS data, stored in
+  `supplies.rfp.cs_ai_summary` (editable "AI Summary" tab) and printed on the CS. Soft dependency:
+  without the AI app the button says to install it. Not tried against the real AI yet: the `ai`
+  module needs pgvector, missing in the local PostgreSQL (Odoo.sh has it).
