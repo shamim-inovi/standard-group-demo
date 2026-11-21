@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 {
-    'name': "VendorBid",
+    'name': "Procurement",
 
     'summary': "Register vendors, Create & Manage Requisitions, Manage Quotation submitted by vendors",
 
@@ -16,7 +16,7 @@
     # Check https://github.com/odoo/odoo/blob/15.0/odoo/addons/base/data/ir_module_category_data.xml
     # for the full list
     'category': 'Purchases',
-    'version': '20.0.1.14.0',
+    'version': '20.0.1.15.0',
     # any module necessary for this one to work correctly
     'depends': ['purchase', 'purchase_alternative', 'website', 'contacts'],
     'live_test_url': 'https://vendorbid.app-odoo.bjitgroup.org/app/preview',
@@ -48,6 +48,7 @@
         'views/portal_templates.xml',
         'views/partner_edit_request_views.xml',
         'report/supplies_rfp_templates.xml',
+        'report/comparative_statement_report.xml',
         'wizard/supplies_blacklist_wizard_view.xml',
         'wizard/supplies_reject_application_wizard_views.xml',
         'data/cron.xml',

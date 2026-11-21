@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <odoo>
     <record id="module_category_supplies" model="ir.module.category">
-        <field name="name">VENDORBID</field>
+        <field name="name">Procurement</field>
         <field name="description">
             Helps to manage supplies app
         </field>
@@ -9,7 +9,7 @@
     </record>
     <!-- Odoo 19+: a group belongs to a privilege, the privilege to a category -->
     <record id="res_groups_privilege_supplies" model="res.groups.privilege">
-        <field name="name">VendorBid</field>
+        <field name="name">Procurement</field>
         <field name="sequence">5</field>
         <field name="category_id" ref="module_category_supplies"/>
     </record>
@@ -30,7 +30,7 @@
     <!-- Requesters are portal users (portal + this group), not internal users: no privilege,
          so the group stays out of the internal user's access rights selection. -->
     <record id="group_supplies_requester" model="res.groups">
-        <field name="name">VendorBid: Requester</field>
+        <field name="name">Procurement: Requester</field>
     </record>
 
     <!-- Odoo 20: the record rules are merged into the accesses (security/ir.access.csv), as

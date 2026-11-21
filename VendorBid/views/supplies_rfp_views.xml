@@ -81,6 +81,14 @@
                             groups="VendorBid.group_supplies_approver"
                             invisible="state != 'approved'"
                     />
+                    <button
+                            name="action_print_comparative_statement"
+                            string="Comparative Statement"
+                            type="object"
+                            icon="print"
+                            groups="VendorBid.group_supplies_reviewer"
+                            invisible="state not in ('approved', 'closed', 'recommendation', 'accepted') or not total_rfq"
+                    />
 
                 </header>
                 <sheet>
@@ -227,6 +235,8 @@
                             groups="VendorBid.group_supplies_approver"/>
                     <button name="action_accept_quotation" type="object" string="Accept"
                             class="btn-primary" groups="VendorBid.group_supplies_approver"/>
+                    <button name="action_print_comparative_statement" type="object" string="Comparative Statement"
+                            icon="print" groups="VendorBid.group_supplies_reviewer"/>
                 </header>
                 <field name="currency_id" column_invisible="1"/>
                 <field name="rfp_state" column_invisible="1"/>

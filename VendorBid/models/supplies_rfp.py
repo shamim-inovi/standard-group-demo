@@ -407,6 +407,19 @@ class SuppliesRfp(models.Model):
         template = self.env.ref('VendorBid.email_template_model_supplies_rfp_recommended').sudo()
         template.with_context(**contexts).send_mail(self.id, email_values=email_values)
 
+    def action_print_comparative_statement(self):
+        """
+        Comparative Statement (CS) of the requisition's quotations, to sign: once the requisition
+        is approved and quotations came in. After acceptance it shows every quotation (the others
+        are cancelled then), before only the ones still open.
+        """
+        self.ensure_one()
+        quotations = self.rfq_ids if self.state == 'accepted' else \
+            self.rfq_ids.filtered(lambda q: q.state != 'cancel')
+        if not quotations:
+            raise UserError(f"No quotation received for {self.rfp_number} yet.")
+        return quotations.action_print_comparative_statement()
+
     def action_view_purchase_order(self):
         """
         Returns an action to view the purchase order related to the current RFP.

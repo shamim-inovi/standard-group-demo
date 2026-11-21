@@ -1,0 +1,244 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="paperformat_comparative_statement" model="report.paperformat">
+        <field name="name">A4 Landscape (Comparative Statement)</field>
+        <field name="format">A4</field>
+        <field name="page_height">0</field>
+        <field name="page_width">0</field>
+        <field name="orientation">Landscape</field>
+        <field name="margin_top">40</field>
+        <field name="margin_bottom">25</field>
+        <field name="margin_left">0</field>
+        <field name="margin_right">0</field>
+        <field name="header_line" eval="False"/>
+        <field name="header_spacing">35</field>
+        <field name="dpi">90</field>
+        <field name="css_margins" eval="True"/>
+    </record>
+
+    <!-- Print menu of quotations / purchase orders, and the requisition's button -->
+    <record id="action_report_comparative_statement" model="ir.actions.report">
+        <field name="name">Comparative Statement (CS)</field>
+        <field name="model">purchase.order</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">VendorBid.report_comparative_statement</field>
+        <field name="print_report_name">'Comparative Statement - %s' % (object.rfp_id.rfp_number or object.name)</field>
+        <field name="paperformat_id" ref="paperformat_comparative_statement"/>
+        <field name="binding_model_id" ref="purchase.model_purchase_order"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <template id="report_comparative_statement">
+        <t t-call="web.html_container">
+            <t t-set="o" t-value="docs[:1]"/>
+            <t t-set="cs" t-value="docs._get_comparative_statement()"/>
+            <t t-set="company" t-value="cs['company']"/>
+            <t t-set="rfp" t-value="cs['rfp']"/>
+            <t t-set="currency" t-value="cs['currency']"/>
+            <t t-set="vendors" t-value="cs['vendors']"/>
+            <t t-set="rows" t-value="cs['rows']"/>
+            <t t-set="lowest" t-value="cs['lowest']"/>
+            <t t-set="recommended" t-value="cs['recommended']"/>
+            <t t-set="accepted" t-value="cs['accepted']"/>
+            <t t-set="prepared_by" t-value="cs['prepared_by']"/>
+            <t t-set="layout_document_title">
+                <span>Comparative Statement</span>
+                <span t-if="rfp"> - <span t-out="rfp.rfp_number"/></span>
+            </t>
+            <t t-call="web.external_layout" company="company" layout_document_title="layout_document_title">
+                <div class="page o_vb_cs">
+                    <style>
+                        .o_vb_cs { font-size: 11px; }
+                        .o_vb_cs table.o_vb_cs_table { width: 100%; border-collapse: collapse; }
+                        .o_vb_cs table.o_vb_cs_table th, .o_vb_cs table.o_vb_cs_table td {
+                            border: 1px solid #9aa0a6; padding: 3px 5px; vertical-align: middle; }
+                        .o_vb_cs table.o_vb_cs_table thead th { background-color: #e8eaed; text-align: center; }
+                        .o_vb_cs .text-end { text-align: right !important; }
+                        .o_vb_cs .text-center { text-align: center !important; }
+                        .o_vb_cs .o_vb_cs_lowest { background-color: #d4edda; font-weight: bold; }
+                        .o_vb_cs .o_vb_cs_total td { font-weight: bold; background-color: #f1f3f4; }
+                        .o_vb_cs .o_vb_cs_grand td { font-weight: bold; background-color: #e8eaed; }
+                        .o_vb_cs .o_vb_cs_rec { color: #1e7e34; font-weight: bold; }
+                        .o_vb_cs .o_vb_cs_sign { border-top: 1px solid #333; padding-top: 4px; text-align: center; }
+                    </style>
+
+                    <!-- the requisition -->
+                    <table class="table table-sm table-borderless mb-2" style="width: 100%;">
+                        <tr>
+                            <td t-if="rfp"><strong>Requisition:</strong> <span t-out="rfp.rfp_number"/></td>
+                            <td t-if="rfp and rfp.product_category_id"><strong>Category:</strong> <span t-out="rfp.product_category_id.display_name"/></td>
+                            <td t-if="rfp"><strong>Requested by:</strong> <span t-out="rfp.create_uid.name"/></td>
+                            <td t-if="rfp and rfp.required_date"><strong>Required by:</strong> <span t-out="rfp.required_date" t-options="{'widget': 'date'}"/></td>
+                            <td><strong>Quotations:</strong> <span t-out="len(vendors)"/></td>
+                            <td class="text-end"><strong>Date:</strong> <span t-out="context_timestamp(datetime.datetime.now())" t-options="{'widget': 'date'}"/></td>
+                        </tr>
+                    </table>
+
+                    <table class="o_vb_cs_table">
+                        <thead>
+                            <tr>
+                                <th rowspan="2" style="width: 3%;">SL</th>
+                                <th rowspan="2" style="width: 18%;">Item / Specification</th>
+                                <th rowspan="2" style="width: 6%;">Qty</th>
+                                <th rowspan="2" style="width: 5%;">Unit</th>
+                                <th t-foreach="vendors" t-as="v" colspan="2">
+                                    <div t-out="v['order'].partner_id.name"/>
+                                    <div class="fw-normal small">
+                                        <span t-out="v['order'].name"/> (<span t-out="v['rank']"/>)
+                                    </div>
+                                </th>
+                            </tr>
+                            <tr>
+                                <t t-foreach="vendors" t-as="v">
+                                    <th>Unit price</th>
+                                    <th>Amount</th>
+                                </t>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr t-foreach="rows" t-as="row">
+                                <td class="text-center" t-out="row_index + 1"/>
+                                <td>
+                                    <div t-out="row['product'].display_name"/>
+                                    <div t-if="row['description']" class="small text-muted" t-out="row['description']"/>
+                                </td>
+                                <td class="text-end" t-out="row['qty']" t-options="{'widget': 'float', 'decimal_precision': 'Product Unit'}"/>
+                                <td t-out="row['uom']"/>
+                                <t t-foreach="row['cells']" t-as="cell">
+                                    <t t-if="cell['quoted']">
+                                        <td t-att-class="'text-end o_vb_cs_lowest' if cell['lowest'] else 'text-end'">
+                                            <span t-out="cell['price_unit']" t-options="{'widget': 'monetary', 'display_currency': currency}"/>
+                                        </td>
+                                        <td class="text-end">
+                                            <span t-out="cell['subtotal']" t-options="{'widget': 'monetary', 'display_currency': currency}"/>
+                                            <div t-if="cell['qty_differs']" class="small text-muted">
+                                                for <span t-out="cell['qty']" t-options="{'widget': 'float', 'decimal_precision': 'Product Unit'}"/>
+                                            </div>
+                                        </td>
+                                    </t>
+                                    <td t-else="" colspan="2" class="text-center text-muted"><em>Not quoted</em></td>
+                                </t>
+                            </tr>
+
+                            <!-- totals -->
+                            <tr class="o_vb_cs_total">
+                                <td colspan="4" class="text-end">Subtotal (before tax)</td>
+                                <td t-foreach="vendors" t-as="v" colspan="2" class="text-end">
+                                    <span t-out="v['order'].amount_untaxed" t-options="{'widget': 'monetary', 'display_currency': currency}"/>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td colspan="4" class="text-end">VAT / Tax</td>
+                                <td t-foreach="vendors" t-as="v" colspan="2" class="text-end">
+                                    <span t-out="v['order'].amount_tax" t-options="{'widget': 'monetary', 'display_currency': currency}"/>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td colspan="4" class="text-end">Delivery charge</td>
+                                <td t-foreach="vendors" t-as="v" colspan="2" class="text-end">
+                                    <span t-out="v['delivery']" t-options="{'widget': 'monetary', 'display_currency': currency}"/>
+                                </td>
+                            </tr>
+                            <tr class="o_vb_cs_grand">
+                                <td colspan="4" class="text-end">Grand total</td>
+                                <td t-foreach="vendors" t-as="v" colspan="2"
+                                    t-att-class="'text-end o_vb_cs_lowest' if lowest and v is lowest else 'text-end'">
+                                    <span t-out="v['grand_total']" t-options="{'widget': 'monetary', 'display_currency': currency}"/>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td colspan="4" class="text-end">Rank (lowest grand total = L1)</td>
+                                <td t-foreach="vendors" t-as="v" colspan="2" class="text-center fw-bold" t-out="v['rank']"/>
+                            </tr>
+
+                            <!-- terms and evaluation -->
+                            <tr>
+                                <td colspan="4" class="text-end">Delivery date</td>
+                                <td t-foreach="vendors" t-as="v" colspan="2" class="text-center">
+                                    <span t-if="v['order'].date_planned" t-out="v['order'].date_planned" t-options="{'widget': 'date'}"/>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td colspan="4" class="text-end">Warranty</td>
+                                <td t-foreach="vendors" t-as="v" colspan="2" class="text-center">
+                                    <t t-if="v['order'].warrenty_period"><span t-out="v['order'].warrenty_period"/> months</t>
+                                    <t t-else="">-</t>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td colspan="4" class="text-end">Payment terms</td>
+                                <td t-foreach="vendors" t-as="v" colspan="2" class="text-center"
+                                    t-out="v['order'].payment_term_id.name or '-'"/>
+                            </tr>
+                            <tr>
+                                <td colspan="4" class="text-end">System score</td>
+                                <td t-foreach="vendors" t-as="v" colspan="2" class="text-center"
+                                    t-out="v['order'].system_score" t-options="{'widget': 'float', 'precision': 1}"/>
+                            </tr>
+                            <tr>
+                                <td colspan="4" class="text-end">Evaluation score</td>
+                                <td t-foreach="vendors" t-as="v" colspan="2" class="text-center">
+                                    <t t-if="v['order'].score"><span t-out="v['order'].score" t-options="{'widget': 'float', 'precision': 1}"/></t>
+                                    <t t-else="">-</t>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td colspan="4" class="text-end">Status</td>
+                                <td t-foreach="vendors" t-as="v" colspan="2" class="text-center">
+                                    <span t-if="v['order'].state in ('to approve', 'purchase')" class="o_vb_cs_rec">Accepted</span>
+                                    <span t-elif="v['order'].recommended and v['order'].state == 'cancel'">Recommended, not selected</span>
+                                    <span t-elif="v['order'].recommended" class="o_vb_cs_rec">Recommended</span>
+                                    <span t-elif="v['order'].state == 'cancel'" class="text-muted">Not selected</span>
+                                    <span t-else="">Under evaluation</span>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                    <!-- recommendation -->
+                    <div class="mt-3">
+                        <p class="mb-1" t-if="lowest">
+                            <strong>Lowest offer (L1):</strong>
+                            <span t-out="lowest['order'].partner_id.name"/>,
+                            <span t-out="lowest['grand_total']" t-options="{'widget': 'monetary', 'display_currency': currency}"/>.
+                        </p>
+                        <p class="mb-1" t-if="recommended">
+                            <strong>Recommended by Procurement:</strong>
+                            <t t-foreach="recommended" t-as="v">
+                                <span t-out="v['order'].partner_id.name"/> (<span t-out="v['rank']"/>,
+                                <span t-out="v['grand_total']" t-options="{'widget': 'monetary', 'display_currency': currency}"/>)<t t-if="not v_last">; </t>
+                            </t>
+                        </p>
+                        <p class="mb-1" t-if="accepted">
+                            <strong>Accepted:</strong>
+                            <span t-out="accepted['order'].partner_id.name"/>, purchase order <span t-out="accepted['order'].name"/>
+                            <t t-if="rfp and rfp.date_accept">on <span t-out="rfp.date_accept" t-options="{'widget': 'date'}"/></t>.
+                        </p>
+                        <p class="mb-1">
+                            <strong>Remarks:</strong>
+                            <span style="display: inline-block; width: 85%; border-bottom: 1px dotted #666;">&#160;</span>
+                        </p>
+
+                        <!-- signatures -->
+                        <table style="width: 100%; margin-top: 35px; page-break-inside: avoid;">
+                            <tr>
+                                <td style="width: 25%; padding: 0 15px;"><div class="o_vb_cs_sign">
+                                    Prepared by<br/><span class="small" t-out="prepared_by.name"/>
+                                </div></td>
+                                <td style="width: 25%; padding: 0 15px;"><div class="o_vb_cs_sign">
+                                    Procurement Officer<br/><span class="small">Recommended by</span>
+                                </div></td>
+                                <td style="width: 25%; padding: 0 15px;"><div class="o_vb_cs_sign">
+                                    Accounts / Finance<br/><span class="small">Checked by</span>
+                                </div></td>
+                                <td style="width: 25%; padding: 0 15px;"><div class="o_vb_cs_sign">
+                                    Procurement Manager<br/><span class="small">Approved by</span>
+                                </div></td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+            </t>
+        </t>
+    </template>
+</odoo>

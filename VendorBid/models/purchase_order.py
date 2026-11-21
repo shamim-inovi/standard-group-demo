@@ -131,6 +131,11 @@ class PurchaseOrder(models.Model):
         action['name'] = _("Compare quotations for %s", self.rfp_id.rfp_number)
         return action
 
+    def action_print_comparative_statement(self):
+        """The Comparative Statement (CS) of the selected quotations"""
+        self._get_comparative_statement()  # refuses quotations of several requisitions
+        return self.env.ref('VendorBid.action_report_comparative_statement').report_action(self)
+
     def action_accept_quotation(self):
         """Manager, from the requisition's quotations: accept the selected recommended one"""
         if len(self) != 1:
