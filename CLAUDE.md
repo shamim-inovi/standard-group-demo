@@ -19,10 +19,10 @@ An Odoo 20 Enterprise demo for **Standard Group**, a Bangladesh corrugated carto
   the portal, the officer recommends, the manager accepts. Its `README.md` lists the Odoo 20 port.
 - `bd_proforma_invoice/`: Bangladesh Proforma Invoice (PI) from a Sales Order, for local
   back-to-back LC (deemed export). BIN = `vat`; TIN/Bond/ERC/IRC are Odoo 20 additional
-  identifiers (`BD_*`); banks are `res.partner.bank` (no `res.bank` in Odoo 20); carton spec on
-  the variant; "Generate PI" button, "Proforma Invoice (BD)" report. Fields: its `README.md`.
-  A dependency of `standard_group_demo`; `tools/gen_cartons.py` fills the carton variants' spec
-  and HS code (4819.10.00).
+  identifiers (`BD_*`); banks are `res.partner.bank` (no `res.bank` in Odoo 20); the carton
+  spec is the variant's attributes (no extra fields); "Generate PI" button, "Proforma Invoice (BD)" report. Fields: its `README.md`.
+  A dependency of `standard_group_demo`; `tools/gen_cartons.py` sets the carton variants' HS code
+  (4819.10.00).
 - `requirements.txt`: pydantic, email-validator (Odoo.sh installs them).
 
 ## Environments

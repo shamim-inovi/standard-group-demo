@@ -59,12 +59,6 @@ class TestProformaInvoice(TransactionCase):
         cls.carton = cls.env['product.template'].create({
             'name': 'Export Carton',
             'type': 'consu',
-            'carton_length': 400,
-            'carton_width': 300,
-            'carton_height': 250,
-            'carton_ply': '5',
-            'carton_paper': 'Kraft liner 200 GSM, fluting 120 GSM',
-            'carton_print_colors': 2,
             'list_price': 1.25,
         }).product_variant_id
         cls.carton.hs_code = '481910'
@@ -97,13 +91,8 @@ class TestProformaInvoice(TransactionCase):
         with self.assertRaises(ValidationError):
             self.company_bank.routing_number = '12345'
 
-    def test_carton_spec(self):
-        self.assertEqual(self.carton.carton_length, 400, "given on the template's create, kept on its variant")
-        self.assertEqual(self.carton.product_tmpl_id.carton_ply, '5')
-        self.assertEqual(self.carton.carton_spec, 'Size 400 x 300 x 250 mm (L x W x H), 5 ply, '
-                                                  'Paper: Kraft liner 200 GSM, fluting 120 GSM, 2 colour print')
+    def test_hs_code(self):
         order = self._order()
-        self.assertIn(self.carton.carton_spec, order.order_line.name)
         self.assertEqual(order.order_line.hs_code, '481910')
 
     def test_defaults_and_pi(self):
@@ -162,11 +151,7 @@ class TestProformaInvoice(TransactionCase):
         self.assertNotIn('(DRAFT)', html)
 
     def test_views(self):
-        """The views load; the variant form has the carton fields once"""
+        """The views load"""
         for model in ('sale.order', 'res.partner', 'res.company', 'res.partner.bank', 'account.payment.term',
-                      'product.template', 'product.product'):
-            self.env[model].get_views([(False, 'form')])
-        arch = self.env['product.product'].get_views([(False, 'form')])['views']['form']['arch']
-        self.assertEqual(arch.count('name="carton_length"'), 1)
-        arch = self.env['product.template'].get_views([(False, 'form')])['views']['form']['arch']
-        self.assertEqual(arch.count('name="carton_length"'), 1)
+                      'lc.required.document'):
+            self.env[model].get_views([(False, 'form'), (False, 'list')])

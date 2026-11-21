@@ -23,6 +23,7 @@ Depends on `sale` and `stock_delivery`. `stock_delivery` provides the product's 
 | Bank name and branch address | `res.partner.bank.bank_name` and its address (`street`, `city`, ...). Odoo 20 has no `res.bank`, so every "bank" field is a `res.partner.bank` account. |
 | HS code | `product.product.hs_code` (from `stock_delivery`). Shown on the order line as a related field. |
 | Payment term, currency | `sale.order.payment_term_id`, `currency_id` (from the pricelist: use a USD pricelist) |
+| Carton specification (size, ply, paper GSM) | The product's variant attributes (e.g. Ply, Size, Paper Grade): in the variant's name, printed on the PI. No extra fields. |
 | Customer reference | `sale.order.client_order_ref`, printed as "Your Ref" |
 | Amount in words | `res.currency.amount_to_text()` |
 
@@ -44,12 +45,6 @@ Depends on `sale` and `stock_delivery`. `stock_delivery` provides the product's 
 | `account.payment.term` | `lc_type` | Selection: at sight / deferred-usance | Makes the term an LC payment term |
 | `account.payment.term` | `lc_tenor_days` | Integer | Usance days |
 | `account.payment.term` | `lc_tenor_basis` | Selection: date of acceptance / delivery date / challan date | What the tenor counts from |
-| `product.product` | `carton_length`, `carton_width`, `carton_height` | Integer (mm) | Carton size |
-| `product.product` | `carton_ply` | Selection 2 / 3 / 5 / 7 ply | Ply |
-| `product.product` | `carton_paper` | Char | Paper / GSM |
-| `product.product` | `carton_print_colors` | Integer | Print colours (0 = plain) |
-| `product.product` | `carton_spec` | Char, computed | The specification text, added at the top of the order line's description |
-| `product.template` | the `carton_*` fields | computed / inverse | The variant's values when the template has a single variant (as Odoo does for `hs_code`) |
 | `sale.order.line` | `hs_code` | Char, related `product_id.hs_code` | HS code column on the lines and the PI |
 | `sale.order` | `pi_number` | Char, readonly | PI number (sequence `sale.order.proforma.bd`) |
 | `sale.order` | `pi_date` | Date | PI date |
@@ -79,7 +74,8 @@ Access to `lc.required.document`: internal users can read it, Sales Administrato
   our ref, your ref, end buyer, style/order and currency.
 - **Banks**: the applicant's bank (bank, branch, address, SWIFT) and the beneficiary's bank (A/C
   name and no, bank, branch, address, routing no, SWIFT).
-- **Lines**: SL | Description (product and carton specification) | HS Code | Qty | Unit | Unit
+- **Lines**: SL | Description (the product, with its variant attributes, e.g. "Carton Box (5 Ply,
+  400x300x300 mm, Heavy (L200/F120))", and the line description) | HS Code | Qty | Unit | Unit
   Price | Amount, in the order's currency. Then the total and the amount in words.
 - **Terms**: built by `sale.order._get_pi_terms()` from the fields that are filled. Partial
   delivery and "The LC must mention the beneficiary's BIN and the HS code" always print.
@@ -91,7 +87,7 @@ Access to `lc.required.document`: internal users can read it, Sales Administrato
 Run `--test-tags /bd_proforma_invoice`. The tests cover:
 - the identifiers;
 - the routing number check;
-- the carton specification and the line description;
+- the HS code on the lines;
 - the order defaults;
 - PI numbering;
 - the terms;

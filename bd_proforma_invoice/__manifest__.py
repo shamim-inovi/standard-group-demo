@@ -5,11 +5,11 @@
 Proforma Invoice (PI) for a Bangladeshi deemed exporter selling to garment factories against
 local back-to-back LC: PI number and date on the Sales Order, LC terms on the payment term,
 BIN / TIN / Bond License / ERC / IRC on the company and the customers, bank branch and
-routing number, carton specification on the product, and the "Proforma Invoice (BD)" report.
+routing number, the HS code on the sales lines, and the "Proforma Invoice (BD)" report.
     """,
     'author': "Shamim Hossen",
     'category': 'Sales/Sales',
-    'version': '20.0.1.1.0',
+    'version': '20.0.1.2.0',
     'license': 'LGPL-3',
     'depends': [
         'sale',
@@ -25,7 +25,6 @@ routing number, carton specification on the product, and the "Proforma Invoice (
         'views/res_partner_views.xml',
         'views/res_partner_bank_views.xml',
         'views/account_payment_term_views.xml',
-        'views/product_views.xml',
         'views/sale_order_views.xml',
         'report/proforma_invoice_report.xml',
     ],

@@ -323,8 +323,8 @@ w(''']"/>
 w('''
     <!-- Per variant: internal reference, picture and logistics. Weight = the finished carton
          (board without the slots cut out, plus ink and wire); volume = L x W x H (inside) of the
-         erected box. HS code and carton specification (bd_proforma_invoice): printed on the
-         Proforma Invoice, the specification starts the sales line description. -->
+         erected box. HS code: printed on the Proforma Invoice (bd_proforma_invoice); the carton
+         specification is in the variant's attributes (Ply, Size, Paper Grade). -->
 ''')
 for v in variants:
     w('''    <record id="%s" model="product.product">
@@ -333,15 +333,8 @@ for v in variants:
         <field name="weight">%.3f</field>
         <field name="volume">%.4f</field>
         <field name="hs_code">%s</field>
-        <field name="carton_length">%d</field>
-        <field name="carton_width">%d</field>
-        <field name="carton_height">%d</field>
-        <field name="carton_ply">%d</field>
-        <field name="carton_paper">Kraft liner %d GSM, fluting %d GSM</field>
-        <field name="carton_print_colors">1</field>
     </record>
-''' % (v['id'], v['code'], v['img'], v['weight'], v['volume'], HS_CODE,
-       v['L'], v['W'], v['H'], v['ply'], v['lg'], v['fg']))
+''' % (v['id'], v['code'], v['img'], v['weight'], v['volume'], HS_CODE))
 
 w('''
     <!-- Sale price per variant (BDT per carton) -->
