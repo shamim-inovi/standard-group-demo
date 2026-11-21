@@ -35,10 +35,12 @@ class CartonEstimationWizard(models.TransientModel):
     gsm_attribute_id = fields.Many2one(related='company_id.carton_gsm_attribute_id')
     ply_value_id = fields.Many2one('product.attribute.value', string="Ply", required=True,
                                    domain="[('attribute_id', '=', ply_attribute_id)]")
+    liner_gsm_ids = fields.Many2many('product.attribute.value', compute='_compute_gsm_ids')
+    fluting_gsm_ids = fields.Many2many('product.attribute.value', compute='_compute_gsm_ids')
     liner_gsm_value_id = fields.Many2one('product.attribute.value', string="Liner GSM", required=True,
-                                         domain="[('attribute_id', '=', gsm_attribute_id)]")
+                                         domain="[('id', 'in', liner_gsm_ids)]")
     fluting_gsm_value_id = fields.Many2one('product.attribute.value', string="Fluting GSM", required=True,
-                                           domain="[('attribute_id', '=', gsm_attribute_id)]")
+                                           domain="[('id', 'in', fluting_gsm_ids)]")
     quantity = fields.Float(string="Quantity", default=1000, required=True, digits='Product Unit')
     margin_percent = fields.Float(string="Margin (%)", digits=(16, 2),
                                   default=lambda self: self.env.company.carton_margin)
@@ -99,6 +101,18 @@ class CartonEstimationWizard(models.TransientModel):
         values = self.company_id.carton_reel_tmpl_id.attribute_line_ids.filtered(
             lambda l: l.attribute_id == self.company_id.carton_deckle_attribute_id).value_ids
         return [(value, carton_formula.deckle_width(value.name)) for value in values]
+
+    @api.depends('company_id')
+    def _compute_gsm_ids(self):
+        """The GSM of the reels there are, by paper type: e.g. liner 150/200, fluting 100/120"""
+        for wizard in self:
+            company = wizard.company_id
+            values = company.carton_reel_tmpl_id.product_variant_ids.product_template_attribute_value_ids.product_attribute_value_id
+            gsm = values.filtered(lambda v: v.attribute_id == company.carton_gsm_attribute_id)
+            for paper, fname in ((company.carton_liner_value_id, 'liner_gsm_ids'),
+                                 (company.carton_fluting_value_id, 'fluting_gsm_ids')):
+                wizard[fname] = gsm.filtered(lambda v: company.carton_reel_tmpl_id.product_variant_ids.filtered(
+                    lambda p: {paper, v} <= set(p.product_template_attribute_value_ids.product_attribute_value_id)))
 
     def _reel(self, paper_value, gsm_value, deckle_value):
         company = self.company_id

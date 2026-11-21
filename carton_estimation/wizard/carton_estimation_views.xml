@@ -10,6 +10,8 @@
                 <field name="currency_id" invisible="1"/>
                 <field name="ply_attribute_id" invisible="1"/>
                 <field name="gsm_attribute_id" invisible="1"/>
+                <field name="liner_gsm_ids" invisible="1"/>
+                <field name="fluting_gsm_ids" invisible="1"/>
                 <field name="liner_reel_id" invisible="1"/>
                 <field name="fluting_reel_id" invisible="1"/>
                 <group>

@@ -144,6 +144,16 @@ class TestCartonEstimation(TransactionCase):
         self.carton._create_variant_ids()
         self.assertEqual(len(self.carton.product_variant_ids), 5)
 
+    def test_gsm_by_paper_type(self):
+        """The GSM choices: those of the reels of that paper (no liner 100 reel: not a liner GSM)"""
+        self.reel.product_variant_ids.filtered(lambda p: {'Liner', '100'} <= set(
+            p.product_template_attribute_value_ids.mapped('name'))).action_archive()
+        form = self._wizard((300, 200, 200), '3 Ply', '150', '100')
+        gsm_100 = self.value(self.gsm, '100')
+        self.assertNotIn(gsm_100, form.liner_gsm_ids)
+        self.assertIn(gsm_100, form.fluting_gsm_ids)
+        self.assertEqual(len(form.liner_gsm_ids), 3)
+
     def test_too_wide(self):
         form = self._wizard((800, 900, 800), '3 Ply', '150', '100')
         self.assertTrue(form.error)
