@@ -9,7 +9,7 @@ routing number, the HS code on the sales lines, and the "Proforma Invoice (BD)" 
     """,
     'author': "Shamim Hossen",
     'category': 'Sales/Sales',
-    'version': '20.0.1.2.0',
+    'version': '20.0.1.3.0',
     'license': 'LGPL-3',
     'depends': [
         'sale',
