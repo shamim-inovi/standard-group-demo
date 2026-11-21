@@ -32,6 +32,7 @@ DECKLES = [('42"', 1067, 42), ('48"', 1219, 48), ('54"', 1372, 54), ('60"', 1524
 MIN_EDGE_TRIM = 30    # mm, both edges together: the least the corrugator trims off a reel
 SLOT_WIDTH = 8        # mm, the 6 slots between the flaps
 JOINT = 35            # mm, glue/stitch tab
+HS_CODE = '4819.10.00'  # cartons, boxes and cases, of corrugated paper or paperboard
 
 
 def cutting(w_blank, deckle):
@@ -322,7 +323,8 @@ w(''']"/>
 w('''
     <!-- Per variant: internal reference, picture and logistics. Weight = the finished carton
          (board without the slots cut out, plus ink and wire); volume = L x W x H (inside) of the
-         erected box. -->
+         erected box. HS code and carton specification (bd_proforma_invoice): printed on the
+         Proforma Invoice, the specification starts the sales line description. -->
 ''')
 for v in variants:
     w('''    <record id="%s" model="product.product">
@@ -330,8 +332,16 @@ for v in variants:
         <field name="image_variant_1920" type="base64" file="standard_group_demo/static/img/carton/%s"/>
         <field name="weight">%.3f</field>
         <field name="volume">%.4f</field>
+        <field name="hs_code">%s</field>
+        <field name="carton_length">%d</field>
+        <field name="carton_width">%d</field>
+        <field name="carton_height">%d</field>
+        <field name="carton_ply">%d</field>
+        <field name="carton_paper">Kraft liner %d GSM, fluting %d GSM</field>
+        <field name="carton_print_colors">1</field>
     </record>
-''' % (v['id'], v['code'], v['img'], v['weight'], v['volume']))
+''' % (v['id'], v['code'], v['img'], v['weight'], v['volume'], HS_CODE,
+       v['L'], v['W'], v['H'], v['ply'], v['lg'], v['fg']))
 
 w('''
     <!-- Sale price per variant (BDT per carton) -->

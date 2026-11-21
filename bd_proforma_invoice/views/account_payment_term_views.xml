@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_payment_term_form_bd_proforma" model="ir.ui.view">
+        <field name="name">account.payment.term.form.bd.proforma</field>
+        <field name="model">account.payment.term</field>
+        <field name="inherit_id" ref="account.view_payment_term_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet/group[2]" position="before">
+                <group string="Letter of Credit" name="bd_lc">
+                    <group>
+                        <field name="lc_type"/>
+                        <field name="lc_tenor_days" invisible="lc_type != 'usance'"/>
+                        <field name="lc_tenor_basis" invisible="lc_type != 'usance'" required="lc_type == 'usance'"/>
+                    </group>
+                </group>
+            </xpath>
+        </field>
+    </record>
+</odoo>

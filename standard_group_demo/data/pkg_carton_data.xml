@@ -244,114 +244,241 @@
 
     <!-- Per variant: internal reference, picture and logistics. Weight = the finished carton
          (board without the slots cut out, plus ink and wire); volume = L x W x H (inside) of the
-         erected box. -->
+         erected box. HS code and carton specification (bd_proforma_invoice): printed on the
+         Proforma Invoice, the specification starts the sales line description. -->
     <record id="pkg_carton_3p_s_std" model="product.product">
         <field name="default_code">FG-CTN-3P-302020-STD</field>
         <field name="image_variant_1920" type="base64" file="standard_group_demo/static/img/carton/carton_3p_s_std.png"/>
         <field name="weight">0.190</field>
         <field name="volume">0.0120</field>
+        <field name="hs_code">4819.10.00</field>
+        <field name="carton_length">300</field>
+        <field name="carton_width">200</field>
+        <field name="carton_height">200</field>
+        <field name="carton_ply">3</field>
+        <field name="carton_paper">Kraft liner 150 GSM, fluting 100 GSM</field>
+        <field name="carton_print_colors">1</field>
     </record>
     <record id="pkg_carton_3p_s_hvy" model="product.product">
         <field name="default_code">FG-CTN-3P-302020-HVY</field>
         <field name="image_variant_1920" type="base64" file="standard_group_demo/static/img/carton/carton_3p_s_hvy.png"/>
         <field name="weight">0.242</field>
         <field name="volume">0.0120</field>
+        <field name="hs_code">4819.10.00</field>
+        <field name="carton_length">300</field>
+        <field name="carton_width">200</field>
+        <field name="carton_height">200</field>
+        <field name="carton_ply">3</field>
+        <field name="carton_paper">Kraft liner 200 GSM, fluting 120 GSM</field>
+        <field name="carton_print_colors">1</field>
     </record>
     <record id="pkg_carton_3p_m_std" model="product.product">
         <field name="default_code">FG-CTN-3P-403030-STD</field>
         <field name="image_variant_1920" type="base64" file="standard_group_demo/static/img/carton/carton_3p_m_std.png"/>
         <field name="weight">0.397</field>
         <field name="volume">0.0360</field>
+        <field name="hs_code">4819.10.00</field>
+        <field name="carton_length">400</field>
+        <field name="carton_width">300</field>
+        <field name="carton_height">300</field>
+        <field name="carton_ply">3</field>
+        <field name="carton_paper">Kraft liner 150 GSM, fluting 100 GSM</field>
+        <field name="carton_print_colors">1</field>
     </record>
     <record id="pkg_carton_3p_m_hvy" model="product.product">
         <field name="default_code">FG-CTN-3P-403030-HVY</field>
         <field name="image_variant_1920" type="base64" file="standard_group_demo/static/img/carton/carton_3p_m_hvy.png"/>
         <field name="weight">0.506</field>
         <field name="volume">0.0360</field>
+        <field name="hs_code">4819.10.00</field>
+        <field name="carton_length">400</field>
+        <field name="carton_width">300</field>
+        <field name="carton_height">300</field>
+        <field name="carton_ply">3</field>
+        <field name="carton_paper">Kraft liner 200 GSM, fluting 120 GSM</field>
+        <field name="carton_print_colors">1</field>
     </record>
     <record id="pkg_carton_3p_l_std" model="product.product">
         <field name="default_code">FG-CTN-3P-504040-STD</field>
         <field name="image_variant_1920" type="base64" file="standard_group_demo/static/img/carton/carton_3p_l_std.png"/>
         <field name="weight">0.679</field>
         <field name="volume">0.0800</field>
+        <field name="hs_code">4819.10.00</field>
+        <field name="carton_length">500</field>
+        <field name="carton_width">400</field>
+        <field name="carton_height">400</field>
+        <field name="carton_ply">3</field>
+        <field name="carton_paper">Kraft liner 150 GSM, fluting 100 GSM</field>
+        <field name="carton_print_colors">1</field>
     </record>
     <record id="pkg_carton_3p_l_hvy" model="product.product">
         <field name="default_code">FG-CTN-3P-504040-HVY</field>
         <field name="image_variant_1920" type="base64" file="standard_group_demo/static/img/carton/carton_3p_l_hvy.png"/>
         <field name="weight">0.865</field>
         <field name="volume">0.0800</field>
+        <field name="hs_code">4819.10.00</field>
+        <field name="carton_length">500</field>
+        <field name="carton_width">400</field>
+        <field name="carton_height">400</field>
+        <field name="carton_ply">3</field>
+        <field name="carton_paper">Kraft liner 200 GSM, fluting 120 GSM</field>
+        <field name="carton_print_colors">1</field>
     </record>
     <record id="pkg_carton_5p_s_std" model="product.product">
         <field name="default_code">FG-CTN-5P-302020-STD</field>
         <field name="image_variant_1920" type="base64" file="standard_group_demo/static/img/carton/carton_5p_s_std.png"/>
         <field name="weight">0.317</field>
         <field name="volume">0.0120</field>
+        <field name="hs_code">4819.10.00</field>
+        <field name="carton_length">300</field>
+        <field name="carton_width">200</field>
+        <field name="carton_height">200</field>
+        <field name="carton_ply">5</field>
+        <field name="carton_paper">Kraft liner 150 GSM, fluting 100 GSM</field>
+        <field name="carton_print_colors">1</field>
     </record>
     <record id="pkg_carton_5p_s_hvy" model="product.product">
         <field name="default_code">FG-CTN-5P-302020-HVY</field>
         <field name="image_variant_1920" type="base64" file="standard_group_demo/static/img/carton/carton_5p_s_hvy.png"/>
         <field name="weight">0.400</field>
         <field name="volume">0.0120</field>
+        <field name="hs_code">4819.10.00</field>
+        <field name="carton_length">300</field>
+        <field name="carton_width">200</field>
+        <field name="carton_height">200</field>
+        <field name="carton_ply">5</field>
+        <field name="carton_paper">Kraft liner 200 GSM, fluting 120 GSM</field>
+        <field name="carton_print_colors">1</field>
     </record>
     <record id="pkg_carton_5p_m_std" model="product.product">
         <field name="default_code">FG-CTN-5P-403030-STD</field>
         <field name="image_variant_1920" type="base64" file="standard_group_demo/static/img/carton/carton_5p_m_std.png"/>
         <field name="weight">0.663</field>
         <field name="volume">0.0360</field>
+        <field name="hs_code">4819.10.00</field>
+        <field name="carton_length">400</field>
+        <field name="carton_width">300</field>
+        <field name="carton_height">300</field>
+        <field name="carton_ply">5</field>
+        <field name="carton_paper">Kraft liner 150 GSM, fluting 100 GSM</field>
+        <field name="carton_print_colors">1</field>
     </record>
     <record id="pkg_carton_5p_m_hvy" model="product.product">
         <field name="default_code">FG-CTN-5P-403030-HVY</field>
         <field name="image_variant_1920" type="base64" file="standard_group_demo/static/img/carton/carton_5p_m_hvy.png"/>
         <field name="weight">0.838</field>
         <field name="volume">0.0360</field>
+        <field name="hs_code">4819.10.00</field>
+        <field name="carton_length">400</field>
+        <field name="carton_width">300</field>
+        <field name="carton_height">300</field>
+        <field name="carton_ply">5</field>
+        <field name="carton_paper">Kraft liner 200 GSM, fluting 120 GSM</field>
+        <field name="carton_print_colors">1</field>
     </record>
     <record id="pkg_carton_5p_l_std" model="product.product">
         <field name="default_code">FG-CTN-5P-504040-STD</field>
         <field name="image_variant_1920" type="base64" file="standard_group_demo/static/img/carton/carton_5p_l_std.png"/>
         <field name="weight">1.134</field>
         <field name="volume">0.0800</field>
+        <field name="hs_code">4819.10.00</field>
+        <field name="carton_length">500</field>
+        <field name="carton_width">400</field>
+        <field name="carton_height">400</field>
+        <field name="carton_ply">5</field>
+        <field name="carton_paper">Kraft liner 150 GSM, fluting 100 GSM</field>
+        <field name="carton_print_colors">1</field>
     </record>
     <record id="pkg_carton_5p_l_hvy" model="product.product">
         <field name="default_code">FG-CTN-5P-504040-HVY</field>
         <field name="image_variant_1920" type="base64" file="standard_group_demo/static/img/carton/carton_5p_l_hvy.png"/>
         <field name="weight">1.434</field>
         <field name="volume">0.0800</field>
+        <field name="hs_code">4819.10.00</field>
+        <field name="carton_length">500</field>
+        <field name="carton_width">400</field>
+        <field name="carton_height">400</field>
+        <field name="carton_ply">5</field>
+        <field name="carton_paper">Kraft liner 200 GSM, fluting 120 GSM</field>
+        <field name="carton_print_colors">1</field>
     </record>
     <record id="pkg_carton_7p_s_std" model="product.product">
         <field name="default_code">FG-CTN-7P-302020-STD</field>
         <field name="image_variant_1920" type="base64" file="standard_group_demo/static/img/carton/carton_7p_s_std.png"/>
         <field name="weight">0.443</field>
         <field name="volume">0.0120</field>
+        <field name="hs_code">4819.10.00</field>
+        <field name="carton_length">300</field>
+        <field name="carton_width">200</field>
+        <field name="carton_height">200</field>
+        <field name="carton_ply">7</field>
+        <field name="carton_paper">Kraft liner 150 GSM, fluting 100 GSM</field>
+        <field name="carton_print_colors">1</field>
     </record>
     <record id="pkg_carton_7p_s_hvy" model="product.product">
         <field name="default_code">FG-CTN-7P-302020-HVY</field>
         <field name="image_variant_1920" type="base64" file="standard_group_demo/static/img/carton/carton_7p_s_hvy.png"/>
         <field name="weight">0.559</field>
         <field name="volume">0.0120</field>
+        <field name="hs_code">4819.10.00</field>
+        <field name="carton_length">300</field>
+        <field name="carton_width">200</field>
+        <field name="carton_height">200</field>
+        <field name="carton_ply">7</field>
+        <field name="carton_paper">Kraft liner 200 GSM, fluting 120 GSM</field>
+        <field name="carton_print_colors">1</field>
     </record>
     <record id="pkg_carton_7p_m_std" model="product.product">
         <field name="default_code">FG-CTN-7P-403030-STD</field>
         <field name="image_variant_1920" type="base64" file="standard_group_demo/static/img/carton/carton_7p_m_std.png"/>
         <field name="weight">0.928</field>
         <field name="volume">0.0360</field>
+        <field name="hs_code">4819.10.00</field>
+        <field name="carton_length">400</field>
+        <field name="carton_width">300</field>
+        <field name="carton_height">300</field>
+        <field name="carton_ply">7</field>
+        <field name="carton_paper">Kraft liner 150 GSM, fluting 100 GSM</field>
+        <field name="carton_print_colors">1</field>
     </record>
     <record id="pkg_carton_7p_m_hvy" model="product.product">
         <field name="default_code">FG-CTN-7P-403030-HVY</field>
         <field name="image_variant_1920" type="base64" file="standard_group_demo/static/img/carton/carton_7p_m_hvy.png"/>
         <field name="weight">1.170</field>
         <field name="volume">0.0360</field>
+        <field name="hs_code">4819.10.00</field>
+        <field name="carton_length">400</field>
+        <field name="carton_width">300</field>
+        <field name="carton_height">300</field>
+        <field name="carton_ply">7</field>
+        <field name="carton_paper">Kraft liner 200 GSM, fluting 120 GSM</field>
+        <field name="carton_print_colors">1</field>
     </record>
     <record id="pkg_carton_7p_l_std" model="product.product">
         <field name="default_code">FG-CTN-7P-504040-STD</field>
         <field name="image_variant_1920" type="base64" file="standard_group_demo/static/img/carton/carton_7p_l_std.png"/>
         <field name="weight">1.589</field>
         <field name="volume">0.0800</field>
+        <field name="hs_code">4819.10.00</field>
+        <field name="carton_length">500</field>
+        <field name="carton_width">400</field>
+        <field name="carton_height">400</field>
+        <field name="carton_ply">7</field>
+        <field name="carton_paper">Kraft liner 150 GSM, fluting 100 GSM</field>
+        <field name="carton_print_colors">1</field>
     </record>
     <record id="pkg_carton_7p_l_hvy" model="product.product">
         <field name="default_code">FG-CTN-7P-504040-HVY</field>
         <field name="image_variant_1920" type="base64" file="standard_group_demo/static/img/carton/carton_7p_l_hvy.png"/>
         <field name="weight">2.004</field>
         <field name="volume">0.0800</field>
+        <field name="hs_code">4819.10.00</field>
+        <field name="carton_length">500</field>
+        <field name="carton_width">400</field>
+        <field name="carton_height">400</field>
+        <field name="carton_ply">7</field>
+        <field name="carton_paper">Kraft liner 200 GSM, fluting 120 GSM</field>
+        <field name="carton_print_colors">1</field>
     </record>
 
     <!-- Sale price per variant (BDT per carton) -->

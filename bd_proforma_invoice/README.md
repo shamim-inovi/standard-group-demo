@@ -1,0 +1,99 @@
+# Bangladesh Proforma Invoice (`bd_proforma_invoice`)
+
+Odoo 20. A Bangladesh-standard Proforma Invoice (PI) from a Sales Order. It is for a packaging
+maker (deemed exporter) selling to garment factories against a local back-to-back LC.
+
+- **Sales Order**: the **Generate PI** button gives the order its PI number (`PI/2026/0001`,
+  restarting every year), sets the PI date and prints the PI.
+- **Print menu**: **Proforma Invoice (BD)**. A PI without a number prints as "PROFORMA INVOICE
+  (DRAFT)". The standard quotation report is unchanged.
+- **Export / LC tab** on the order: the PI and LC fields, with defaults taken from the customer and
+  the company.
+- **Sales > Configuration > LC Documents**: the documents an LC can require.
+
+Depends on `sale` and `stock_delivery`. `stock_delivery` provides the product's HS code.
+
+## What Odoo already has (reused, not duplicated)
+
+| Need | Existing field |
+|---|---|
+| BIN (company and customer) | `vat` (Tax ID). For Bangladesh it is labelled **BIN** (`res.country.vat_label` of `base.bd`). |
+| TIN, Bond License, ERC, IRC | Odoo 20 **additional identifiers** (`res.partner.additional_identifiers`, keys `BD_TIN`, `BD_BOND`, `BD_ERC`, `BD_IRC`). They are synced to contacts, and the Char fields below read and write them. |
+| SWIFT code | `res.partner.bank.bank_bic` |
+| Bank name and branch address | `res.partner.bank.bank_name` and its address (`street`, `city`, ...). Odoo 20 has no `res.bank`, so every "bank" field is a `res.partner.bank` account. |
+| HS code | `product.product.hs_code` (from `stock_delivery`). Shown on the order line as a related field. |
+| Payment term, currency | `sale.order.payment_term_id`, `currency_id` (from the pricelist: use a USD pricelist) |
+| Customer reference | `sale.order.client_order_ref`, printed as "Your Ref" |
+| Amount in words | `res.currency.amount_to_text()` |
+
+## New fields
+
+| Model | Field | Type | Purpose |
+|---|---|---|---|
+| `res.partner` | `bd_tin` | Char (identifier `BD_TIN`) | TIN |
+| `res.partner` | `bd_bond_license` | Char (identifier `BD_BOND`) | Bond License no |
+| `res.partner` | `bd_erc` | Char (identifier `BD_ERC`) | ERC no |
+| `res.partner` | `bd_irc` | Char (identifier `BD_IRC`) | IRC no |
+| `res.partner` | `lc_opening_bank_id` | Many2one `res.partner.bank` | The customer's preferred LC opening bank (their account) |
+| `res.partner` | `lc_document_ids` | Many2many `lc.required.document` | The customer's default required LC documents |
+| `res.company` | `bd_tin`, `bd_bond_license`, `bd_erc`, `bd_irc` | Char (related to the company's partner) | The company's registrations (Export / LC tab) |
+| `res.company` | `factory_address` | Text | Factory address, printed under the office address |
+| `res.company` | `lc_advising_bank_id` | Many2one `res.partner.bank` | The default advising (beneficiary's) bank account |
+| `res.partner.bank` | `branch_name` | Char | Branch |
+| `res.partner.bank` | `routing_number` | Char (9 digits, checked) | Bangladesh Bank routing number |
+| `account.payment.term` | `lc_type` | Selection: at sight / deferred-usance | Makes the term an LC payment term |
+| `account.payment.term` | `lc_tenor_days` | Integer | Usance days |
+| `account.payment.term` | `lc_tenor_basis` | Selection: date of acceptance / delivery date / challan date | What the tenor counts from |
+| `product.product` | `carton_length`, `carton_width`, `carton_height` | Integer (mm) | Carton size |
+| `product.product` | `carton_ply` | Selection 2 / 3 / 5 / 7 ply | Ply |
+| `product.product` | `carton_paper` | Char | Paper / GSM |
+| `product.product` | `carton_print_colors` | Integer | Print colours (0 = plain) |
+| `product.product` | `carton_spec` | Char, computed | The specification text, added at the top of the order line's description |
+| `product.template` | the `carton_*` fields | computed / inverse | The variant's values when the template has a single variant (as Odoo does for `hs_code`) |
+| `sale.order.line` | `hs_code` | Char, related `product_id.hs_code` | HS code column on the lines and the PI |
+| `sale.order` | `pi_number` | Char, readonly | PI number (sequence `sale.order.proforma.bd`) |
+| `sale.order` | `pi_date` | Date | PI date |
+| `sale.order` | `end_buyer_id` | Many2one `res.partner` | End buyer (the garment exporter's foreign buyer) |
+| `sale.order` | `export_lc_number`, `export_lc_date` | Char, Date | Export LC / contract no and date |
+| `sale.order` | `buyer_order_ref` | Char | Style / order ref |
+| `sale.order` | `ud_number`, `ud_date` | Char, Date | UD (Utilization Declaration) no and date |
+| `sale.order` | `lc_opening_bank_id` | Many2one `res.partner.bank` | Applicant's bank (default: the customer's) |
+| `sale.order` | `lc_advising_bank_id` | Many2one `res.partner.bank` | Beneficiary's bank (default: the company's) |
+| `sale.order` | `lc_open_days` | Integer | LC to be opened within X days of the PI date |
+| `sale.order` | `delivery_lead_days` | Integer | Delivery within X days of LC receipt |
+| `sale.order` | `lc_expiry_date` | Date | LC expiry date |
+| `sale.order` | `lc_tolerance` | Float (%) | Quantity / value tolerance |
+| `sale.order` | `partial_delivery` | Boolean (default yes) | Partial delivery allowed |
+| `sale.order` | `lc_document_ids` | Many2many `lc.required.document` | Required documents (default: the customer's) |
+| `sale.order` | `country_of_origin_id` | Many2one `res.country` (default Bangladesh) | Country of origin |
+| `lc.required.document` (new) | `name`, `sequence`, `active` | Char, Integer, Boolean | Delivery Challan, Commercial Invoice, Packing List, Truck Receipt, Acknowledgement of Receipt, Beneficiary Certificate (data, `noupdate`) |
+
+Access to `lc.required.document`: internal users can read it, Sales Administrators can manage it.
+
+## The PI (A4 portrait, `web.basic_layout`)
+
+- **Header (first page)**: the logo, then the company name, office and factory address,
+  phone/email, BIN, Bond License and ERC.
+- **Title**: "PROFORMA INVOICE".
+- **Applicant**: the customer's name, address, BIN and Bond License. Next to it: PI no and date,
+  our ref, your ref, end buyer, style/order and currency.
+- **Banks**: the applicant's bank (bank, branch, address, SWIFT) and the beneficiary's bank (A/C
+  name and no, bank, branch, address, routing no, SWIFT).
+- **Lines**: SL | Description (product and carton specification) | HS Code | Qty | Unit | Unit
+  Price | Amount, in the order's currency. Then the total and the amount in words.
+- **Terms**: built by `sale.order._get_pi_terms()` from the fields that are filled. Partial
+  delivery and "The LC must mention the beneficiary's BIN and the HS code" always print.
+- **Signature**: "For <company>", with room for the seal, and Authorized Signatory.
+- **Footer (every page)**: the PI number and page x of y.
+
+## Tests
+
+Run `--test-tags /bd_proforma_invoice`. The tests cover:
+- the identifiers;
+- the routing number check;
+- the carton specification and the line description;
+- the order defaults;
+- PI numbering;
+- the terms;
+- the report HTML;
+- the views.

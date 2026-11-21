@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- the bank's address (street...) is the branch address; bank_bic is the SWIFT code -->
+    <record id="view_partner_bank_form_bd_proforma" model="ir.ui.view">
+        <field name="name">res.partner.bank.form.bd.proforma</field>
+        <field name="model">res.partner.bank</field>
+        <field name="inherit_id" ref="base.view_partner_bank_form"/>
+        <field name="arch" type="xml">
+            <field name="bank_name" position="after">
+                <field name="branch_name" placeholder="e.g. Gulshan Branch"/>
+            </field>
+            <field name="bank_bic" position="after">
+                <field name="routing_number" placeholder="e.g. 175260438"/>
+            </field>
+        </field>
+    </record>
+
+    <record id="view_partner_bank_list_bd_proforma" model="ir.ui.view">
+        <field name="name">res.partner.bank.list.bd.proforma</field>
+        <field name="model">res.partner.bank</field>
+        <field name="inherit_id" ref="base.view_partner_bank_tree"/>
+        <field name="arch" type="xml">
+            <field name="bank_name" position="after">
+                <field name="branch_name" optional="hide"/>
+                <field name="routing_number" optional="hide"/>
+            </field>
+        </field>
+    </record>
+</odoo>

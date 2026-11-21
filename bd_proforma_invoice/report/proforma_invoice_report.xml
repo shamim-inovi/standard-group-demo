@@ -1,0 +1,250 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="paperformat_proforma_invoice_bd" model="report.paperformat">
+        <field name="name">A4 (Proforma Invoice BD)</field>
+        <field name="format">A4</field>
+        <field name="page_height">0</field>
+        <field name="page_width">0</field>
+        <field name="orientation">Portrait</field>
+        <field name="margin_top">10</field>
+        <field name="margin_bottom">16</field>
+        <field name="margin_left">0</field>
+        <field name="margin_right">0</field>
+        <field name="header_line" eval="False"/>
+        <field name="header_spacing">0</field>
+        <field name="dpi">90</field>
+        <field name="css_margins" eval="True"/>
+    </record>
+
+    <!-- A separate print action: the standard quotation report stays as it is -->
+    <record id="action_report_proforma_invoice_bd" model="ir.actions.report">
+        <field name="name">Proforma Invoice (BD)</field>
+        <field name="model">sale.order</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">bd_proforma_invoice.report_proforma_invoice_bd</field>
+        <field name="print_report_name">'Proforma Invoice - %s' % (object.pi_number or object.name).replace('/', '-')</field>
+        <field name="paperformat_id" ref="paperformat_proforma_invoice_bd"/>
+        <field name="binding_model_id" ref="sale.model_sale_order"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <template id="report_proforma_invoice_bd_document">
+        <t t-set="company" t-value="doc.company_id"/>
+        <t t-set="currency" t-value="doc.currency_id"/>
+        <t t-set="applicant" t-value="doc.partner_id.commercial_partner_id"/>
+        <t t-set="opening_bank" t-value="doc.lc_opening_bank_id"/>
+        <t t-set="advising_bank" t-value="doc.lc_advising_bank_id"/>
+        <t t-set="money" t-value="{'widget': 'float', 'precision': currency.decimal_places}"/>
+        <t t-call="web.basic_layout">
+            <!-- every page (wkhtmltopdf footer): Odoo fills .page and .topage -->
+            <div class="footer" style="font-size: 10px; color: #6c757d; border-top: 1px solid #ccc; padding-top: 3px;">
+                <table style="width: 100%;">
+                    <tr>
+                        <td>Proforma Invoice <span t-out="doc.pi_number or doc.name"/> | <span t-out="company.name"/></td>
+                        <td style="text-align: right;">Page <span class="page"/> of <span class="topage"/></td>
+                    </tr>
+                </table>
+            </div>
+            <div class="page o_bd_pi">
+                <style>
+                    .o_bd_pi { font-size: 11px; }
+                    .o_bd_pi p { margin: 0; }
+                    .o_bd_pi .text-end { text-align: right !important; }
+                    .o_bd_pi .text-center { text-align: center !important; }
+                    .o_bd_pi table.o_bd_pi_plain { width: 100%; border: none; }
+                    .o_bd_pi table.o_bd_pi_plain td { border: none !important; padding: 1px 0 !important; vertical-align: top; }
+                    .o_bd_pi address { font-style: normal; margin: 0; }
+                    .o_bd_pi table.o_bd_pi_box { width: 100%; border-collapse: collapse; }
+                    .o_bd_pi table.o_bd_pi_box th, .o_bd_pi table.o_bd_pi_box td {
+                        border: 1px solid #9aa0a6; padding: 4px 6px; vertical-align: top; }
+                    .o_bd_pi table.o_bd_pi_box thead th { background-color: #e8eaed; text-align: center; vertical-align: middle; }
+                    .o_bd_pi .o_bd_pi_label { color: #555; white-space: nowrap; padding-right: 6px !important; }
+                    .o_bd_pi .o_bd_pi_title { font-size: 11px; font-weight: bold; text-transform: uppercase; color: #333; margin-bottom: 3px; }
+                    .o_bd_pi .o_bd_pi_total td { font-weight: bold; background-color: #f1f3f4; }
+                    .o_bd_pi .o_bd_pi_section td { font-weight: bold; background-color: #f8f9fa; }
+                    .o_bd_pi ol.o_bd_pi_terms { margin: 2px 0 0 0; padding-left: 18px; }
+                    .o_bd_pi ol.o_bd_pi_terms li { margin-bottom: 2px; }
+                    .o_bd_pi .o_bd_pi_sign { border-top: 1px solid #333; padding-top: 4px; text-align: center; }
+                </style>
+
+                <!-- the beneficiary: logo | name, office and factory address, registrations -->
+                <table class="o_bd_pi_plain" style="margin-bottom: 8px;">
+                    <tr>
+                        <td style="width: 35%; vertical-align: middle;">
+                            <img t-if="company.logo" t-att-src="image_data_uri(company.logo)" style="max-height: 65px; max-width: 200px;" alt="Logo"/>
+                        </td>
+                        <td class="text-end" style="width: 65%;">
+                            <div style="font-size: 15px; font-weight: bold;" t-out="company.name"/>
+                            <div>
+                                <strong>Office:</strong>
+                                <span t-out="', '.join(filter(None, [company.street, company.street2, company.city and ('%s %s' % (company.city, company.zip or '')).strip(), company.country_id.name]))"/>
+                            </div>
+                            <div t-if="company.factory_address">
+                                <strong>Factory:</strong> <span t-out="' '.join(company.factory_address.split())"/>
+                            </div>
+                            <div t-if="company.phone or company.email" t-out="' | '.join(filter(None, [company.phone, company.email]))"/>
+                            <div>
+                                <t t-out="' | '.join(filter(None, [
+                                    company.vat and ('BIN: %s' % company.vat),
+                                    company.bd_bond_license and ('Bond License: %s' % company.bd_bond_license),
+                                    company.bd_erc and ('ERC: %s' % company.bd_erc)]))"/>
+                            </div>
+                        </td>
+                    </tr>
+                </table>
+
+                <div class="text-center" style="font-size: 18px; font-weight: bold; letter-spacing: 2px; border-top: 2px solid #333; border-bottom: 2px solid #333; padding: 3px 0; margin-bottom: 8px;">
+                    PROFORMA INVOICE<t t-if="not doc.pi_number"> (DRAFT)</t>
+                </div>
+
+                <!-- the applicant (customer) | the PI -->
+                <table class="o_bd_pi_box" style="margin-bottom: 8px;">
+                    <tr>
+                        <td style="width: 58%;">
+                            <div class="o_bd_pi_title">Applicant</div>
+                            <div style="font-weight: bold;" t-out="applicant.name"/>
+                            <div t-out="applicant" t-options="{'widget': 'contact', 'fields': ['address'], 'no_marker': True}"/>
+                            <div t-if="applicant.vat">BIN: <span t-out="applicant.vat"/></div>
+                            <div t-if="applicant.bd_bond_license">Bond License: <span t-out="applicant.bd_bond_license"/></div>
+                        </td>
+                        <td style="width: 42%;">
+                            <table class="o_bd_pi_plain">
+                                <tr><td class="o_bd_pi_label">PI No:</td><td><strong t-out="doc.pi_number or '-'"/></td></tr>
+                                <tr><td class="o_bd_pi_label">PI Date:</td><td><span t-if="doc.pi_date" t-out="doc.pi_date" t-options="{'widget': 'date'}"/><span t-else="">-</span></td></tr>
+                                <tr><td class="o_bd_pi_label">Our Ref:</td><td t-out="doc.name"/></tr>
+                                <tr t-if="doc.client_order_ref"><td class="o_bd_pi_label">Your Ref:</td><td t-out="doc.client_order_ref"/></tr>
+                                <tr t-if="doc.end_buyer_id"><td class="o_bd_pi_label">End Buyer:</td><td t-out="doc.end_buyer_id.display_name"/></tr>
+                                <tr t-if="doc.buyer_order_ref"><td class="o_bd_pi_label">Style / Order:</td><td t-out="doc.buyer_order_ref"/></tr>
+                                <tr><td class="o_bd_pi_label">Currency:</td><td t-out="currency.name"/></tr>
+                            </table>
+                        </td>
+                    </tr>
+                </table>
+
+                <!-- the banks -->
+                <table t-if="opening_bank or advising_bank" class="o_bd_pi_box" style="margin-bottom: 8px;">
+                    <tr>
+                        <td style="width: 50%;">
+                            <div class="o_bd_pi_title">Applicant's Bank (LC Opening Bank)</div>
+                            <t t-if="opening_bank">
+                                <div style="font-weight: bold;" t-out="opening_bank.bank_name"/>
+                                <div t-if="opening_bank.branch_name" t-out="opening_bank.branch_name"/>
+                                <div t-if="opening_bank._get_bank_address()" t-out="opening_bank._get_bank_address()"/>
+                                <div t-if="opening_bank.bank_bic">SWIFT: <span t-out="opening_bank.bank_bic"/></div>
+                            </t>
+                            <div t-else="">-</div>
+                        </td>
+                        <td style="width: 50%;">
+                            <div class="o_bd_pi_title">Beneficiary's Bank (Advising Bank)</div>
+                            <t t-if="advising_bank">
+                                <div style="font-weight: bold;" t-out="advising_bank.bank_name"/>
+                                <div t-if="advising_bank.branch_name" t-out="advising_bank.branch_name"/>
+                                <div t-if="advising_bank._get_bank_address()" t-out="advising_bank._get_bank_address()"/>
+                                <div>A/C Name: <span t-out="advising_bank.holder_name or company.name"/></div>
+                                <div>A/C No: <strong t-out="advising_bank.account_number"/></div>
+                                <div t-if="advising_bank.routing_number">Routing No: <span t-out="advising_bank.routing_number"/></div>
+                                <div t-if="advising_bank.bank_bic">SWIFT: <span t-out="advising_bank.bank_bic"/></div>
+                            </t>
+                            <div t-else="">-</div>
+                        </td>
+                    </tr>
+                </table>
+
+                <!-- the goods -->
+                <table class="o_bd_pi_box">
+                    <thead>
+                        <tr>
+                            <th style="width: 5%;">SL</th>
+                            <th style="width: 39%;">Description</th>
+                            <th style="width: 11%;">HS Code</th>
+                            <th style="width: 10%;">Qty</th>
+                            <th style="width: 7%;">Unit</th>
+                            <th style="width: 13%;">Unit Price (<t t-out="currency.name"/>)</th>
+                            <th style="width: 15%;">Amount (<t t-out="currency.name"/>)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <t t-set="sl" t-value="0"/>
+                        <t t-foreach="doc.order_line" t-as="line">
+                            <tr t-if="line.display_type == 'line_section' or line.display_type == 'line_subsection'" class="o_bd_pi_section">
+                                <td colspan="7" t-out="line.name"/>
+                            </tr>
+                            <tr t-elif="line.display_type == 'line_note'">
+                                <td colspan="7" class="fst-italic" t-out="line.name"/>
+                            </tr>
+                            <tr t-elif="not line.display_type">
+                                <t t-set="sl" t-value="sl + 1"/>
+                                <td class="text-center" t-out="sl"/>
+                                <td>
+                                    <div style="font-weight: bold;" t-out="line.product_id.with_context(display_default_code=False).display_name or ''"/>
+                                    <div t-if="line.name" t-out="line.name" style="white-space: pre-line;"/>
+                                </td>
+                                <td class="text-center" t-out="line.hs_code or ''"/>
+                                <td class="text-end"><span t-field="line.product_uom_qty"/></td>
+                                <td class="text-center" t-out="line.product_uom_id.name or ''"/>
+                                <td class="text-end"><span t-out="line.price_reduce_taxexcl" t-options="{'widget': 'float', 'precision': max(currency.decimal_places, 2)}"/></td>
+                                <td class="text-end"><span t-out="line.price_subtotal" t-options="money"/></td>
+                            </tr>
+                        </t>
+                        <t t-if="doc.amount_tax">
+                            <tr>
+                                <td colspan="6" class="text-end">Subtotal</td>
+                                <td class="text-end"><span t-out="doc.amount_untaxed" t-options="money"/></td>
+                            </tr>
+                            <tr>
+                                <td colspan="6" class="text-end">Taxes</td>
+                                <td class="text-end"><span t-out="doc.amount_tax" t-options="money"/></td>
+                            </tr>
+                        </t>
+                        <tr class="o_bd_pi_total">
+                            <td colspan="3">Total</td>
+                            <td class="text-end">
+                                <t t-set="uoms" t-value="doc.order_line.filtered(lambda l: not l.display_type).product_uom_id"/>
+                                <span t-if="len(uoms) == 1" t-out="sum(doc.order_line.filtered(lambda l: not l.display_type).mapped('product_uom_qty'))"
+                                      t-options="{'widget': 'float', 'decimal_precision': 'Product Unit'}"/>
+                            </td>
+                            <td class="text-center"><t t-if="len(uoms) == 1" t-out="uoms.name"/></td>
+                            <td/>
+                            <td class="text-end"><t t-out="currency.name"/> <span t-out="doc.amount_total" t-options="money"/></td>
+                        </tr>
+                    </tbody>
+                </table>
+                <div style="margin: 4px 0 10px 0;">
+                    <t t-set="words" t-value="currency.amount_to_text(doc.amount_total)"/>
+                    <strong>In words (<t t-out="currency.name"/>):</strong> <t t-out="words[:1].upper() + words[1:]"/> only.
+                </div>
+
+                <!-- the terms: from the fields that are filled -->
+                <div class="o_bd_pi_title">Terms and Conditions</div>
+                <ol class="o_bd_pi_terms">
+                    <li t-foreach="doc._get_pi_terms()" t-as="term">
+                        <t t-out="term[0]"/>
+                        <t t-if="term[1]">
+                            <t t-out="', '.join(term[1])"/>.
+                        </t>
+                    </li>
+                </ol>
+                <div t-if="not is_html_empty(doc.note)" style="margin-top: 6px;" t-field="doc.note"/>
+
+                <!-- the signature, with room for the seal -->
+                <table class="o_bd_pi_plain" style="margin-top: 20px; page-break-inside: avoid;">
+                    <tr>
+                        <td style="width: 60%;"/>
+                        <td style="width: 40%;" class="text-center">
+                            <div>For <strong t-out="company.name"/></div>
+                            <div style="height: 75px;"/>
+                            <div class="o_bd_pi_sign">Authorized Signatory<br/><span class="small" style="color: #6c757d;">(signature and seal)</span></div>
+                        </td>
+                    </tr>
+                </table>
+            </div>
+        </t>
+    </template>
+
+    <template id="report_proforma_invoice_bd">
+        <!-- web.basic_layout (in the document) is in web.html_container already -->
+        <t t-foreach="docs" t-as="doc">
+            <t t-call="bd_proforma_invoice.report_proforma_invoice_bd_document" t-lang="doc.partner_id.lang"/>
+        </t>
+    </template>
+</odoo>

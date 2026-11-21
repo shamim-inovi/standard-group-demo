@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_order_form_bd_proforma" model="ir.ui.view">
+        <field name="name">sale.order.form.bd.proforma</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header/button[@id='create_invoice']" position="before">
+                <button name="action_generate_pi" type="object" string="Generate PI"
+                        invisible="pi_number or state == 'cancel'"
+                        help="Give the order its Proforma Invoice number (PI/year/number) and print the PI"/>
+            </xpath>
+            <xpath expr="//list[@name='sol_list']/column[@name='product_and_description']" position="after">
+                <field name="hs_code" optional="show"/>
+            </xpath>
+            <xpath expr="//page[@name='other_information']" position="before">
+                <page string="Export / LC" name="bd_export_lc">
+                    <group>
+                        <group string="Proforma Invoice" name="bd_pi">
+                            <field name="pi_number" invisible="not pi_number"/>
+                            <field name="pi_date"/>
+                            <field name="end_buyer_id"/>
+                            <field name="buyer_order_ref"/>
+                            <field name="export_lc_number"/>
+                            <field name="export_lc_date" invisible="not export_lc_number"/>
+                            <field name="ud_number"/>
+                            <field name="ud_date" invisible="not ud_number"/>
+                            <field name="country_of_origin_id" options="{'no_create': True}"/>
+                        </group>
+                        <group string="Letter of Credit" name="bd_lc">
+                            <field name="partner_commercial_id" invisible="1"/>
+                            <field name="company_partner_id" invisible="1"/>
+                            <field name="lc_opening_bank_id" context="{'default_partner_id': partner_commercial_id}"/>
+                            <field name="lc_advising_bank_id" context="{'default_partner_id': company_partner_id}"/>
+                            <field name="lc_open_days"/>
+                            <field name="delivery_lead_days"/>
+                            <field name="lc_expiry_date"/>
+                            <field name="lc_tolerance"/>
+                            <field name="partial_delivery"/>
+                            <field name="lc_document_ids" widget="many2many_tags"/>
+                        </group>
+                    </group>
+                </page>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="sale_order_tree_bd_proforma" model="ir.ui.view">
+        <field name="name">sale.order.list.bd.proforma</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.sale_order_tree"/>
+        <field name="arch" type="xml">
+            <field name="name" position="after">
+                <field name="pi_number" optional="show"/>
+            </field>
+        </field>
+    </record>
+
+    <record id="view_sales_order_filter_bd_proforma" model="ir.ui.view">
+        <field name="name">sale.order.search.bd.proforma</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_sales_order_filter"/>
+        <field name="arch" type="xml">
+            <field name="name" position="after">
+                <field name="pi_number"/>
+                <field name="export_lc_number"/>
+            </field>
+        </field>
+    </record>
+</odoo>

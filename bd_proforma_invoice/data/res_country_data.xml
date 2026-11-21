@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- The Tax ID (vat) of a Bangladesh company is its BIN (VAT Business Identification Number):
+         label it so on the forms and documents. A function: base countries are not updatable. -->
+    <function model="res.country" name="write" eval="[[ref('base.bd')], {'vat_label': 'BIN'}]"/>
+</odoo>

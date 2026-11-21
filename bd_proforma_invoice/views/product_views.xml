@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- template: the carton fields of a single-variant product (as the HS code) -->
+    <record id="product_template_form_view_carton_spec" model="ir.ui.view">
+        <field name="name">product.template.form.carton.spec</field>
+        <field name="model">product.template</field>
+        <field name="inherit_id" ref="product.product_template_form_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//group[@name='internal_notes']" position="before">
+                <group string="Carton Specification" name="carton_spec" invisible="product_variant_count != 1">
+                    <group>
+                        <label for="carton_length" string="Size (L x W x H, mm)"/>
+                        <div class="o_row">
+                            <field name="carton_length" nolabel="1"/> x
+                            <field name="carton_width" nolabel="1"/> x
+                            <field name="carton_height" nolabel="1"/>
+                        </div>
+                        <field name="carton_ply"/>
+                    </group>
+                    <group>
+                        <field name="carton_paper"/>
+                        <field name="carton_print_colors"/>
+                    </group>
+                </group>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- variant: the template's group (inherited) shown always, each size / ply / grade has its own -->
+    <record id="product_normal_form_view_carton_spec" model="ir.ui.view">
+        <field name="name">product.product.form.carton.spec</field>
+        <field name="model">product.product</field>
+        <field name="inherit_id" ref="product.product_normal_form_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//group[@name='carton_spec']" position="attributes">
+                <attribute name="invisible">0</attribute>
+            </xpath>
+            <field name="carton_print_colors" position="after">
+                <field name="carton_spec" invisible="not carton_spec"/>
+            </field>
+        </field>
+    </record>
+</odoo>

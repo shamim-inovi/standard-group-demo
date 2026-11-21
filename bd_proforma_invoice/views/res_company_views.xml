@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- BIN is the Tax ID (vat); TIN, Bond License, ERC and IRC are additional identifiers
+         (the identifiers button next to the Tax ID), also shown here -->
+    <record id="view_company_form_bd_proforma" model="ir.ui.view">
+        <field name="name">res.company.form.bd.proforma</field>
+        <field name="model">res.company</field>
+        <field name="inherit_id" ref="base.view_company_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//page[@name='general_info']" position="after">
+                <page string="Export / LC" name="bd_export_lc">
+                    <group>
+                        <group string="Registrations">
+                            <field name="vat" string="BIN"/>
+                            <field name="bd_tin"/>
+                            <field name="bd_bond_license"/>
+                            <field name="bd_erc"/>
+                            <field name="bd_irc"/>
+                        </group>
+                        <group string="Proforma Invoice">
+                            <field name="factory_address" placeholder="Factory address, printed under the office address"/>
+                            <field name="lc_advising_bank_id" context="{'default_partner_id': partner_id}"/>
+                        </group>
+                    </group>
+                </page>
+            </xpath>
+        </field>
+    </record>
+</odoo>

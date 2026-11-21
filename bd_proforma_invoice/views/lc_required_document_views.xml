@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="lc_required_document_view_list" model="ir.ui.view">
+        <field name="name">lc.required.document.list</field>
+        <field name="model">lc.required.document</field>
+        <field name="arch" type="xml">
+            <list string="LC Required Documents" editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="active" widget="boolean_toggle" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="lc_required_document_view_search" model="ir.ui.view">
+        <field name="name">lc.required.document.search</field>
+        <field name="model">lc.required.document</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="lc_required_document_action" model="ir.actions.act_window">
+        <field name="name">LC Documents</field>
+        <field name="res_model">lc.required.document</field>
+        <field name="view_mode">list</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Add a document the LCs require</p>
+            <p>The documents to present for negotiating a back-to-back LC, listed on the Proforma Invoice.</p>
+        </field>
+    </record>
+
+    <menuitem id="menu_lc_required_document" name="LC Documents" parent="sale.menu_sales_config"
+              action="lc_required_document_action" sequence="60"/>
+</odoo>
