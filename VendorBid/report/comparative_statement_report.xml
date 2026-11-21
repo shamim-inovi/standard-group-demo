@@ -7,7 +7,7 @@
         <field name="page_width">0</field>
         <field name="orientation">Landscape</field>
         <field name="margin_top">10</field>
-        <field name="margin_bottom">10</field>
+        <field name="margin_bottom">14</field>
         <field name="margin_left">0</field>
         <field name="margin_right">0</field>
         <field name="header_line" eval="False"/>
@@ -44,6 +44,15 @@
             <t t-set="accepted" t-value="cs['accepted']"/>
             <t t-set="prepared_by" t-value="cs['prepared_by']"/>
             <t t-call="web.basic_layout">
+                <!-- every page (wkhtmltopdf footer): Odoo fills .page and .topage -->
+                <div class="footer" style="font-size: 10px; color: #6c757d; border-top: 1px solid #ccc; padding-top: 3px;">
+                    <table style="width: 100%;">
+                        <tr>
+                            <td>Comparative Statement<t t-if="rfp"> - <span t-out="rfp.rfp_number"/></t> | <span t-out="company.name"/></td>
+                            <td style="text-align: right;">Page <span class="page"/> of <span class="topage"/></td>
+                        </tr>
+                    </table>
+                </div>
                 <div class="page o_vb_cs">
                     <style>
                         .o_vb_cs { font-size: 11px; }
