@@ -51,11 +51,10 @@
                     <group string="Board">
                         <field name="blank_size"/>
                         <field name="blank_area"/>
-                        <label for="deckle"/>
-                        <div class="o_row">
-                            <field name="deckle" nolabel="1"/>, <field name="ups" nolabel="1"/> across,
-                            trim <field name="trim_percent" nolabel="1"/> %
-                        </div>
+                        <field name="cut_summary"/>
+                        <field name="deckle" invisible="1"/>
+                        <field name="ups" invisible="1"/>
+                        <field name="trim_percent" invisible="1"/>
                         <field name="board_area"/>
                         <field name="board_gsm"/>
                         <field name="weight"/>

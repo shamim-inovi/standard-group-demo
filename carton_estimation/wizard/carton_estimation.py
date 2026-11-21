@@ -52,7 +52,9 @@ class CartonEstimationWizard(models.TransientModel):
                                       help="Default: the suggested one, the least scrap. Another width when that "
                                            "reel is short, for instance.")
     quantity = fields.Float(string="Quantity", default=1000, required=True, digits='Product Unit')
-    margin_percent = fields.Float(string="Margin (%)", digits=(16, 2),
+    margin_percent = fields.Float(string="Markup on Cost (%)", digits=(16, 2),
+                                  help="Added on the cost per carton: price = cost x (1 + markup). A 50 % markup "
+                                       "is 33.3 % of the price.",
                                   default=lambda self: self.env.company.carton_margin)
 
     # the reels, their cost per kg (editable) and the other materials' cost
@@ -65,7 +67,9 @@ class CartonEstimationWizard(models.TransientModel):
 
     # the result
     error = fields.Char(compute='_compute_estimate')
-    deckle = fields.Char(string="Cut From", compute='_compute_estimate')
+    deckle = fields.Char(string="Reel Width Used", compute='_compute_estimate')
+    cut_summary = fields.Char(string="Cut From", compute='_compute_estimate',
+                              help="The reel width, the blanks across it and the edge trim")
     ups = fields.Integer(string="Blanks Across", compute='_compute_estimate')
     trim_percent = fields.Float(string="Edge Trim (%)", compute='_compute_estimate', digits=(16, 1))
     blank_size = fields.Char(string="Blank (mm)", compute='_compute_estimate')
@@ -202,7 +206,7 @@ class CartonEstimationWizard(models.TransientModel):
             'board_area': 0, 'board_gsm': 0, 'weight': 0, 'total_weight': 0, 'material_cost': 0,
             'scrap_credit': 0, 'unit_cost': 0, 'unit_price': 0, 'amount': 0, 'breakdown': False,
             'variant_id': False, 'liner_reel_id': False, 'fluting_reel_id': False,
-            'deckle_comparison': False, 'deckle_note': False,
+            'deckle_comparison': False, 'deckle_note': False, 'cut_summary': False,
         }
         for wizard in self:
             wizard.update(empty)
@@ -221,6 +225,9 @@ class CartonEstimationWizard(models.TransientModel):
                 'deckle': result['deckle'].name,
                 'ups': result['ups'],
                 'trim_percent': 100 * result['trim'],
+                'cut_summary': self.env._("%(deckle)s · %(ups)s across · trim %(trim)s %%",
+                                          deckle=result['deckle'].name, ups=result['ups'],
+                                          trim='%.1f' % (100 * result['trim'])),
                 'blank_size': '%s x %s' % (result['blank_length'], result['blank_width']),
                 'blank_area': result['blank'],
                 'board_area': result['area'],

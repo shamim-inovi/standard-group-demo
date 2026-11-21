@@ -28,4 +28,5 @@ class ResCompany(models.Model):
     carton_pricelist_id = fields.Many2one('product.pricelist', string="Carton Pricelist",
                                           help="Where a new carton gets its price (fixed price of the variant).")
     carton_code_prefix = fields.Char(string="Carton Code Prefix", help="e.g. FG-CTN: FG-CTN-3P-600X500X400-L180F120")
-    carton_margin = fields.Float(string="Default Margin (%)", default=50.0)
+    carton_margin = fields.Float(string="Default Markup on Cost (%)", default=50.0,
+                                 help="The Estimation's default markup: price = cost x (1 + markup)")

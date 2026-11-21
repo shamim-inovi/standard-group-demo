@@ -3,7 +3,7 @@
 The **Estimation** button on a quotation (draft or sent) estimates a corrugated carton (RSC).
 
 1. **Input**: size L x W x H (mm, inside), ply, liner GSM, fluting GSM, reel width, quantity and
-   margin %.
+   markup on cost %.
 2. **Live result**:
    - the blank;
    - the reel width and the edge trim;
@@ -49,7 +49,7 @@ alike. For 3 ply 300x200x200 L150/F100 it gives liner 14.20, fluting 6.86, starc
     the paper prices can be edited in the wizard.
   - Then minus the scrap's value: trim and slots x the scrap's Sales Price. This is the
     by-product's cost share, as in the BoM.
-- **Price**: cost x (1 + margin).
+- **Price**: cost x (1 + markup). The markup is on the cost: 50 % is 33.3 % of the price.
 
 ## One new variant, not every combination
 
@@ -73,7 +73,7 @@ papers chosen, and wide enough for the blank.
 
 Go to **Sales > Configuration > Settings > Carton Estimation** and set:
 - the carton product and its ply, size and paper grade attributes;
-- the carton pricelist, the code prefix and the default margin;
+- the carton pricelist, the code prefix and the default markup on cost;
 - the paper reel product, the liner and fluting values, and its GSM and reel width attributes;
 - the starch, ink, wire and scrap products.
 `standard_group_demo` sets these for its cartons.
