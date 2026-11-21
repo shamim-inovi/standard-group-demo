@@ -7,8 +7,11 @@
         <field name="arch" type="xml">
             <xpath expr="//group[@name='misc']" position="after">
                 <group string="Letter of Credit" name="bd_lc" invisible="not is_company and parent_id">
-                    <field name="bd_bond_license" invisible="country_code != 'BD'"/>
-                    <field name="bd_erc" invisible="country_code != 'BD'"/>
+                    <!-- BIN is the Tax ID (vat) at the top of the form, repeated here with the other
+                         registrations the Proforma Invoice prints -->
+                    <field name="vat" string="BIN"/>
+                    <field name="bd_bond_license"/>
+                    <field name="bd_erc"/>
                     <field name="lc_opening_bank_id" context="{'default_partner_id': commercial_partner_id}"/>
                     <field name="lc_document_ids" widget="many2many_tags"/>
                 </group>
