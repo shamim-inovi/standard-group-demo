@@ -100,7 +100,7 @@
                     <div class="oe_button_box" name="button_box">
 
                         <!-- the quotations, to compare, score, recommend and accept -->
-                        <button type="object" name="action_view_all_rfq" class="oe_stat_button" icon="shopping_cart"
+                        <button type="object" name="action_view_all_rfq" class="oe_stat_button" icon="format_list_bulleted"
                                 invisible="state in ['draft','submitted']">
                             <field widget="statinfo" name="total_rfq" string="Quotations"/>
                         </button>
