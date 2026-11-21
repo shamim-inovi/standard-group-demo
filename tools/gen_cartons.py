@@ -337,7 +337,9 @@ for v in variants:
 ''' % (v['id'], v['code'], v['img'], v['weight'], v['volume'], HS_CODE))
 
 w('''
-    <!-- Sale price per variant (BDT per carton) -->
+    <!-- Sale price per variant (BDT per carton). noupdate: the opening prices only, a module
+         update keeps the prices changed since (Action > Update Sales Price, sale_price_margin). -->
+    <data noupdate="1">
     <record id="pkg_pricelist" model="product.pricelist">
         <field name="name">Standard Group Price List</field>
         <field name="currency_id" ref="base.BDT"/>
@@ -354,6 +356,8 @@ for v in variants:
         <field name="fixed_price">%d</field>
     </record>
 ''' % (v['id'][len('pkg_'):], v['id'], v['price']))
+w('''    </data>
+''')
 
 w('''
     <!-- One BoM per variant, for 100 cartons -->

@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="product_price_margin_wizard_view_form" model="ir.ui.view">
+        <field name="name">product.price.margin.wizard.form</field>
+        <field name="model">product.price.margin.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Update Sales Price">
+                <field name="product_ids" invisible="1"/>
+                <p class="text-muted">
+                    Sales price = cost x (1 + margin). Products without a cost are skipped.
+                </p>
+                <group>
+                    <field name="margin_percent"/>
+                    <field name="pricelist_id" invisible="not has_variants" required="has_variants"
+                           options="{'no_create': True}"/>
+                </group>
+                <div class="alert alert-info" role="alert" invisible="not has_variants">
+                    <field name="variant_count" class="oe_inline"/> variant(s) of products with several variants:
+                    they share one Sales Price, so their new price is set as a fixed price on the pricelist.
+                    <span invisible="not single_count">
+                        The other <field name="single_count" class="oe_inline"/> get it as their Sales Price.
+                    </span>
+                </div>
+                <div class="alert alert-warning" role="alert" invisible="not no_cost_count">
+                    <field name="no_cost_count" class="oe_inline"/> product(s) without a cost: skipped.
+                </div>
+                <footer>
+                    <button name="action_apply" type="object" string="Update" class="btn-primary" data-hotkey="q"/>
+                    <button string="Cancel" special="cancel" data-hotkey="x"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <!-- Action menu of the product variants and of the products -->
+    <record id="action_product_price_margin_variant" model="ir.actions.act_window">
+        <field name="name">Update Sales Price</field>
+        <field name="res_model">product.price.margin.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+        <field name="binding_model_id" ref="product.model_product_product"/>
+        <field name="binding_view_types">list,form</field>
+        <field name="group_ids" eval="[Command.link(ref('sales_team.group_sale_manager'))]"/>
+    </record>
+    <record id="action_product_price_margin_template" model="ir.actions.act_window">
+        <field name="name">Update Sales Price</field>
+        <field name="res_model">product.price.margin.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+        <field name="binding_model_id" ref="product.model_product_template"/>
+        <field name="binding_view_types">list,form,kanban</field>
+        <field name="group_ids" eval="[Command.link(ref('sales_team.group_sale_manager'))]"/>
+    </record>
+</odoo>

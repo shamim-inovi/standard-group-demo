@@ -373,7 +373,9 @@
         <field name="hs_code">4819.10.00</field>
     </record>
 
-    <!-- Sale price per variant (BDT per carton) -->
+    <!-- Sale price per variant (BDT per carton). noupdate: the opening prices only, a module
+         update keeps the prices changed since (Action > Update Sales Price, sale_price_margin). -->
+    <data noupdate="1">
     <record id="pkg_pricelist" model="product.pricelist">
         <field name="name">Standard Group Price List</field>
         <field name="currency_id" ref="base.BDT"/>
@@ -523,6 +525,7 @@
         <field name="compute_price">fixed</field>
         <field name="fixed_price">329</field>
     </record>
+    </data>
 
     <!-- One BoM per variant, for 100 cartons -->
     <!-- FG-CTN-3P-302020-STD: 3 Ply 300x200x200, liner 150 / fluting 100 GSM, 54" reel 3-up, trim 12.5 %,
