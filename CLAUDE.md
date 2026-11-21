@@ -95,7 +95,8 @@ Open points and ideas:
 - Comparative Statement (CS, landscape PDF, VendorBid 20.0.1.15.0): requisition
   button (approved onward, with quotations), the quotation list's button, and Print menu of any
   selected quotations / POs (one requisition only). Vendors cheapest first (L1, L2...), lowest unit
-  price in green, totals, terms, scores, status, signature lines. Values in
+  price in green, totals, terms, scores, status, signature lines. `web.basic_layout` with the
+  company header in the body: on the first page only, no tagline overlap (no page numbers). Values in
   `purchase.order._get_comparative_statement()` (no `report.VendorBid.*` model: Odoo 20 refuses
   upper case in model names).
 - Idea: an AI summary of the quotations on the CS, with Odoo's AI module.
