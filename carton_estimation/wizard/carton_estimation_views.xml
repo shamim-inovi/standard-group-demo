@@ -14,6 +14,7 @@
                 <field name="fluting_gsm_ids" invisible="1"/>
                 <field name="liner_reel_id" invisible="1"/>
                 <field name="fluting_reel_id" invisible="1"/>
+                <field name="deckle_ids" invisible="1"/>
                 <group>
                     <group string="Carton">
                         <label for="length" string="Size (L x W x H, mm)"/>
@@ -25,6 +26,9 @@
                         <field name="ply_value_id" options="{'no_create': True, 'no_open': True}"/>
                         <field name="liner_gsm_value_id" options="{'no_create': True, 'no_open': True}"/>
                         <field name="fluting_gsm_value_id" options="{'no_create': True, 'no_open': True}"/>
+                        <field name="deckle_value_id" options="{'no_create': True, 'no_open': True}"
+                               invisible="not deckle_ids"/>
+                        <field name="suggested_deckle_id" invisible="not suggested_deckle_id"/>
                         <field name="quantity"/>
                         <field name="margin_percent"/>
                     </group>
@@ -39,6 +43,9 @@
                 </group>
                 <div class="alert alert-warning" role="alert" invisible="not error">
                     <field name="error" nolabel="1"/>
+                </div>
+                <div class="alert alert-info" role="alert" invisible="not deckle_note">
+                    <field name="deckle_note" nolabel="1"/>
                 </div>
                 <group invisible="not deckle">
                     <group string="Board">
@@ -63,6 +70,8 @@
                     </group>
                 </group>
                 <field name="breakdown" nolabel="1" invisible="not deckle"/>
+                <separator string="Reel Widths: the least scrap first" invisible="not deckle_comparison"/>
+                <field name="deckle_comparison" nolabel="1" invisible="not deckle_comparison"/>
                 <footer>
                     <button name="action_insert_order_line" type="object" string="Insert into Sale Order Line"
                             class="btn-primary" invisible="not order_id or not deckle" data-hotkey="q"/>

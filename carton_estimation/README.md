@@ -2,10 +2,13 @@
 
 The **Estimation** button on a quotation (draft or sent) estimates a corrugated carton (RSC).
 
-1. **Input**: size L x W x H (mm, inside), ply, liner GSM, fluting GSM, quantity and margin %.
+1. **Input**: size L x W x H (mm, inside), ply, liner GSM, fluting GSM, reel width, quantity and
+   margin %.
 2. **Live result**:
    - the blank;
-   - the best reel width and the edge trim;
+   - the reel width and the edge trim;
+   - the reel widths compared: blanks across, edge trim, scrap per 100 and cost per carton, the
+     least scrap first. That one is the **Suggested** width;
    - the board used;
    - the board g/m²;
    - the carton weight;
@@ -29,7 +32,11 @@ alike. For 3 ply 300x200x200 L150/F100 it gives liner 14.20, fluting 6.86, starc
 - **Board**:
   - ply: 3 = 2 liners + 1 fluting, 5 = 3 + 2, 7 = 4 + 3;
   - blank = (2 x (L + W) + 35 mm tab) x (W + H);
-  - the reel width is the one with the least edge trim, with at least 30 mm trimmed off;
+  - at least 30 mm is trimmed off the reel's edges;
+  - the reel width: by default the suggested one, with the least edge trim (so the least scrap:
+    the slots are the same in every width). The user can choose another one, for instance when
+    that reel is short. Then a note gives the extra scrap and cost, and the BoM uses that width's
+    reels. A new size or new papers bring back the suggested width;
   - board used = blank / (1 - trim).
 - **Materials per carton**:
   - liner = board x liners x liner GSM;
@@ -58,8 +65,9 @@ So only the wanted variant is created, also when Odoo makes the variants again l
 Existing values are matched by their numbers, not by their names:
 - a size "600x500x400 mm";
 - a grade "... (L200/F120)".
-New values are named the same way. The GSM choices are the paper reel's GSM values: a reel of
-that paper type, GSM and reel width must exist to make the BoM.
+New values are named the same way. The GSM choices are those of the paper reels of that paper type
+(demo: liner 150/200, fluting 100/120). The reel widths offered are those with a reel of both
+papers chosen, and wide enough for the blank.
 
 ## Settings
 

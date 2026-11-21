@@ -41,6 +41,16 @@ class CartonEstimationWizard(models.TransientModel):
                                          domain="[('id', 'in', liner_gsm_ids)]")
     fluting_gsm_value_id = fields.Many2one('product.attribute.value', string="Fluting GSM", required=True,
                                            domain="[('id', 'in', fluting_gsm_ids)]")
+    deckle_ids = fields.Many2many('product.attribute.value', compute='_compute_deckle_ids',
+                                  help="The reel widths the blank fits in, with reels of both papers")
+    suggested_deckle_id = fields.Many2one('product.attribute.value', string="Suggested Reel Width",
+                                          compute='_compute_deckle_ids',
+                                          help="The reel width with the least edge trim: the least scrap")
+    deckle_value_id = fields.Many2one('product.attribute.value', string="Reel Width",
+                                      compute='_compute_deckle_value_id', store=True, readonly=False,
+                                      domain="[('id', 'in', deckle_ids)]",
+                                      help="Default: the suggested one, the least scrap. Another width when that "
+                                           "reel is short, for instance.")
     quantity = fields.Float(string="Quantity", default=1000, required=True, digits='Product Unit')
     margin_percent = fields.Float(string="Margin (%)", digits=(16, 2),
                                   default=lambda self: self.env.company.carton_margin)
@@ -55,7 +65,7 @@ class CartonEstimationWizard(models.TransientModel):
 
     # the result
     error = fields.Char(compute='_compute_estimate')
-    deckle = fields.Char(string="Reel Width", compute='_compute_estimate')
+    deckle = fields.Char(string="Cut From", compute='_compute_estimate')
     ups = fields.Integer(string="Blanks Across", compute='_compute_estimate')
     trim_percent = fields.Float(string="Edge Trim (%)", compute='_compute_estimate', digits=(16, 1))
     blank_size = fields.Char(string="Blank (mm)", compute='_compute_estimate')
@@ -73,6 +83,8 @@ class CartonEstimationWizard(models.TransientModel):
     unit_price = fields.Monetary(string="Price per Carton", compute='_compute_estimate', currency_field='currency_id')
     amount = fields.Monetary(string="Estimated Amount", compute='_compute_estimate', currency_field='currency_id')
     breakdown = fields.Html(compute='_compute_estimate', sanitize=False)
+    deckle_comparison = fields.Html(compute='_compute_estimate', sanitize=False)
+    deckle_note = fields.Char(compute='_compute_estimate')
     variant_id = fields.Many2one('product.product', string="Existing Carton", compute='_compute_estimate',
                                  help="The carton variant of this ply, size and paper, when it exists already")
 
@@ -98,9 +110,35 @@ class CartonEstimationWizard(models.TransientModel):
 
     # the reels in stock: paper type x GSM x reel width
     def _deckles(self):
-        values = self.company_id.carton_reel_tmpl_id.attribute_line_ids.filtered(
-            lambda l: l.attribute_id == self.company_id.carton_deckle_attribute_id).value_ids
+        """[(reel width value, mm)]: the widths with a reel of the liner and of the fluting chosen"""
+        company = self.company_id
+        values = company.carton_reel_tmpl_id.attribute_line_ids.filtered(
+            lambda l: l.attribute_id == company.carton_deckle_attribute_id).value_ids
+        if self.liner_gsm_value_id and self.fluting_gsm_value_id:
+            values = values.filtered(lambda d: all(
+                self._reel(paper, gsm, d) for paper, gsm in (
+                    (company.carton_liner_value_id, self.liner_gsm_value_id),
+                    (company.carton_fluting_value_id, self.fluting_gsm_value_id))))
         return [(value, carton_formula.deckle_width(value.name)) for value in values]
+
+    def _deckle_options(self):
+        if not (self.width > 0 and self.height > 0):
+            return []
+        return carton_formula.deckle_options(self.width + self.height, self._deckles())
+
+    @api.depends('width', 'height', 'liner_gsm_value_id', 'fluting_gsm_value_id')
+    def _compute_deckle_ids(self):
+        for wizard in self:
+            options = wizard._deckle_options()
+            wizard.deckle_ids = self.env['product.attribute.value'].browse([o[0].id for o in options])
+            wizard.suggested_deckle_id = options[0][0] if options else False
+
+    @api.depends('width', 'height', 'liner_gsm_value_id', 'fluting_gsm_value_id')
+    def _compute_deckle_value_id(self):
+        """The suggested width, again when the blank or the papers change"""
+        for wizard in self:
+            options = wizard._deckle_options()
+            wizard.deckle_value_id = options[0][0] if options else False
 
     @api.depends('company_id')
     def _compute_gsm_ids(self):
@@ -138,9 +176,11 @@ class CartonEstimationWizard(models.TransientModel):
             return None
         return carton_formula.compute(
             self.length, self.width, self.height, _number(self.ply_value_id),
-            _number(self.liner_gsm_value_id), _number(self.fluting_gsm_value_id), self._deckles())
+            _number(self.liner_gsm_value_id), _number(self.fluting_gsm_value_id), self._deckles(),
+            deckle=self.deckle_value_id)
 
-    @api.depends('length', 'width', 'height', 'ply_value_id', 'liner_gsm_value_id', 'fluting_gsm_value_id')
+    @api.depends('length', 'width', 'height', 'ply_value_id', 'liner_gsm_value_id', 'fluting_gsm_value_id',
+                 'deckle_value_id')
     def _compute_paper_prices(self):
         company = self.env.company
         for wizard in self:
@@ -155,13 +195,14 @@ class CartonEstimationWizard(models.TransientModel):
                 wizard[fname] = wizard._paper_cost(wizard._reel(paper, gsm, result['deckle']), paper, gsm)
 
     @api.depends('length', 'width', 'height', 'ply_value_id', 'liner_gsm_value_id', 'fluting_gsm_value_id',
-                 'quantity', 'margin_percent', 'liner_price', 'fluting_price')
+                 'deckle_value_id', 'quantity', 'margin_percent', 'liner_price', 'fluting_price')
     def _compute_estimate(self):
         empty = {
             'error': False, 'deckle': False, 'ups': 0, 'trim_percent': 0, 'blank_size': False, 'blank_area': 0,
             'board_area': 0, 'board_gsm': 0, 'weight': 0, 'total_weight': 0, 'material_cost': 0,
             'scrap_credit': 0, 'unit_cost': 0, 'unit_price': 0, 'amount': 0, 'breakdown': False,
             'variant_id': False, 'liner_reel_id': False, 'fluting_reel_id': False,
+            'deckle_comparison': False, 'deckle_note': False,
         }
         for wizard in self:
             wizard.update(empty)
@@ -196,6 +237,7 @@ class CartonEstimationWizard(models.TransientModel):
                 'fluting_reel_id': estimate['fluting_reel'],
                 'variant_id': wizard._find_variant(),
             })
+            wizard._compare_deckles(estimate)
 
     def _estimate(self, result):
         """The materials per 100 cartons with their cost, and the cost and price of a carton"""
@@ -232,6 +274,48 @@ class CartonEstimationWizard(models.TransientModel):
             'fluting_reel': fluting_reel,
             'result': result,
         }
+
+    def _compare_deckles(self, chosen):
+        """Every reel width the blank fits in: blanks across, trim, scrap and cost, the suggested one
+        (the least scrap) first. The paper prices are the ones above."""
+        options = self._deckle_options()
+        if not options:
+            return
+        currency = self.currency_id
+        estimates = []
+        for option in options:
+            result = carton_formula.compute(
+                self.length, self.width, self.height, _number(self.ply_value_id), _number(self.liner_gsm_value_id),
+                _number(self.fluting_gsm_value_id), self._deckles(), deckle=option[0])
+            estimates.append((option, self._estimate(result)))
+        best = estimates[0][1]
+        rows = []
+        for (deckle, ups, trim_mm, trim), estimate in estimates:
+            tags = []
+            if deckle == options[0][0]:
+                tags.append(Markup('<span class="badge text-bg-success">%s</span>') % self.env._("Suggested"))
+            if deckle == chosen['result']['deckle']:
+                tags.append(Markup('<span class="badge text-bg-primary">%s</span>') % self.env._("Selected"))
+            rows.append(Markup(
+                '<tr class="%s"><td>%s %s</td><td class="text-end">%s</td><td class="text-end">%s</td>'
+                '<td class="text-end">%s</td><td class="text-end">%s</td><td class="text-end">%s</td></tr>') % (
+                'fw-bold' if deckle == chosen['result']['deckle'] else '', deckle.name, Markup(' ').join(tags),
+                ups, trim_mm, '%.1f %%' % (100 * trim), '%.2f' % estimate['scrap100'],
+                format_amount(self.env, estimate['cost'], currency)))
+        self.deckle_comparison = Markup(
+            '<table class="table table-sm o_carton_deckles"><thead><tr><th>%s</th><th class="text-end">%s</th>'
+            '<th class="text-end">%s</th><th class="text-end">%s</th><th class="text-end">%s</th>'
+            '<th class="text-end">%s</th></tr></thead><tbody>%s</tbody></table>') % (
+            self.env._("Reel width"), self.env._("Blanks across"), self.env._("Edge trim (mm)"),
+            self.env._("Edge trim"), self.env._("Scrap per 100 (kg)"), self.env._("Cost per carton"),
+            Markup('').join(rows))
+        if chosen['result']['deckle'] != options[0][0]:
+            self.deckle_note = self.env._(
+                "%(chosen)s gives %(extra)s kg more scrap per 100 cartons than %(best)s, the suggested width, "
+                "and costs %(more)s more per carton.",
+                chosen=chosen['result']['deckle'].name, best=options[0][0].name,
+                extra='%.2f' % (chosen['scrap100'] - best['scrap100']),
+                more=format_amount(self.env, chosen['cost'] - best['cost'], currency))
 
     def _breakdown_html(self, estimate):
         labels = {

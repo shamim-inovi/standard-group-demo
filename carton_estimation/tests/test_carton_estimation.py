@@ -154,6 +154,34 @@ class TestCartonEstimation(TransactionCase):
         self.assertIn(gsm_100, form.fluting_gsm_ids)
         self.assertEqual(len(form.liner_gsm_ids), 3)
 
+    def test_reel_width(self):
+        """The suggested reel width is the least scrap; another one can be chosen, and the BoM uses it"""
+        form = self._wizard((300, 200, 200), '3 Ply', '150', '100')
+        deckle_54, deckle_42 = self.value(self.deckle, '54"'), self.value(self.deckle, '42"')
+        self.assertEqual(form.suggested_deckle_id, deckle_54)
+        self.assertEqual(form.deckle_value_id, deckle_54)
+        self.assertEqual(len(form.deckle_ids), 4)
+        self.assertIn('Suggested', form.deckle_comparison)
+        self.assertFalse(form.deckle_note)
+        best_cost = form.unit_cost
+        form.deckle_value_id = deckle_42
+        self.assertEqual(form.deckle, '42"')
+        self.assertEqual(form.ups, 2)
+        self.assertGreater(form.unit_cost, best_cost, "more trim: more paper")
+        self.assertIn('more scrap', form.deckle_note)
+        # a new size: the suggested width again
+        form.width = 210
+        self.assertEqual(form.deckle_value_id, form.suggested_deckle_id)
+        form.width = 200
+        form.deckle_value_id = deckle_42
+        wizard = form.save()
+        variant = wizard.variant_id
+        self.assertTrue(variant, "the existing 3 ply 300x200x200 Standard, without a BoM in this test")
+        wizard.action_insert_product()
+        bom = self.env['mrp.bom']._bom_find(variant)[variant]
+        self.assertTrue(all('42"' in name for name in bom.bom_line_ids.filtered(
+            lambda l: l.product_id.product_tmpl_id == self.reel).product_id.mapped('display_name')))
+
     def test_too_wide(self):
         form = self._wizard((800, 900, 800), '3 Ply', '150', '100')
         self.assertTrue(form.error)

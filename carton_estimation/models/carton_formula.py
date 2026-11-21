@@ -22,31 +22,32 @@ def plies(ply):
     return (ply + 1) // 2, (ply - 1) // 2
 
 
-def best_deckle(blank_width, deckles):
-    """The reel width with the least edge trim: (deckle, ups, trim mm, trim fraction), or None.
+def deckle_options(blank_width, deckles):
+    """The reel widths a blank fits in, the least edge trim (so the least scrap) first:
+    [(deckle, ups, trim mm, trim fraction)]
 
     :param deckles: [(deckle, width mm)], the reel widths in stock
     """
-    best = None
+    options = []
     for deckle, width in deckles:
         ups = (width - MIN_EDGE_TRIM) // blank_width
         if ups < 1:
             continue
         trim = width - ups * blank_width
-        option = (deckle, ups, trim, trim / width)
-        if best is None or option[3] < best[3]:
-            best = option
-    return best
+        options.append((deckle, ups, trim, trim / width))
+    return sorted(options, key=lambda o: o[3])
 
 
-def compute(length, width, height, ply, liner_gsm, fluting_gsm, deckles):
-    """The carton's blank, board and materials. Raises ValueError when no reel is wide enough."""
+def compute(length, width, height, ply, liner_gsm, fluting_gsm, deckles, deckle=None):
+    """The carton's blank, board and materials, cut from the reel width `deckle` (default: the one
+    with the least trim). Raises ValueError when no reel is wide enough."""
     n_liner, n_flute = plies(ply)
     blank_length = 2 * (length + width) + JOINT
     blank_width = width + height  # flap + height + flap: runs across the reel (flutes vertical)
-    cut = best_deckle(blank_width, deckles)
-    if not cut:
+    options = deckle_options(blank_width, deckles)
+    if not options:
         raise ValueError(blank_width)
+    cut = next((o for o in options if o[0] == deckle), options[0])
     deckle, ups, trim_mm, trim = cut
     blank = blank_length * blank_width / 1e6           # m2 per carton
     area = blank / (1 - trim)                          # m2 of board run per carton, trim included

@@ -28,7 +28,8 @@ An Odoo 20 Enterprise demo for **Standard Group**, a Bangladesh corrugated carto
   product (shared Sales Price in Odoo) as a fixed price on a pricelist. The carton prices of
   `standard_group_demo` are `noupdate` (a module update keeps the prices set since).
 - `carton_estimation/`: quotation "Estimation" button: carton L x W x H, ply, liner/fluting GSM,
-  quantity, margin -> blank, reel width, weight, materials, cost (the BoM formula of
+  quantity, margin -> blank, reel width (the least scrap suggested, the user can choose another;
+  all widths compared), weight, materials, cost (the BoM formula of
   `tools/gen_cartons.py`: keep both alike), price, amount; Insert into Product (only that one
   variant, with its BoM and pricelist price) or into the quotation. Configured in Sales settings
   (set by `standard_group_demo/data/pkg_carton_estimation_data.xml`). Its README.
