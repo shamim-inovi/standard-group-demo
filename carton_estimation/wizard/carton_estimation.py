@@ -1,0 +1,382 @@
+import re
+
+from markupsafe import Markup
+
+from odoo import api, fields, models
+from odoo.exceptions import UserError, ValidationError
+from odoo.fields import Command
+from odoo.tools import float_round, format_amount
+
+from ..models import carton_formula
+
+SIZE_RE = re.compile(r'(\d+)\s*[xX×*]\s*(\d+)\s*[xX×*]\s*(\d+)')
+GRADE_RE = re.compile(r'L\s*(\d+)\s*/\s*F\s*(\d+)', re.I)
+NUMBER_RE = re.compile(r'(\d+)')
+
+
+def _number(value):
+    match = NUMBER_RE.search(value.name or '')
+    return int(match.group(1)) if match else 0
+
+
+class CartonEstimationWizard(models.TransientModel):
+    """Estimate a carton from its size, ply and paper (the BoM formula of the demo cartons), then
+    put it on the carton product (a variant and its BoM) and on the quotation."""
+    _name = 'carton.estimation.wizard'
+    _description = "Carton Estimation"
+
+    order_id = fields.Many2one('sale.order', string="Quotation")
+    company_id = fields.Many2one('res.company', default=lambda self: self.env.company, required=True)
+    currency_id = fields.Many2one(related='company_id.currency_id')
+    length = fields.Integer(string="Length (mm)", required=True)
+    width = fields.Integer(string="Width (mm)", required=True)
+    height = fields.Integer(string="Height (mm)", required=True)
+    ply_attribute_id = fields.Many2one(related='company_id.carton_ply_attribute_id')
+    gsm_attribute_id = fields.Many2one(related='company_id.carton_gsm_attribute_id')
+    ply_value_id = fields.Many2one('product.attribute.value', string="Ply", required=True,
+                                   domain="[('attribute_id', '=', ply_attribute_id)]")
+    liner_gsm_value_id = fields.Many2one('product.attribute.value', string="Liner GSM", required=True,
+                                         domain="[('attribute_id', '=', gsm_attribute_id)]")
+    fluting_gsm_value_id = fields.Many2one('product.attribute.value', string="Fluting GSM", required=True,
+                                           domain="[('attribute_id', '=', gsm_attribute_id)]")
+    quantity = fields.Float(string="Quantity", default=1000, required=True, digits='Product Unit')
+    margin_percent = fields.Float(string="Margin (%)", digits=(16, 2),
+                                  default=lambda self: self.env.company.carton_margin)
+
+    # the reels, their cost per kg (editable) and the other materials' cost
+    liner_reel_id = fields.Many2one('product.product', compute='_compute_estimate')
+    fluting_reel_id = fields.Many2one('product.product', compute='_compute_estimate')
+    liner_price = fields.Float(string="Liner Paper (per kg)", compute='_compute_paper_prices', store=True,
+                               readonly=False, digits='Product Price')
+    fluting_price = fields.Float(string="Fluting Paper (per kg)", compute='_compute_paper_prices', store=True,
+                                 readonly=False, digits='Product Price')
+
+    # the result
+    error = fields.Char(compute='_compute_estimate')
+    deckle = fields.Char(string="Reel Width", compute='_compute_estimate')
+    ups = fields.Integer(string="Blanks Across", compute='_compute_estimate')
+    trim_percent = fields.Float(string="Edge Trim (%)", compute='_compute_estimate', digits=(16, 1))
+    blank_size = fields.Char(string="Blank (mm)", compute='_compute_estimate')
+    blank_area = fields.Float(string="Blank Area (m²)", compute='_compute_estimate', digits=(16, 4))
+    board_area = fields.Float(string="Board Used (m²)", compute='_compute_estimate', digits=(16, 4),
+                              help="Per carton, the edge trim included")
+    board_gsm = fields.Float(string="Board (g/m²)", compute='_compute_estimate', digits=(16, 1))
+    weight = fields.Float(string="Carton Weight (kg)", compute='_compute_estimate', digits=(16, 3))
+    total_weight = fields.Float(string="Total Weight (kg)", compute='_compute_estimate', digits=(16, 1))
+    material_cost = fields.Monetary(string="Material Cost", compute='_compute_estimate', currency_field='currency_id',
+                                    help="Per carton")
+    scrap_credit = fields.Monetary(string="Scrap Value", compute='_compute_estimate', currency_field='currency_id',
+                                   help="Per carton: the trim and slots sold as scrap")
+    unit_cost = fields.Monetary(string="Cost per Carton", compute='_compute_estimate', currency_field='currency_id')
+    unit_price = fields.Monetary(string="Price per Carton", compute='_compute_estimate', currency_field='currency_id')
+    amount = fields.Monetary(string="Estimated Amount", compute='_compute_estimate', currency_field='currency_id')
+    breakdown = fields.Html(compute='_compute_estimate', sanitize=False)
+    variant_id = fields.Many2one('product.product', string="Existing Carton", compute='_compute_estimate',
+                                 help="The carton variant of this ply, size and paper, when it exists already")
+
+    @api.model
+    def default_get(self, fields_list):
+        res = super().default_get(fields_list)
+        company = self.env.company
+        if not (company.carton_tmpl_id and company.carton_reel_tmpl_id and company.carton_ply_attribute_id
+                and company.carton_size_attribute_id and company.carton_grade_attribute_id
+                and company.carton_gsm_attribute_id and company.carton_deckle_attribute_id):
+            raise UserError(self.env._("Set up the Carton Estimation first: Sales > Configuration > Settings."))
+        return res
+
+    @api.constrains('length', 'width', 'height', 'quantity', 'margin_percent')
+    def _check_inputs(self):
+        for wizard in self:
+            if min(wizard.length, wizard.width, wizard.height) <= 0:
+                raise ValidationError(self.env._("Give the length, width and height in mm."))
+            if wizard.quantity <= 0:
+                raise ValidationError(self.env._("Give the quantity."))
+            if wizard.margin_percent < 0:
+                raise ValidationError(self.env._("The margin cannot be negative."))
+
+    # the reels in stock: paper type x GSM x reel width
+    def _deckles(self):
+        values = self.company_id.carton_reel_tmpl_id.attribute_line_ids.filtered(
+            lambda l: l.attribute_id == self.company_id.carton_deckle_attribute_id).value_ids
+        return [(value, carton_formula.deckle_width(value.name)) for value in values]
+
+    def _reel(self, paper_value, gsm_value, deckle_value):
+        company = self.company_id
+        if not (paper_value and gsm_value and deckle_value):
+            return self.env['product.product']
+        return company.carton_reel_tmpl_id.product_variant_ids.filtered(
+            lambda p: {paper_value, gsm_value, deckle_value} <= set(
+                p.product_template_attribute_value_ids.product_attribute_value_id))[:1]
+
+    def _paper_cost(self, reel, paper_value, gsm_value):
+        """The reel's cost, else the cost of the same paper in another reel width"""
+        if reel.standard_price:
+            return reel.standard_price
+        same = self.company_id.carton_reel_tmpl_id.product_variant_ids.filtered(
+            lambda p: p.standard_price and {paper_value, gsm_value} <= set(
+                p.product_template_attribute_value_ids.product_attribute_value_id))
+        return same[:1].standard_price
+
+    def _formula(self):
+        self.ensure_one()
+        if not (self.length > 0 and self.width > 0 and self.height > 0 and self.ply_value_id
+                and self.liner_gsm_value_id and self.fluting_gsm_value_id):
+            return None
+        return carton_formula.compute(
+            self.length, self.width, self.height, _number(self.ply_value_id),
+            _number(self.liner_gsm_value_id), _number(self.fluting_gsm_value_id), self._deckles())
+
+    @api.depends('length', 'width', 'height', 'ply_value_id', 'liner_gsm_value_id', 'fluting_gsm_value_id')
+    def _compute_paper_prices(self):
+        company = self.env.company
+        for wizard in self:
+            try:
+                result = wizard._formula()
+            except ValueError:
+                result = None
+            if not result:
+                continue
+            for paper, gsm, fname in ((company.carton_liner_value_id, wizard.liner_gsm_value_id, 'liner_price'),
+                                      (company.carton_fluting_value_id, wizard.fluting_gsm_value_id, 'fluting_price')):
+                wizard[fname] = wizard._paper_cost(wizard._reel(paper, gsm, result['deckle']), paper, gsm)
+
+    @api.depends('length', 'width', 'height', 'ply_value_id', 'liner_gsm_value_id', 'fluting_gsm_value_id',
+                 'quantity', 'margin_percent', 'liner_price', 'fluting_price')
+    def _compute_estimate(self):
+        empty = {
+            'error': False, 'deckle': False, 'ups': 0, 'trim_percent': 0, 'blank_size': False, 'blank_area': 0,
+            'board_area': 0, 'board_gsm': 0, 'weight': 0, 'total_weight': 0, 'material_cost': 0,
+            'scrap_credit': 0, 'unit_cost': 0, 'unit_price': 0, 'amount': 0, 'breakdown': False,
+            'variant_id': False, 'liner_reel_id': False, 'fluting_reel_id': False,
+        }
+        for wizard in self:
+            wizard.update(empty)
+            try:
+                result = wizard._formula()
+            except ValueError as e:
+                wizard.error = self.env._(
+                    "No reel is wide enough: the blank is %(width)s mm across (width + height), the widest "
+                    "reel takes %(max)s mm.", width=e.args[0],
+                    max=max([w for _d, w in wizard._deckles()] or [0]) - carton_formula.MIN_EDGE_TRIM)
+                continue
+            if not result:
+                continue
+            estimate = wizard._estimate(result)
+            wizard.update({
+                'deckle': result['deckle'].name,
+                'ups': result['ups'],
+                'trim_percent': 100 * result['trim'],
+                'blank_size': '%s x %s' % (result['blank_length'], result['blank_width']),
+                'blank_area': result['blank'],
+                'board_area': result['area'],
+                'board_gsm': result['board_gsm'],
+                'weight': result['weight'],
+                'total_weight': result['weight'] * wizard.quantity,
+                'material_cost': estimate['gross'],
+                'scrap_credit': estimate['scrap'],
+                'unit_cost': estimate['cost'],
+                'unit_price': estimate['price'],
+                'amount': estimate['price'] * wizard.quantity,
+                'breakdown': wizard._breakdown_html(estimate),
+                'liner_reel_id': estimate['liner_reel'],
+                'fluting_reel_id': estimate['fluting_reel'],
+                'variant_id': wizard._find_variant(),
+            })
+
+    def _estimate(self, result):
+        """The materials per 100 cartons with their cost, and the cost and price of a carton"""
+        company = self.company_id
+        per100 = result['per100']
+        liner_reel = self._reel(company.carton_liner_value_id, self.liner_gsm_value_id, result['deckle'])
+        fluting_reel = self._reel(company.carton_fluting_value_id, self.fluting_gsm_value_id, result['deckle'])
+        lines = []
+        if per100['liner']:
+            lines.append(('liner', liner_reel, per100['liner'], self.liner_price))
+        if per100['fluting']:
+            lines.append(('fluting', fluting_reel, per100['fluting'], self.fluting_price))
+        for key, product in (('starch', company.carton_starch_product_id), ('ink', company.carton_ink_product_id),
+                             ('wire', company.carton_wire_product_id)):
+            if per100[key] and product:
+                lines.append((key, product, per100[key], product.standard_price))
+        gross100 = sum(qty * price for _k, _p, qty, price in lines)
+        scrap_price = company.carton_scrap_product_id.lst_price
+        scrap100 = result['scrap100'] * scrap_price if company.carton_scrap_product_id else 0.0
+        # as Odoo's BoM cost: the by-product's cost share (its resale value) comes off the material cost
+        cost_share = float_round(100 * scrap100 / gross100, precision_digits=2) if gross100 else 0.0
+        cost = gross100 / 100 * (1 - cost_share / 100)
+        price_digits = self.env['decimal.precision'].precision_get('Product Price')
+        return {
+            'lines': lines,
+            'gross': gross100 / 100,
+            'scrap': gross100 / 100 - cost,
+            'scrap100': result['scrap100'],
+            'scrap_price': scrap_price,
+            'cost_share': cost_share,
+            'cost': cost,
+            'price': float_round(cost * (1 + self.margin_percent / 100), precision_digits=price_digits),
+            'liner_reel': liner_reel,
+            'fluting_reel': fluting_reel,
+            'result': result,
+        }
+
+    def _breakdown_html(self, estimate):
+        labels = {
+            'liner': self.env._("Liner paper"), 'fluting': self.env._("Fluting paper"),
+            'starch': self.env._("Starch"), 'ink': self.env._("Ink"), 'wire': self.env._("Stitching wire"),
+        }
+        currency = self.currency_id
+        rows = []
+        for key, product, qty, price in estimate['lines']:
+            rows.append(Markup(
+                '<tr><td>%s<div class="text-muted small">%s</div></td><td class="text-end">%s</td>'
+                '<td class="text-end">%s</td><td class="text-end">%s</td></tr>') % (
+                labels[key], product.display_name or self.env._("no reel of this paper and width"),
+                '%.2f' % qty, format_amount(self.env, price, currency), format_amount(self.env, qty * price, currency)))
+        rows.append(Markup(
+            '<tr class="text-muted"><td>%s</td><td class="text-end">%s</td><td class="text-end">%s</td>'
+            '<td class="text-end">-%s</td></tr>') % (
+            self.env._("Scrap (trim and slots) sold, %s %% of the cost", estimate['cost_share']),
+            '%.2f' % estimate['scrap100'], format_amount(self.env, estimate['scrap_price'], currency),
+            format_amount(self.env, estimate['scrap'] * 100, currency)))
+        return Markup(
+            '<table class="table table-sm o_carton_breakdown"><thead><tr><th>%s</th><th class="text-end">%s</th>'
+            '<th class="text-end">%s</th><th class="text-end">%s</th></tr></thead><tbody>%s</tbody></table>') % (
+            self.env._("Materials for 100 cartons"), self.env._("kg"), self.env._("Cost / kg"),
+            self.env._("Cost"), Markup('').join(rows))
+
+    # the carton's attribute values: existing ones, by their numbers (not their names)
+    def _size_value(self, create=False):
+        attribute = self.company_id.carton_size_attribute_id
+        wanted = (self.length, self.width, self.height)
+        for value in attribute.value_ids:
+            match = SIZE_RE.search(value.name or '')
+            if match and tuple(int(g) for g in match.groups()) == wanted:
+                return value
+        if create:
+            return self.env['product.attribute.value'].sudo().create({
+                'attribute_id': attribute.id, 'name': '%sx%sx%s mm' % wanted})
+        return self.env['product.attribute.value']
+
+    def _grade_value(self, create=False):
+        attribute = self.company_id.carton_grade_attribute_id
+        wanted = (_number(self.liner_gsm_value_id), _number(self.fluting_gsm_value_id))
+        for value in attribute.value_ids:
+            match = GRADE_RE.search(value.name or '')
+            if match and tuple(int(g) for g in match.groups()) == wanted:
+                return value
+        if create:
+            return self.env['product.attribute.value'].sudo().create({
+                'attribute_id': attribute.id, 'name': 'L%s/F%s' % wanted})
+        return self.env['product.attribute.value']
+
+    def _find_variant(self):
+        values = self.ply_value_id | self._size_value() | self._grade_value()
+        if len(values) < 3:
+            return self.env['product.product']
+        return self.company_id.carton_tmpl_id.product_variant_ids.filtered(
+            lambda p: values <= p.product_template_attribute_value_ids.product_attribute_value_id)[:1]
+
+    # insert
+    def _check_estimate(self):
+        self.ensure_one()
+        if self.error:
+            raise UserError(self.error)
+        if not self.unit_cost:
+            raise UserError(self.env._("No cost: give the price of the papers."))
+        result = self._formula()
+        for reel in (self.liner_reel_id, self.fluting_reel_id):
+            if not reel:
+                raise UserError(self.env._(
+                    "There is no paper reel of this paper and GSM in %s width: add it to the paper reel product "
+                    "first.", result['deckle'].name))
+        return result
+
+    def _ensure_product(self):
+        """The carton variant, created with its BoM when new: (variant, created)"""
+        result = self._check_estimate()
+        company = self.company_id
+        variant = self.variant_id
+        created = False
+        if not variant:
+            template = company.carton_tmpl_id.sudo()
+            values = self.ply_value_id | self._size_value(create=True) | self._grade_value(create=True)
+            variant = template._carton_ensure_variant(values)
+            if not variant:
+                raise UserError(self.env._("The carton variant could not be created."))
+            created = True
+        variant = variant.sudo()
+        if not variant.active:
+            variant.active = True
+        if not self.env['mrp.bom'].sudo()._bom_find(variant, company_id=company.id).get(variant):
+            self._create_bom(variant, result)
+            vals = {'weight': result['weight'], 'volume': result['volume']}
+            if company.carton_code_prefix and not variant.default_code:
+                vals['default_code'] = '%s-%sP-%sX%sX%s-L%sF%s' % (
+                    company.carton_code_prefix, _number(self.ply_value_id), self.length, self.width, self.height,
+                    _number(self.liner_gsm_value_id), _number(self.fluting_gsm_value_id))
+            siblings = (variant.product_tmpl_id.product_variant_ids - variant)
+            if 'hs_code' in variant._fields and not variant.hs_code and siblings[:1].hs_code:
+                vals['hs_code'] = siblings[:1].hs_code
+            variant.write(vals)
+            variant.button_bom_cost()
+        if created and company.carton_pricelist_id:
+            pricelist = company.carton_pricelist_id.sudo()
+            price = self.currency_id._convert(self.unit_price, pricelist.currency_id, company,
+                                              fields.Date.context_today(self))
+            pricelist.item_ids = [Command.create({
+                'applied_on': '0_product_variant',
+                'product_tmpl_id': variant.product_tmpl_id.id,
+                'product_id': variant.id,
+                'compute_price': 'fixed',
+                'fixed_price': price,
+            })]
+        return variant.sudo(False), created
+
+    def _create_bom(self, variant, result):
+        estimate = self._estimate(result)
+        company = self.company_id
+        kg = self.env.ref('uom.product_uom_kgm')
+        lines = [Command.create({'product_id': product.id, 'product_qty': qty, 'uom_id': kg.id})
+                 for _key, product, qty, _price in estimate['lines']]
+        byproducts = []
+        if company.carton_scrap_product_id and estimate['scrap100']:
+            byproducts.append(Command.create({
+                'product_id': company.carton_scrap_product_id.id, 'product_qty': estimate['scrap100'],
+                'uom_id': kg.id, 'cost_share': estimate['cost_share']}))
+        return self.env['mrp.bom'].sudo().create({
+            'product_tmpl_id': variant.product_tmpl_id.id,
+            'product_id': variant.id,
+            'product_qty': 100,
+            'uom_id': variant.uom_id.id,
+            'type': 'normal',
+            'company_id': company.id,
+            'bom_line_ids': lines,
+            'byproduct_ids': byproducts,
+        })
+
+    def action_insert_product(self):
+        variant, created = self._ensure_product()
+        message = (self.env._("Carton created, with its BoM: %s", variant.display_name) if created
+                   else self.env._("The carton exists already: %s", variant.display_name))
+        return {
+            'type': 'ir.actions.client',
+            'tag': 'display_notification',
+            'params': {'type': 'success', 'message': message, 'next': {'type': 'ir.actions.act_window_close'}},
+        }
+
+    def action_insert_order_line(self):
+        if not self.order_id:
+            raise UserError(self.env._("Open the Estimation from a quotation to add it to the quotation."))
+        if self.order_id.state not in ('draft', 'sent'):
+            raise UserError(self.env._("Only a quotation can get new lines."))
+        variant, _created = self._ensure_product()
+        order = self.order_id
+        price = self.currency_id._convert(self.unit_price, order.currency_id, order.company_id,
+                                          order.date_order or fields.Date.context_today(self))
+        line = self.env['sale.order.line'].create({
+            'order_id': order.id,
+            'product_id': variant.id,
+            'product_uom_qty': self.quantity,
+        })
+        line.price_unit = price
+        return {'type': 'ir.actions.act_window_close'}

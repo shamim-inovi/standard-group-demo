@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- The quotation's Estimation (carton_estimation): which product and attributes are the
+         cartons and the paper reels (Sales > Configuration > Settings > Carton Estimation). -->
+    <function model="res.company" name="write">
+        <value eval="[ref('base.main_company')]"/>
+        <value model="res.company" eval="{
+            'carton_tmpl_id': ref('pkg_product_carton'),
+            'carton_ply_attribute_id': ref('pkg_attribute_ply'),
+            'carton_size_attribute_id': ref('pkg_attribute_carton_size'),
+            'carton_grade_attribute_id': ref('pkg_attribute_paper_grade'),
+            'carton_reel_tmpl_id': ref('pkg_product_paper_reel'),
+            'carton_liner_value_id': ref('pkg_attribute_paper_type_liner'),
+            'carton_fluting_value_id': ref('pkg_attribute_paper_type_fluting'),
+            'carton_gsm_attribute_id': ref('pkg_attribute_gsm'),
+            'carton_deckle_attribute_id': ref('pkg_attribute_deckle'),
+            'carton_starch_product_id': obj().env.ref('standard_group_demo.pkg_product_starch').product_variant_id.id,
+            'carton_ink_product_id': obj().env.ref('standard_group_demo.pkg_product_ink_black').product_variant_id.id,
+            'carton_wire_product_id': obj().env.ref('standard_group_demo.pkg_product_stitching_wire').product_variant_id.id,
+            'carton_scrap_product_id': obj().env.ref('standard_group_demo.pkg_product_paper_trim_waste').product_variant_id.id,
+            'carton_pricelist_id': ref('pkg_pricelist'),
+            'carton_code_prefix': 'FG-CTN',
+            'carton_margin': 50.0,
+        }"/>
+    </function>
+</odoo>

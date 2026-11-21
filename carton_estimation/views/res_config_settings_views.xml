@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form_carton_estimation" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.carton.estimation</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="sale.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//block[@name='quotation_order_setting_container']" position="after">
+                <block title="Carton Estimation" name="carton_estimation_setting_container">
+                    <setting string="Carton" help="The carton product and the attributes of its variants">
+                        <div class="content-group">
+                            <div class="row mt-2"><label for="carton_tmpl_id" class="col-lg-5 o_light_label"/><field name="carton_tmpl_id"/></div>
+                            <div class="row"><label for="carton_ply_attribute_id" class="col-lg-5 o_light_label"/><field name="carton_ply_attribute_id"/></div>
+                            <div class="row"><label for="carton_size_attribute_id" class="col-lg-5 o_light_label"/><field name="carton_size_attribute_id"/></div>
+                            <div class="row"><label for="carton_grade_attribute_id" class="col-lg-5 o_light_label"/><field name="carton_grade_attribute_id"/></div>
+                            <div class="row"><label for="carton_pricelist_id" class="col-lg-5 o_light_label"/><field name="carton_pricelist_id"/></div>
+                            <div class="row"><label for="carton_code_prefix" class="col-lg-5 o_light_label"/><field name="carton_code_prefix"/></div>
+                            <div class="row"><label for="carton_margin" class="col-lg-5 o_light_label"/><field name="carton_margin"/></div>
+                        </div>
+                    </setting>
+                    <setting string="Materials" help="The paper reels and the other materials of the BoM">
+                        <div class="content-group">
+                            <div class="row mt-2"><label for="carton_reel_tmpl_id" class="col-lg-5 o_light_label"/><field name="carton_reel_tmpl_id"/></div>
+                            <div class="row"><label for="carton_liner_value_id" class="col-lg-5 o_light_label"/><field name="carton_liner_value_id"/></div>
+                            <div class="row"><label for="carton_fluting_value_id" class="col-lg-5 o_light_label"/><field name="carton_fluting_value_id"/></div>
+                            <div class="row"><label for="carton_gsm_attribute_id" class="col-lg-5 o_light_label"/><field name="carton_gsm_attribute_id"/></div>
+                            <div class="row"><label for="carton_deckle_attribute_id" class="col-lg-5 o_light_label"/><field name="carton_deckle_attribute_id"/></div>
+                            <div class="row"><label for="carton_starch_product_id" class="col-lg-5 o_light_label"/><field name="carton_starch_product_id"/></div>
+                            <div class="row"><label for="carton_ink_product_id" class="col-lg-5 o_light_label"/><field name="carton_ink_product_id"/></div>
+                            <div class="row"><label for="carton_wire_product_id" class="col-lg-5 o_light_label"/><field name="carton_wire_product_id"/></div>
+                            <div class="row"><label for="carton_scrap_product_id" class="col-lg-5 o_light_label"/><field name="carton_scrap_product_id"/></div>
+                        </div>
+                    </setting>
+                </block>
+            </xpath>
+        </field>
+    </record>
+</odoo>

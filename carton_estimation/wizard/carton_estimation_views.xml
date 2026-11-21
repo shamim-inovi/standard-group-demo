@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="carton_estimation_wizard_view_form" model="ir.ui.view">
+        <field name="name">carton.estimation.wizard.form</field>
+        <field name="model">carton.estimation.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Carton Estimation">
+                <field name="order_id" invisible="1"/>
+                <field name="company_id" invisible="1"/>
+                <field name="currency_id" invisible="1"/>
+                <field name="ply_attribute_id" invisible="1"/>
+                <field name="gsm_attribute_id" invisible="1"/>
+                <field name="liner_reel_id" invisible="1"/>
+                <field name="fluting_reel_id" invisible="1"/>
+                <group>
+                    <group string="Carton">
+                        <label for="length" string="Size (L x W x H, mm)"/>
+                        <div class="o_row">
+                            <field name="length" nolabel="1" placeholder="L"/> x
+                            <field name="width" nolabel="1" placeholder="W"/> x
+                            <field name="height" nolabel="1" placeholder="H"/>
+                        </div>
+                        <field name="ply_value_id" options="{'no_create': True, 'no_open': True}"/>
+                        <field name="liner_gsm_value_id" options="{'no_create': True, 'no_open': True}"/>
+                        <field name="fluting_gsm_value_id" options="{'no_create': True, 'no_open': True}"/>
+                        <field name="quantity"/>
+                        <field name="margin_percent"/>
+                    </group>
+                    <group string="Paper Cost" invisible="not deckle">
+                        <field name="liner_price" widget="monetary" options="{'currency_field': 'currency_id'}"/>
+                        <field name="fluting_price" widget="monetary" options="{'currency_field': 'currency_id'}"/>
+                        <field name="variant_id" invisible="not variant_id" readonly="1"/>
+                        <div colspan="2" class="text-muted small" invisible="variant_id">
+                            A new carton: Insert creates its variant, its BoM and its price.
+                        </div>
+                    </group>
+                </group>
+                <div class="alert alert-warning" role="alert" invisible="not error">
+                    <field name="error" nolabel="1"/>
+                </div>
+                <group invisible="not deckle">
+                    <group string="Board">
+                        <field name="blank_size"/>
+                        <field name="blank_area"/>
+                        <label for="deckle"/>
+                        <div class="o_row">
+                            <field name="deckle" nolabel="1"/>, <field name="ups" nolabel="1"/> across,
+                            trim <field name="trim_percent" nolabel="1"/> %
+                        </div>
+                        <field name="board_area"/>
+                        <field name="board_gsm"/>
+                        <field name="weight"/>
+                        <field name="total_weight"/>
+                    </group>
+                    <group string="Estimate">
+                        <field name="material_cost"/>
+                        <field name="scrap_credit"/>
+                        <field name="unit_cost"/>
+                        <field name="unit_price" class="fw-bold"/>
+                        <field name="amount" class="fw-bold fs-5"/>
+                    </group>
+                </group>
+                <field name="breakdown" nolabel="1" invisible="not deckle"/>
+                <footer>
+                    <button name="action_insert_order_line" type="object" string="Insert into Sale Order Line"
+                            class="btn-primary" invisible="not order_id or not deckle" data-hotkey="q"/>
+                    <button name="action_insert_product" type="object" string="Insert into Product"
+                            class="btn-secondary" invisible="not deckle" data-hotkey="w"/>
+                    <button string="Close" special="cancel" data-hotkey="x"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

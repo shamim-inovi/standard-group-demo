@@ -1,5 +1,8 @@
 """Generate data/pkg_carton_data.xml and static/img/carton/*.png for the carton variants.
 
+The BoM formula is also in carton_estimation/models/carton_formula.py (the quotation's Estimation):
+keep both alike.
+
 usage (from the repo root, needs Pillow):
     ../../../venv/odoo-20/bin/python tools/gen_cartons.py standard_group_demo
 """

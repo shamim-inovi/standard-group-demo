@@ -8,7 +8,7 @@ Odoo.sh production build.
     """,
     'author': "Shamim Hossen",
     'category': 'Hidden',
-    'version': '20.0.2.13.0',
+    'version': '20.0.2.14.0',
     'license': 'LGPL-3',
     'depends': [
         'contacts',
@@ -23,6 +23,7 @@ Odoo.sh production build.
         'accountant',
         'l10n_bd',  # Bangladesh chart of accounts, company in BDT
         'VendorBid',  # vendor registration and RFP bidding on the portal (in this repo)
+        'carton_estimation',  # quotation Estimation button: carton cost from size, ply, GSM (in this repo)
         'sale_price_margin',  # Action > Update Sales Price: cost + margin % (in this repo)
         'bd_proforma_invoice',  # Proforma Invoice for local back-to-back LC (in this repo)
     ],
@@ -39,6 +40,8 @@ Odoo.sh production build.
         'data/pkg_landed_cost_data.xml',
         # Carton Box: 18 variants (ply x size x paper grade), one BoM each (per 100), pricelist
         'data/pkg_carton_data.xml',
+        # the quotation's carton Estimation: the carton and reel products and attributes
+        'data/pkg_carton_estimation_data.xml',
         # the procurement team (VendorBid): an officer, two managers for maker-checker
         'data/pkg_user_data.xml',
     ],

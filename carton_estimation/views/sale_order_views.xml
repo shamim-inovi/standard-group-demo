@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_order_form_carton_estimation" model="ir.ui.view">
+        <field name="name">sale.order.form.carton.estimation</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header/button[@id='create_invoice']" position="before">
+                <button name="action_open_carton_estimation" type="object" string="Estimation"
+                        invisible="state not in ('draft', 'sent')"
+                        help="Estimate a carton from its size, ply and paper, and add it to the quotation"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

@@ -1,0 +1,162 @@
+from odoo.exceptions import UserError
+from odoo.fields import Command
+from odoo.tests import Form, TransactionCase, tagged
+
+
+@tagged('post_install', '-at_install')
+class TestCartonEstimation(TransactionCase):
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        Attribute = cls.env['product.attribute']
+        kg = cls.env.ref('uom.product_uom_kgm')
+
+        def attribute(name, values):
+            return Attribute.create({'name': name, 'value_ids': [Command.create({'name': v}) for v in values]})
+
+        def value(attr, name):
+            return attr.value_ids.filtered(lambda v: v.name == name)
+
+        cls.ply = attribute('Ply', ['3 Ply', '5 Ply', '7 Ply'])
+        cls.size = attribute('Size (L x W x H)', ['300x200x200 mm'])
+        cls.grade = attribute('Paper Grade', ['Standard (L150/F100)'])
+        cls.paper = attribute('Paper Type', ['Liner', 'Fluting'])
+        cls.gsm = attribute('GSM', ['100', '120', '150', '200'])
+        cls.deckle = attribute('Reel Width', ['42"', '48"', '54"', '60"'])
+        cls.carton = cls.env['product.template'].create({
+            'name': 'Carton Box',
+            'type': 'consu',
+            'attribute_line_ids': [
+                Command.create({'attribute_id': cls.ply.id, 'value_ids': [Command.set((value(cls.ply, '3 Ply') | value(cls.ply, '5 Ply')).ids)]}),
+                Command.create({'attribute_id': cls.size.id, 'value_ids': [Command.set(cls.size.value_ids.ids)]}),
+                Command.create({'attribute_id': cls.grade.id, 'value_ids': [Command.set(cls.grade.value_ids.ids)]}),
+            ],
+        })
+        cls.reel = cls.env['product.template'].create({
+            'name': 'Kraft Paper Reel',
+            'type': 'consu',
+            'uom_id': kg.id,
+            'attribute_line_ids': [
+                Command.create({'attribute_id': cls.paper.id, 'value_ids': [Command.set(cls.paper.value_ids.ids)]}),
+                Command.create({'attribute_id': cls.gsm.id, 'value_ids': [Command.set(cls.gsm.value_ids.ids)]}),
+                Command.create({'attribute_id': cls.deckle.id, 'value_ids': [Command.set(cls.deckle.value_ids.ids)]}),
+            ],
+        })
+        for reel in cls.reel.product_variant_ids:
+            names = reel.product_template_attribute_value_ids.mapped('name')
+            reel.standard_price = 92.0 if 'Liner' in names else 70.0
+
+        def material(name, cost, price=0.0):
+            return cls.env['product.product'].create({'name': name, 'type': 'consu', 'uom_id': kg.id,
+                                                      'standard_price': cost, 'list_price': price})
+
+        cls.pricelist = cls.env['product.pricelist'].create({'name': 'Carton Prices', 'currency_id': cls.env.company.currency_id.id})
+        cls.env.company.write({
+            'carton_tmpl_id': cls.carton.id,
+            'carton_ply_attribute_id': cls.ply.id,
+            'carton_size_attribute_id': cls.size.id,
+            'carton_grade_attribute_id': cls.grade.id,
+            'carton_reel_tmpl_id': cls.reel.id,
+            'carton_liner_value_id': value(cls.paper, 'Liner').id,
+            'carton_fluting_value_id': value(cls.paper, 'Fluting').id,
+            'carton_gsm_attribute_id': cls.gsm.id,
+            'carton_deckle_attribute_id': cls.deckle.id,
+            'carton_starch_product_id': material('Starch', 75.0).id,
+            'carton_ink_product_id': material('Ink', 480.0).id,
+            'carton_wire_product_id': material('Wire', 165.0).id,
+            'carton_scrap_product_id': material('Paper Scrap', 0.0, 25.0).id,
+            'carton_pricelist_id': cls.pricelist.id,
+            'carton_code_prefix': 'FG-CTN',
+            'carton_margin': 50.0,
+        })
+        cls.value = staticmethod(value)
+        cls.order = cls.env['sale.order'].create({'partner_id': cls.env['res.partner'].create({'name': 'Apex'}).id})
+
+    def _wizard(self, size, ply, liner, fluting, quantity=1000):
+        action = self.order.action_open_carton_estimation()
+        form = Form(self.env['carton.estimation.wizard'].with_context(action['context']))
+        form.length, form.width, form.height = size
+        form.ply_value_id = self.value(self.ply, ply)
+        form.liner_gsm_value_id = self.value(self.gsm, liner)
+        form.fluting_gsm_value_id = self.value(self.gsm, fluting)
+        form.quantity = quantity
+        return form
+
+    def test_estimate_like_the_bom(self):
+        """The demo carton 3 ply 300x200x200 Standard: the numbers of its BoM"""
+        form = self._wizard((300, 200, 200), '3 Ply', '150', '100')
+        self.assertEqual(form.deckle, '54"')
+        self.assertEqual(form.ups, 3)
+        self.assertEqual(form.blank_size, '1035 x 400')
+        self.assertAlmostEqual(form.blank_area, 0.414, places=4)
+        self.assertAlmostEqual(form.weight, 0.190, places=3)
+        self.assertEqual((form.liner_price, form.fluting_price), (92.0, 70.0))
+        # BoM per 100: liner 14.20 x 92 + fluting 6.86 x 70 + starch 0.95 x 75 + ink 0.10 x 480 + wire 0.20 x 165
+        gross = (14.20 * 92 + 6.86 * 70 + 0.95 * 75 + 0.10 * 480 + 0.20 * 165) / 100
+        self.assertAlmostEqual(form.material_cost, gross, places=2)
+        share = round(100 * 3.31 * 25 / (gross * 100), 2)  # scrap 3.31 kg at 25
+        self.assertAlmostEqual(form.unit_cost, gross * (1 - share / 100), places=2)
+        self.assertAlmostEqual(form.unit_price, round(form.unit_cost * 1.5, 2), places=2)
+        self.assertAlmostEqual(form.amount, form.unit_price * 1000, places=2)
+        self.assertEqual(form.variant_id, self.carton.product_variant_ids.filtered(
+            lambda p: '3 Ply' in p.product_template_attribute_value_ids.mapped('name')))
+        # an edited paper price
+        form.liner_price = 100.0
+        self.assertGreater(form.material_cost, gross)
+
+    def test_new_carton_one_variant(self):
+        """A new size and paper grade: one new variant, with its BoM and price, on the quotation"""
+        self.assertEqual(len(self.carton.product_variant_ids), 2)
+        wizard = self._wizard((600, 500, 400), '3 Ply', '200', '120', quantity=500).save()
+        self.assertFalse(wizard.variant_id)
+        self.assertEqual(wizard.deckle, '42"')
+        wizard.action_insert_order_line()
+        variants = self.carton.product_variant_ids
+        self.assertEqual(len(variants), 3, "only the wanted variant is created")
+        new = self.order.order_line.product_id
+        self.assertEqual(set(new.product_template_attribute_value_ids.mapped('name')),
+                         {'3 Ply', '600x500x400 mm', 'L200/F120'})
+        self.assertEqual(self.order.order_line.product_uom_qty, 500)
+        self.assertAlmostEqual(self.order.order_line.price_unit, wizard.unit_price, places=2)
+        self.assertEqual(new.default_code, 'FG-CTN-3P-600X500X400-L200F120')
+        self.assertAlmostEqual(new.weight, wizard.weight, places=2)  # weight precision: 2 decimals by default
+        bom = self.env['mrp.bom']._bom_find(new)[new]
+        self.assertEqual(bom.product_qty, 100)
+        self.assertEqual(len(bom.bom_line_ids), 5)
+        self.assertEqual(bom.byproduct_ids.product_id, self.env.company.carton_scrap_product_id)
+        self.assertAlmostEqual(new.standard_price, wizard.unit_cost, places=1, msg="Compute Price from BoM: the same cost")
+        self.assertAlmostEqual(self.pricelist._get_product_price(new, 1.0), wizard.unit_price, places=2)
+
+        # the other ply with the new size and grade: one more variant, no more
+        self._wizard((600, 500, 400), '5 Ply', '200', '120').save().action_insert_product()
+        self.assertEqual(len(self.carton.product_variant_ids), 4)
+        # the same again: the existing variant
+        again = self._wizard((600, 500, 400), '3 Ply', '200', '120').save()
+        self.assertEqual(again.variant_id, new)
+        again.action_insert_product()
+        self.assertEqual(len(self.carton.product_variant_ids), 4)
+        self.assertEqual(len(self.env['mrp.bom'].search([('product_id', '=', new.id)])), 1)
+        # the existing size with the new grade
+        self._wizard((300, 200, 200), '3 Ply', '200', '120').save().action_insert_product()
+        self.assertEqual(len(self.carton.product_variant_ids), 5)
+        # Odoo making the variants again (e.g. an attribute line changed): still those 5
+        self.carton._create_variant_ids()
+        self.assertEqual(len(self.carton.product_variant_ids), 5)
+
+    def test_too_wide(self):
+        form = self._wizard((800, 900, 800), '3 Ply', '150', '100')
+        self.assertTrue(form.error)
+        self.assertFalse(form.deckle)
+        with self.assertRaises(UserError):
+            form.save().action_insert_product()
+
+    def test_not_configured(self):
+        self.env.company.carton_tmpl_id = False
+        with self.assertRaises(UserError):
+            self.env['carton.estimation.wizard'].with_context(default_order_id=self.order.id).default_get(['order_id'])
+
+    def test_views(self):
+        self.env['carton.estimation.wizard'].get_views([(False, 'form')])
+        self.env['res.config.settings'].get_views([(False, 'form')])
+        self.env['sale.order'].get_views([(False, 'form')])

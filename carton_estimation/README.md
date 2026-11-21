@@ -1,0 +1,74 @@
+# Carton Estimation (`carton_estimation`)
+
+The **Estimation** button on a quotation (draft or sent) estimates a corrugated carton (RSC).
+
+1. **Input**: size L x W x H (mm, inside), ply, liner GSM, fluting GSM, quantity and margin %.
+2. **Live result**:
+   - the blank;
+   - the best reel width and the edge trim;
+   - the board used;
+   - the board g/m²;
+   - the carton weight;
+   - the materials for 100 cartons;
+   - the material cost;
+   - the scrap value;
+   - the cost and price per carton;
+   - the estimated amount.
+3. **Insert into Product**: the carton variant is created when it is new. It gets its BoM (for 100
+   cartons), weight, internal reference, HS code and Cost (Compute Price from BoM). It also gets a
+   fixed price on the carton pricelist.
+4. **Insert into Sale Order Line**: the same, then a quotation line with the quantity and the
+   estimated price.
+
+## The formula (as Odoo's "Compute Price from BoM")
+
+This is the formula that made the demo cartons' BoMs (`tools/gen_cartons.py`). The two must stay
+alike. For 3 ply 300x200x200 L150/F100 it gives liner 14.20, fluting 6.86, starch 0.95, ink
+0.10 and wire 0.20 kg per 100 cartons, and a weight of 0.190 kg.
+
+- **Board**:
+  - ply: 3 = 2 liners + 1 fluting, 5 = 3 + 2, 7 = 4 + 3;
+  - blank = (2 x (L + W) + 35 mm tab) x (W + H);
+  - the reel width is the one with the least edge trim, with at least 30 mm trimmed off;
+  - board used = blank / (1 - trim).
+- **Materials per carton**:
+  - liner = board x liners x liner GSM;
+  - fluting = board x flutings x fluting GSM x 1.45 (the waves);
+  - starch = board x flutings x 2 glue lines x 10 g;
+  - ink = 2 g per 0.861 m² of blank;
+  - wire = 1 g per 100 mm of height.
+- **Cost**:
+  - Σ materials x their cost. The paper is the reel's cost (paper type + GSM + reel width), and
+    the paper prices can be edited in the wizard.
+  - Then minus the scrap's value: trim and slots x the scrap's Sales Price. This is the
+    by-product's cost share, as in the BoM.
+- **Price**: cost x (1 + margin).
+
+## One new variant, not every combination
+
+The carton's attributes create every variant. A new size or paper grade added to them would make
+every combination with the other values. Instead:
+- the value is added without creating variants;
+- it is flagged `carton_estimated` on the template's attribute value;
+- a combination with a flagged value is possible only when it is a variant already, or the one
+  being estimated (override of `product.template._filter_combinations_impossible_by_config`).
+
+So only the wanted variant is created, also when Odoo makes the variants again later.
+
+Existing values are matched by their numbers, not by their names:
+- a size "600x500x400 mm";
+- a grade "... (L200/F120)".
+New values are named the same way. The GSM choices are the paper reel's GSM values: a reel of
+that paper type, GSM and reel width must exist to make the BoM.
+
+## Settings
+
+Go to **Sales > Configuration > Settings > Carton Estimation** and set:
+- the carton product and its ply, size and paper grade attributes;
+- the carton pricelist, the code prefix and the default margin;
+- the paper reel product, the liner and fluting values, and its GSM and reel width attributes;
+- the starch, ink, wire and scrap products.
+`standard_group_demo` sets these for its cartons.
+
+The products, variants, BoMs and pricelist rules are created as superuser, so a salesperson can
+insert an estimated carton.
