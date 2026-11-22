@@ -337,6 +337,8 @@ class PurchaseOrderSchema(BaseModel):
     # the portal form posts 'notes'; the PO field is 'note' (Terms and Conditions)
     note: str = Field(alias='notes')
     user_id: int
+    # the currency the vendor quotes in (checked by the controller)
+    currency_id: Optional[int] = None
     order_line: List[PurchaseOrderLineSchema]
 
     @model_validator(mode='before')

@@ -37,6 +37,7 @@
             <t t-set="company" t-value="cs['company']"/>
             <t t-set="rfp" t-value="cs['rfp']"/>
             <t t-set="currency" t-value="cs['currency']"/>
+            <t t-set="mixed" t-value="cs['mixed_currencies']"/>
             <t t-set="vendors" t-value="cs['vendors']"/>
             <t t-set="rows" t-value="cs['rows']"/>
             <t t-set="lowest" t-value="cs['lowest']"/>
@@ -146,10 +147,10 @@
                                 <t t-foreach="row['cells']" t-as="cell">
                                     <t t-if="cell['quoted']">
                                         <td t-att-class="'text-end o_vb_cs_lowest' if cell['lowest'] else 'text-end'">
-                                            <span t-out="cell['price_unit']" t-options="{'widget': 'monetary', 'display_currency': currency}"/>
+                                            <span t-out="cell['price_unit']" t-options="{'widget': 'monetary', 'display_currency': cell['currency']}"/>
                                         </td>
                                         <td class="text-end">
-                                            <span t-out="cell['subtotal']" t-options="{'widget': 'monetary', 'display_currency': currency}"/>
+                                            <span t-out="cell['subtotal']" t-options="{'widget': 'monetary', 'display_currency': cell['currency']}"/>
                                             <div t-if="cell['qty_differs']" class="small text-muted">
                                                 for <span t-out="cell['qty']" t-options="{'widget': 'float', 'decimal_precision': 'Product Unit'}"/>
                                             </div>
@@ -163,30 +164,44 @@
                             <tr class="o_vb_cs_total">
                                 <td colspan="4" class="text-end">Subtotal (before tax)</td>
                                 <td t-foreach="vendors" t-as="v" colspan="2" class="text-end">
-                                    <span t-out="v['order'].amount_untaxed" t-options="{'widget': 'monetary', 'display_currency': currency}"/>
+                                    <span t-out="v['order'].amount_untaxed" t-options="{'widget': 'monetary', 'display_currency': v['currency']}"/>
                                 </td>
                             </tr>
                             <tr>
                                 <td colspan="4" class="text-end">VAT / Tax</td>
                                 <td t-foreach="vendors" t-as="v" colspan="2" class="text-end">
-                                    <span t-out="v['order'].amount_tax" t-options="{'widget': 'monetary', 'display_currency': currency}"/>
+                                    <span t-out="v['order'].amount_tax" t-options="{'widget': 'monetary', 'display_currency': v['currency']}"/>
                                 </td>
                             </tr>
                             <tr>
                                 <td colspan="4" class="text-end">Delivery charge</td>
                                 <td t-foreach="vendors" t-as="v" colspan="2" class="text-end">
-                                    <span t-out="v['delivery']" t-options="{'widget': 'monetary', 'display_currency': currency}"/>
+                                    <span t-out="v['delivery']" t-options="{'widget': 'monetary', 'display_currency': v['currency']}"/>
                                 </td>
                             </tr>
                             <tr class="o_vb_cs_grand">
                                 <td colspan="4" class="text-end">Grand total</td>
                                 <td t-foreach="vendors" t-as="v" colspan="2"
+                                    t-att-class="'text-end o_vb_cs_lowest' if lowest and v is lowest and not mixed else 'text-end'">
+                                    <span t-out="v['grand_total']" t-options="{'widget': 'monetary', 'display_currency': v['currency']}"/>
+                                </td>
+                            </tr>
+                            <!-- quotations in different currencies: compared in the company's -->
+                            <tr t-if="mixed" class="o_vb_cs_grand">
+                                <td colspan="4" class="text-end">
+                                    Grand total in <span t-out="currency.name"/>
+                                    <div class="small fw-normal">at the rate of <span t-out="cs['rate_date']" t-options="{'widget': 'date'}"/></div>
+                                </td>
+                                <td t-foreach="vendors" t-as="v" colspan="2"
                                     t-att-class="'text-end o_vb_cs_lowest' if lowest and v is lowest else 'text-end'">
-                                    <span t-out="v['grand_total']" t-options="{'widget': 'monetary', 'display_currency': currency}"/>
+                                    <span t-out="v['grand_total_cc']" t-options="{'widget': 'monetary', 'display_currency': currency}"/>
+                                    <div t-if="v['rate']" class="small fw-normal">
+                                        1 <span t-out="v['currency'].name"/> = <span t-out="v['rate']" t-options="{'widget': 'float', 'precision': 2}"/> <span t-out="currency.name"/>
+                                    </div>
                                 </td>
                             </tr>
                             <tr>
-                                <td colspan="4" class="text-end">Rank (lowest grand total = L1)</td>
+                                <td colspan="4" class="text-end">Rank (lowest grand total<t t-if="mixed"> in <span t-out="currency.name"/></t> = L1)</td>
                                 <td t-foreach="vendors" t-as="v" colspan="2" class="text-center fw-bold" t-out="v['rank']"/>
                             </tr>
 
@@ -246,13 +261,15 @@
                         <p class="mb-1" t-if="lowest">
                             <strong>Lowest offer (L1):</strong>
                             <span t-out="lowest['order'].partner_id.name"/>,
-                            <span t-out="lowest['grand_total']" t-options="{'widget': 'monetary', 'display_currency': currency}"/>.
+                            <span t-out="lowest['grand_total_cc']" t-options="{'widget': 'monetary', 'display_currency': currency}"/><t t-if="lowest['currency'] != currency">
+                                (<span t-out="lowest['grand_total']" t-options="{'widget': 'monetary', 'display_currency': lowest['currency']}"/>)</t>.
                         </p>
                         <p class="mb-1" t-if="recommended">
                             <strong>Recommended by Procurement:</strong>
                             <t t-foreach="recommended" t-as="v">
                                 <span t-out="v['order'].partner_id.name"/> (<span t-out="v['rank']"/>,
-                                <span t-out="v['grand_total']" t-options="{'widget': 'monetary', 'display_currency': currency}"/>)<t t-if="not v_last">; </t>
+                                <span t-out="v['grand_total_cc']" t-options="{'widget': 'monetary', 'display_currency': currency}"/><t t-if="v['currency'] != currency">,
+                                <span t-out="v['grand_total']" t-options="{'widget': 'monetary', 'display_currency': v['currency']}"/></t>)<t t-if="not v_last">; </t>
                             </t>
                         </p>
                         <p class="mb-1" t-if="accepted">

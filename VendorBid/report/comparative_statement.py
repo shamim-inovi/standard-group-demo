@@ -1,4 +1,4 @@
-from odoo import models, _
+from odoo import fields, models, _
 from odoo.exceptions import UserError
 from odoo.tools import float_compare
 
@@ -21,21 +21,28 @@ class PurchaseOrder(models.Model):
         if len(rfp) > 1 or (rfp and orders.filtered(lambda o: not o.rfp_id)):
             raise UserError(_("A Comparative Statement compares the quotations of one requisition: "
                               "select quotations of one requisition."))
-        if len(orders.currency_id) > 1:
-            raise UserError(_("The selected quotations are in different currencies."))
-        currency = orders.currency_id or self.env.company.currency_id
+        # each quotation in its own currency; compared (ranks, lowest prices) in the company's,
+        # at today's rate
+        company = orders[0].company_id or self.env.company
+        currency = company.currency_id
+        mixed = any(order.currency_id != currency for order in orders)
 
         vendors = []
         for order in orders:
             lines = order.order_line.filtered(lambda l: not l.display_type)
             delivery = sum(lines.mapped('delivery_charge'))
+            grand_total = order.amount_total + delivery
             vendors.append({
                 'order': order,
+                'currency': order.currency_id,
                 'lines': lines,
                 'delivery': delivery,
-                'grand_total': order.amount_total + delivery,
+                'grand_total': grand_total,
+                'grand_total_cc': order._to_company_currency(grand_total),
+                # 1 unit of the quotation's currency in the company's
+                'rate': order._to_company_currency(1.0) if order.currency_id != currency else 0.0,
             })
-        vendors.sort(key=lambda v: (v['grand_total'], v['order'].id))
+        vendors.sort(key=lambda v: (v['grand_total_cc'], v['order'].id))
         for rank, vendor in enumerate(vendors, start=1):
             vendor['rank'] = 'L%d' % rank
 
@@ -68,27 +75,33 @@ class PurchaseOrder(models.Model):
             for vendor in vendors:
                 lines = vendor['lines'].filtered(lambda l: l.product_id == row['product'])
                 qty = sum(lines.mapped('product_qty'))
+                price_unit = lines[:1].price_unit if lines else 0.0
                 cells.append({
                     'quoted': bool(lines),
-                    'price_unit': lines[:1].price_unit if lines else 0.0,
+                    'currency': vendor['currency'],
+                    'price_unit': price_unit,
+                    'price_unit_cc': vendor['order']._to_company_currency(price_unit) if lines else 0.0,
                     'subtotal': sum(lines.mapped('price_subtotal')),
                     'qty_differs': bool(lines) and float_compare(qty, row['qty'], precision_digits=3) != 0,
                     'qty': qty,
                     'lowest': False,
                 })
-            quoted = [c['price_unit'] for c in cells if c['quoted']]
+            quoted = [c['price_unit_cc'] for c in cells if c['quoted']]
             if len(quoted) > 1:
                 for cell in cells:
-                    cell['lowest'] = cell['quoted'] and cell['price_unit'] == min(quoted)
+                    cell['lowest'] = cell['quoted'] and float_compare(
+                        cell['price_unit_cc'], min(quoted), precision_rounding=currency.rounding) == 0
             row['cells'] = cells
 
         lowest = vendors[0]
         recommended = [v for v in vendors if v['order'].recommended]
         accepted = [v for v in vendors if v['order'].state in ('to approve', 'purchase')]
         return {
-            'company': orders[0].company_id or self.env.company,
+            'company': company,
             'rfp': rfp,
             'currency': currency,
+            'mixed_currencies': mixed,
+            'rate_date': fields.Date.context_today(self),
             'vendors': vendors,
             'rows': rows,
             'lowest': lowest if len(vendors) > 1 else False,

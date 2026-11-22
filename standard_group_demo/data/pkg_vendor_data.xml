@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <!-- Suppliers (fictitious companies): two paper mills for the kraft reels, one
-         packaging supplier for starch, ink and wire, and one transporter (Inbound Transport). -->
+    <!-- Suppliers (fictitious companies): two local paper mills (no longer supplying the kraft
+         reels, imported only: pkg_vendor_foreign_data.xml), one packaging supplier for starch,
+         ink and wire, and one transporter (Inbound Transport). -->
 
     <record id="pkg_vendor_shitalakshya" model="res.partner">
         <field name="name">Shitalakshya Kraft Mills Ltd</field>

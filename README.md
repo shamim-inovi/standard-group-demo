@@ -26,69 +26,67 @@ loads its generic chart after all modules and overrides it: create the database 
 
 ## Paper reels (liner and fluting)
 
-One product, **Kraft Paper Reel** (Raw Materials), bought from two paper mills and
-tracked **by lot: one lot per physical reel**.
+One product, **Kraft Paper Reel** (Raw Materials), **imported only**: from China (Huaxin)
+and Malaysia (Klang Valley), in **USD per ton**, and tracked **by lot: one lot per physical reel**.
+The local mills (Shitalakshya, Rupsha) stay as vendors but no longer supply the reels (the
+20.0.2.26.0 update removes their reel prices).
 
 ### Variant matrix
 
 Variants are *Paper Type x GSM x Deckle*. Attribute value exclusions keep only the real papers
-(liner is 150/200 GSM, fluting 100/120 GSM), in 3 reel widths (42", 48", 54"): **12 variants**. The deckle (reel width) does not
-change the price per kg.
+(liner is 150/200 GSM, fluting 100/120 GSM), in 3 reel widths (42", 48", 54"): **12 variants**.
+The deckle (reel width) does not change the price.
 
-| # | Paper Type | GSM | Deckle | Shitalakshya (BDT/reel of 500 kg, 10 days) | Rupsha (BDT/reel of 450 kg, 14 days) |
-| --- | --- | --- | --- | ---: | ---: |
-| 1 | Liner | 150 | 42" | 45,500 | 41,850 |
-| 2 | Liner | 150 | 48" | 45,500 | 41,850 |
-| 3 | Liner | 150 | 54" | 45,500 | 41,850 |
-| 4 | Liner | 200 | 42" | 47,500 | 43,425 |
-| 5 | Liner | 200 | 48" | 47,500 | 43,425 |
-| 6 | Liner | 200 | 54" | 47,500 | 43,425 |
-| 7 | Fluting | 100 | 42" | 35,250 | 31,050 |
-| 8 | Fluting | 100 | 48" | 35,250 | 31,050 |
-| 9 | Fluting | 100 | 54" | 35,250 | 31,050 |
-| 10 | Fluting | 120 | 42" | 37,250 | 32,850 |
-| 11 | Fluting | 120 | 48" | 37,250 | 32,850 |
-| 12 | Fluting | 120 | 54" | 37,250 | 32,850 |
+| Paper | Huaxin, China (USD/t, min. 20 t, 35 days) | Klang Valley, Malaysia (USD/t, min. 15 t, 21 days) |
+| --- | ---: | ---: |
+| Liner 150 GSM, every width | 700 | 715 |
+| Liner 200 GSM, every width | 730 | 745 |
+| Fluting 100 GSM, every width | 530 | 540 |
+| Fluting 120 GSM, every width | 560 | 575 |
 
-Both mills sell from **10 reels** minimum. Per kg, Shitalakshya is cheaper on liner (91 vs 93
-BDT/kg), Rupsha on fluting (69 vs 70.5).
+CIF Chattogram. Huaxin is first (cheaper: replenishment buys from it), Klang Valley second
+(faster). At 122 BDT per USD, liner 150 is 85.4 BDT/kg from Huaxin.
 
-### Units: reel and kg
+### Units: ton and kg
 
 | | Unit | Why |
 | --- | --- | --- |
-| Purchase | **the mill's reel** | *Reel - Shitalakshya (~500 kg)*, *Reel - Rupsha (~450 kg)*: each mill (brand) has its own reel weight |
+| Purchase | **ton** | the importers sell by the metric ton |
 | Stock, costs, BoMs | **kg** | the product unit; costs are per kg, a BoM uses 27 kg, not a whole reel |
 | One physical reel | **lot** | its actual weight and length |
 
-The reel weight in the unit is the mill's **nominal** weight; real reels vary. So:
+- a PO of 20 t becomes a receipt of **20,000 kg** (expected)
+- each reel is received as a **lot with its actual weight**: the reels may weigh 19,870 kg in all
+- the bill follows the **received kg** (bill on received quantities): 19.87 t x 700 USD
 
-- a PO of 20 Shitalakshya reels becomes a receipt of **10,000 kg** (expected)
-- each reel is received as a **lot with its actual weight**: the 20 reels may weigh 9,933 kg
-- the bill follows the **received kg** (bill on received quantities): 9,933 / 500 = **19.866
-  reels** x 45,500 = 903,903 BDT, exactly the stock value (91 BDT/kg)
-
-Quantities have **4 decimals** (*Product Unit* precision) so this conversion does not round.
+Quantities have **4 decimals** (*Product Unit* precision) so the conversions do not round.
 
 - lot name = our reel number (`R-26-0001`)
 - lot quantity = **that reel's actual weight in kg**
 - lot *Internal Reference* = the mill's own reel number; lot *Description* = length (m) and mill
+
+The mills' reel units (*Reel - Shitalakshya (~500 kg)*, *Reel - Rupsha (~450 kg)*) stay for the
+history.
 
 ### Valuation: FIFO, perpetual, by lot
 
 The *Raw Materials* category is valued in **FIFO** with **Perpetual (at invoicing)**
 valuation, and the reel product is **valued by lot**:
 
-- the cost is **not maintained by hand**: each receipt values its reels at the purchase price
-  (price per reel / reel weight, e.g. 45,500 / 500 = 91 BDT/kg), and the product cost follows
+- the cost is **not maintained by hand**: each receipt values its reels at the purchase price,
+  converted to BDT (e.g. 700 USD/t x 122 = 85.4 BDT/kg), and the product cost follows
 - **each reel keeps its own cost**: an MO consuming reel `R-26-0003` is costed at that reel's price
 - the vendor bill goes to the stock valuation account, the customer invoice posts the cost of
   goods sold
 
 No cost is loaded: a raw material's cost comes from its purchases (FIFO), and is 0 until its
-first receipt. Until then the carton Estimation uses the first vendor's price (e.g. 45,500 BDT
-per 500 kg reel = 91 BDT/kg). The 20.0.2.20.0 update sets the cost of the raw materials never
+first receipt. Until then the carton Estimation uses the first vendor's price, converted (e.g.
+700 USD/t = 85.4 BDT/kg). The 20.0.2.20.0 update sets the cost of the raw materials never
 received (and not in stock) to 0.
+
+**USD rate:** the company (BDT) needs a USD rate, or 1 USD counts as 1 BDT. The module adds one
+(122 BDT per USD, dated 2026-01-01) when there is none; turn on **Accounting > Settings >
+Automatic Currency Rates** to keep it up to date.
 
 ### What else is loaded
 
@@ -100,21 +98,20 @@ received (and not in stock) to 0.
 
 ### Live demo (10 minutes)
 
-1. **Purchase > New**: Shitalakshya Kraft Mills, 20 reels Liner 150 GSM 48" and 12 reels Fluting
-   120 GSM 48". The unit is **Reel - Shitalakshya (~500 kg)** and the price per reel comes from the
-   mill's price list (*Purchase* tab of the product: both mills per variant). Confirm.
-2. **Receipt** (smart button): the 20 reels of liner are expected as **10,000 kg**.
-3. On the liner line, open the detailed operations and **enter each reel as a lot** with its own
-   weight, e.g. `R-26-0101` 480 kg, `R-26-0102` 512 kg, `R-26-0103` 495 kg... (20 lots, their
-   total is rarely exactly 10,000 kg). Same for the fluting. **Validate** without backorder;
-   the bill then charges the actual kg (e.g. 19.866 reels).
+1. **Purchase > New**: Dongguan Huaxin Kraft Paper, 20 t Liner 150 GSM 48". The PO is in **USD**
+   (the vendor's currency), the price per ton comes from its price list (*Purchase* tab of the
+   product). Confirm.
+2. **Receipt** (smart button): the liner is expected as **20,000 kg**.
+3. On the line, open the detailed operations and **enter each reel as a lot** with its own
+   weight, e.g. `R-26-0101` 480 kg, `R-26-0102` 512 kg, `R-26-0103` 495 kg... (their total is
+   rarely exactly 20,000 kg). **Validate** without backorder; the bill then charges the actual kg.
 4. **Inventory > Products > Kraft Paper Reel**: stock **by variant** (liner/fluting, GSM, deckle).
 5. **Inventory > Reporting > Stock**, grouped by *Lot/Serial Number*: stock **by reel**. Open a
    lot: weight, mill reel number, length and mill.
 6. **Manufacturing order** consuming paper: on the component line, pick the **reel (lot)**
    actually loaded on the corrugator and its weight used.
 7. On the reel's lot, **Traceability**: the receipt it came from and the MO that consumed it.
-8. **Valuation**: the reels are valued at **91 BDT/kg**, their PO price (Inventory > Reporting >
+8. **Valuation**: the reels are valued at their PO price in BDT (Inventory > Reporting >
    Valuation).
 
 ## Other raw materials
@@ -144,8 +141,9 @@ an export sales contact:
 | Klang Valley Paperboard Sdn Bhd | Malaysia (Selangor) | Recycled kraft liner, testliner | Ahmad Faizal, Export Executive |
 | Chonburi Tapioca Industry Co., Ltd | Thailand (Chon Buri) | Tapioca corrugating starch | Suda Wongchai, Export Manager |
 
-Their vendor prices, in USD, come after the local vendors' (sequence 20): replenishment still buys
-locally, an import is a PO to that vendor.
+Their vendor prices are in USD. Paper reels come only from them (Huaxin first, sequence 10;
+Klang Valley second); ink, wire and starch come after the local supplier Teesta's (sequence 20):
+replenishment buys those locally, an import is a PO to that vendor.
 
 | Vendor | Product | Unit | Price (USD) | Min. qty | Lead time |
 | --- | --- | --- | ---: | ---: | ---: |
@@ -157,9 +155,8 @@ locally, an import is a PO to that vendor.
 | Straits (Singapore) | Stitching Wire | Coil (25 kg) | 32 | 40 coils | 21 days |
 | Chonburi (Thailand) | Corrugation Starch | t | 590 | 25 t | 28 days |
 
-Paper prices are CIF Chattogram. Every price is a little under the cheapest local vendor's, at
-122 BDT per USD (China about 6 % less; Malaysia, Singapore and Thailand about 4-5 % less). For
-example liner 150 GSM: Shitalakshya 91 BDT/kg = 746 USD/t, Huaxin 700, Klang Valley 715.
+Paper prices are CIF Chattogram. Ink, wire and starch are a little under Teesta's price, at
+122 BDT per USD (about 4-5 % less).
 
 ## Reordering rules
 
@@ -167,22 +164,23 @@ Every raw material has a reordering rule (`data/pkg_orderpoint_data.xml`, `noupd
 changed in Odoo stay). The rules are in the main warehouse's stock, in kg, by the Buy route,
 trigger **Manual**: no RFQ is made by itself. When the forecast drops under the minimum, the
 product is listed in **Inventory > Operations > Replenishment**; its **Order** button makes an RFQ
-to the local vendor up to the maximum, in whole units of that vendor (switch a rule to Auto for
+to the vendor up to the maximum, in whole units of that vendor (switch a rule to Auto for
 the nightly scheduler to order it):
 
 | Product | Min (kg) | Max (kg) | Vendor | Rounded to |
 | --- | ---: | ---: | --- | --- |
-| Liner 150 GSM, each reel width | 2,000 | 7,000 | Shitalakshya (cheaper on liner) | reel ~500 kg |
-| Liner 200 GSM, each reel width | 1,000 | 6,000 | Shitalakshya | reel ~500 kg |
-| Fluting 100 GSM, each reel width | 2,000 | 6,500 | Rupsha (cheaper on fluting) | reel ~450 kg |
-| Fluting 120 GSM, each reel width | 1,000 | 5,500 | Rupsha | reel ~450 kg |
+| Liner 150 GSM, each reel width | 10,000 | 30,000 | Huaxin (China, USD) | ton |
+| Liner 200 GSM, each reel width | 5,000 | 25,000 | Huaxin | ton |
+| Fluting 100 GSM, each reel width | 10,000 | 30,000 | Huaxin | ton |
+| Fluting 120 GSM, each reel width | 5,000 | 25,000 | Huaxin | ton |
 | Corrugation Starch | 250 | 1,000 | Teesta | bag 25 kg |
 | Flexo Ink - Black | 60 | 200 | Teesta | drum 20 kg |
 | Stitching Wire | 50 | 250 | Teesta | coil 25 kg |
 
-Max - min is at least the mills' minimum of 10 reels. With no stock, ordering all of them gives 3
-RFQs: Shitalakshya (6 liner lines), Rupsha (6 fluting lines), Teesta (starch, ink, wire).
-To buy abroad instead, change the rule's vendor, or make the PO to the foreign supplier.
+Max - min is at least Huaxin's minimum of 20 t (a container). With no stock, ordering all of them
+gives 2 RFQs: Huaxin in USD (12 paper lines) and Teesta (starch, ink, wire). To buy the paper from
+Malaysia instead, change the rule's vendor, or make the PO to Klang Valley. The 20.0.2.26.0 update
+moves the paper rules from the local mills to Huaxin.
 
 ## Transport: landed cost
 

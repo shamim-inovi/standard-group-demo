@@ -761,7 +761,7 @@
         <t t-if="not rfp" t-call="http_routing.404"/>
         <t t-if="rfp" t-call="portal.portal_layout">
             <script src="/VendorBid/static/src/js/portal.js" defer=""/>
-            <t t-set="symbol" t-value="rfp.currency_id.symbol"/>
+            <t t-set="symbol" t-value="(quote_currency or rfp.currency_id).symbol"/>
             <div class="container mb-5">
                 <!-- After submitting -->
                 <div t-if="submitted_rfq" class="card my-5">
@@ -822,8 +822,18 @@
 
                         <!-- 1. Prices -->
                         <div class="card mb-4">
-                            <div class="card-header fw-bold">
-                                <span class="badge rounded-pill text-bg-primary me-2">1</span>Your prices
+                            <div class="card-header d-flex flex-wrap align-items-center justify-content-between gap-2">
+                                <span class="fw-bold"><span class="badge rounded-pill text-bg-primary me-2">1</span>Your prices</span>
+                                <!-- the currency of the quotation: the vendor's own, another one may be chosen -->
+                                <div t-if="quote_currencies and len(quote_currencies) &gt; 1" class="d-flex align-items-center gap-2">
+                                    <label for="vendorbid_currency" class="small text-muted mb-0">Currency</label>
+                                    <select id="vendorbid_currency" name="currency_id" class="form-select form-select-sm w-auto">
+                                        <option t-foreach="quote_currencies" t-as="currency" t-att-value="currency.id"
+                                                t-att-data-symbol="currency.symbol" t-att-selected="currency == quote_currency"
+                                                t-out="currency.name"/>
+                                    </select>
+                                </div>
+                                <input t-elif="quote_currency" type="hidden" name="currency_id" t-att-value="quote_currency.id"/>
                             </div>
                             <div class="table-responsive">
                                 <table class="table align-middle mb-0">
@@ -859,7 +869,7 @@
                                             </td>
                                             <td>
                                                 <div class="input-group input-group-sm">
-                                                    <span class="input-group-text" t-out="symbol"/>
+                                                    <span class="input-group-text o_vb_symbol" t-out="symbol"/>
                                                     <input type="number" class="form-control text-end input_price_unit"
                                                            t-att-name="'line-' + str(line.id) + '-price_unit'" t-att-data-line-id="line.id"
                                                            step="0.01" min="0" required="required" placeholder="0.00"/>
@@ -867,7 +877,7 @@
                                             </td>
                                             <td>
                                                 <div class="input-group input-group-sm">
-                                                    <span class="input-group-text" t-out="symbol"/>
+                                                    <span class="input-group-text o_vb_symbol" t-out="symbol"/>
                                                     <input type="number" class="form-control text-end input_delivery_charge"
                                                            t-att-name="'line-' + str(line.id) + '-delivery_charge'" t-att-data-line-id="line.id"
                                                            step="0.01" min="0" required="required" value="0"/>
@@ -882,7 +892,7 @@
                                                 </div>
                                             </td>
                                             <td class="text-end text-nowrap fw-bold">
-                                                <t t-out="symbol"/> <span class="line_subtotal" t-att-data-line-id="line.id">0.00</span>
+                                                <span class="o_vb_symbol" t-out="symbol"/> <span class="line_subtotal" t-att-data-line-id="line.id">0.00</span>
                                             </td>
                                         </tr>
                                     </tbody>
@@ -925,7 +935,7 @@
                             <div class="card-body d-flex flex-wrap align-items-center justify-content-between gap-3">
                                 <div>
                                     <div class="text-muted small text-uppercase">Your total, tax and delivery included</div>
-                                    <div class="fs-3 fw-bold"><t t-out="symbol"/> <span id="vendorbid_grand_total">0.00</span></div>
+                                    <div class="fs-3 fw-bold"><span class="o_vb_symbol" t-out="symbol"/> <span id="vendorbid_grand_total">0.00</span></div>
                                 </div>
                                 <button type="submit" class="btn btn-primary btn-lg">
                                     <i class="oi me-1 align-middle" data-icon="send"/> Submit quotation

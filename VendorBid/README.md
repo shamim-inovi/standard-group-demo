@@ -23,6 +23,13 @@
 >   submitted, *Quotation Acceptance* when quotations are recommended (not for the manager who
 >   raised it, maker-checker). The decision marks it done (Approved / Rejected / Accepted by ...);
 >   back to draft drops it. Activity types in `data/mail_activity_type_data.xml`.
+> - **Quotation currency** (20.0.1.22.0): a vendor quotes in its own currency (*Supplier
+>   Currency*, Purchase tab of the vendor), or another active one chosen on the portal
+>   (dropdown at "Your prices"); the quotation is in it. Quotations in different currencies
+>   compare in the company's at today's rate: the Comparative Statement shows each vendor's
+>   currency, a "Grand total in BDT" row and the rate, ranks L1/L2 and the lowest unit prices
+>   in BDT; the requisition's quotation list has a company-currency total; the system score
+>   converts the prices. Accepting a quotation sets the requisition's currency.
 > - Routes: `type='json'` -> `'jsonrpc'`; the OTP routes are `readonly=False` (`auth='none'` routes
 >   are read-only by default). QWeb `t-esc` -> `t-out`, `get_param` -> `get_str`.
 > - Python libraries: `pydantic`, `email-validator` (in the repository's `requirements.txt`).

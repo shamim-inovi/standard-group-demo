@@ -160,7 +160,9 @@ class PurchaseOrder(models.Model):
         })
         # the other quotations are cancelled below: no "what about the alternatives?" wizard
         self.with_context(skip_alternative_check=True).button_confirm()
-        # updating RFP product line prices
+        # updating RFP product line prices, in the accepted quotation's currency
+        self.rfp_id.write({'currency_id': self.currency_id.id})
+        self.rfp_id.product_line_ids.write({'currency_id': self.currency_id.id})
         for line in self.rfp_id.product_line_ids:
             rfq_line = self.order_line.filtered(lambda x: x.product_id == line.product_id)
             line.write({
@@ -205,6 +207,23 @@ class PurchaseOrder(models.Model):
             raise ValidationError(_("Score of this Quotation can not be negative"))
         return super(PurchaseOrder, self).write(vals)
 
+    @api.model
+    def _vendor_quotation_currencies(self, partner):
+        """The currencies a vendor can quote in on the portal (the company's and the active
+        ones), and the one proposed: the vendor's own (Supplier Currency, Purchase tab), else the
+        company's"""
+        company = self.env.company
+        currencies = company.currency_id | self.env['res.currency'].sudo().search([])
+        own = partner.commercial_partner_id.with_company(company).property_purchase_currency_id
+        return currencies, (own if own in currencies else company.currency_id)
+
+    def _to_company_currency(self, amount):
+        """An amount of this quotation in the company's currency, at today's rate: quotations
+        in different currencies compare in it"""
+        self.ensure_one()
+        company = self.company_id or self.env.company
+        return self.currency_id._convert(amount, company.currency_id, company, fields.Date.context_today(self))
+
     @api.depends('order_line.price_unit', 'order_line.delivery_charge', 'warrenty_period')
     def _compute_system_score(self):
         for order in self:
@@ -212,8 +231,9 @@ class PurchaseOrder(models.Model):
                 order.system_score = 0
                 continue
 
-            price = [line.price_unit for line in order.order_line]
-            deliveries = [line.delivery_charge for line in order.order_line]
+            # in the company's currency: a USD price is not comparable as such with a BDT one
+            price = [order._to_company_currency(line.price_unit) for line in order.order_line]
+            deliveries = [order._to_company_currency(line.delivery_charge) for line in order.order_line]
             warranty = order.warrenty_period or 0
 
             sum_price = sum(price)

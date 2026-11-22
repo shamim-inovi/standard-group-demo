@@ -528,14 +528,14 @@ class SuppliesRfp(models.Model):
         """The CS as plain text for the AI"""
         currency = cs['currency']
 
-        def money(amount):
-            return f"{currency.name} {amount:,.2f}"
+        def money(amount, in_currency=None):
+            return f"{(in_currency or currency).name} {amount:,.2f}"
 
         lines = [
             f"Requisition {self.rfp_number}, category {self.product_category_id.display_name or '-'}, "
             f"required by {self.required_date or '-'}, status {dict(self._fields['state'].selection).get(self.state)}.",
             "",
-            "Vendors (rank by grand total, L1 = lowest):",
+            f"Vendors (rank by grand total in {currency.name}, L1 = lowest; each quotation in its own currency):",
         ]
         for v in cs['vendors']:
             order = v['order']
@@ -543,9 +543,9 @@ class SuppliesRfp(models.Model):
                       'recommended' if order.recommended else
                       'not selected' if order.state == 'cancel' else 'under evaluation')
             lines.append(
-                f"- {v['rank']} {order.partner_id.name} ({order.name}): subtotal {money(order.amount_untaxed)}, "
-                f"tax {money(order.amount_tax)}, delivery charge {money(v['delivery'])}, grand total "
-                f"{money(v['grand_total'])}; delivery date {fields.Datetime.context_timestamp(self, order.date_planned).date() if order.date_planned else '-'}; "
+                f"- {v['rank']} {order.partner_id.name} ({order.name}): subtotal {money(order.amount_untaxed, v['currency'])}, "
+                f"tax {money(order.amount_tax, v['currency'])}, delivery charge {money(v['delivery'], v['currency'])}, grand total "
+                f"{money(v['grand_total'], v['currency'])} ({money(v['grand_total_cc'])}); delivery date {fields.Datetime.context_timestamp(self, order.date_planned).date() if order.date_planned else '-'}; "
                 f"warranty {order.warrenty_period or 0} months; payment terms {order.payment_term_id.name or '-'}; "
                 f"system score {order.system_score:.1f}; evaluation score {order.score or '-'}; status {status}."
             )
@@ -554,7 +554,7 @@ class SuppliesRfp(models.Model):
             prices = []
             for vendor, cell in zip(cs['vendors'], row['cells']):
                 name = vendor['order'].partner_id.name
-                prices.append(f"{name}: {money(cell['price_unit'])}" if cell['quoted'] else f"{name}: not quoted")
+                prices.append(f"{name}: {money(cell['price_unit'], cell['currency'])}" if cell['quoted'] else f"{name}: not quoted")
             lines.append(f"- {row['product'].display_name}, {row['qty']:g} {row['uom']}: " + "; ".join(prices))
         return "\n".join(lines)
 

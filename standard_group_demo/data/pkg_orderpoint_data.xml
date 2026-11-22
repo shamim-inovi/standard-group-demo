@@ -2,11 +2,11 @@
 <odoo>
     <!-- Reordering rules for every raw material, in the main warehouse's stock, in kg (the stock
          unit), by the Buy route, trigger Manual: below the minimum, the product is listed in Inventory >
-         Replenishment, and its Order button makes an RFQ to the local vendor that brings the
-         forecast back to the maximum, rounded up to whole units of that vendor (reel, bag, drum, coil).
-         Paper per reel variant, the lighter GSM used more: liner from Shitalakshya (cheaper on
-         liner, 500 kg reels), fluting from Rupsha (cheaper on fluting, 450 kg reels); max - min
-         is at least their minimum of 10 reels. Starch, ink and wire from Teesta. noupdate: a module
+         Replenishment, and its Order button makes an RFQ to the vendor that brings the
+         forecast back to the maximum, rounded up to whole units of that vendor (ton, bag, drum, coil).
+         Paper per reel variant, imported from Huaxin (China, the cheapest) by the ton, the lighter
+         GSM used more; max - min is at least its minimum of 20 t (a container). Starch, ink and wire
+         from Teesta. noupdate: a module
          update keeps the levels set since. -->
     <!-- xml ids for the single variant of starch, ink and wire -->
     <function model="ir.model.data" name="_update_xmlids">
@@ -32,10 +32,10 @@
             <field name="location_id" ref="stock.stock_location_stock"/>
             <field name="route_id" ref="purchase_stock.route_warehouse0_buy"/>
             <field name="trigger">manual</field>
-            <field name="product_min_qty">2000</field>
-            <field name="product_max_qty">7000</field>
-            <field name="supplier_id" ref="pkg_supplierinfo_shitalakshya_liner_150_42"/>
-            <field name="replenishment_uom_id" ref="pkg_uom_reel_shitalakshya"/>
+            <field name="product_min_qty">10000</field>
+            <field name="product_max_qty">30000</field>
+            <field name="supplier_id" ref="pkg_supplierinfo_cn_huaxin_liner_150_42"/>
+            <field name="replenishment_uom_id" ref="uom.product_uom_ton"/>
         </record>
         <record id="pkg_orderpoint_reel_liner_150_48" model="stock.warehouse.orderpoint">
             <field name="product_id" ref="pkg_reel_liner_150_48"/>
@@ -43,10 +43,10 @@
             <field name="location_id" ref="stock.stock_location_stock"/>
             <field name="route_id" ref="purchase_stock.route_warehouse0_buy"/>
             <field name="trigger">manual</field>
-            <field name="product_min_qty">2000</field>
-            <field name="product_max_qty">7000</field>
-            <field name="supplier_id" ref="pkg_supplierinfo_shitalakshya_liner_150_48"/>
-            <field name="replenishment_uom_id" ref="pkg_uom_reel_shitalakshya"/>
+            <field name="product_min_qty">10000</field>
+            <field name="product_max_qty">30000</field>
+            <field name="supplier_id" ref="pkg_supplierinfo_cn_huaxin_liner_150_48"/>
+            <field name="replenishment_uom_id" ref="uom.product_uom_ton"/>
         </record>
         <record id="pkg_orderpoint_reel_liner_150_54" model="stock.warehouse.orderpoint">
             <field name="product_id" ref="pkg_reel_liner_150_54"/>
@@ -54,10 +54,10 @@
             <field name="location_id" ref="stock.stock_location_stock"/>
             <field name="route_id" ref="purchase_stock.route_warehouse0_buy"/>
             <field name="trigger">manual</field>
-            <field name="product_min_qty">2000</field>
-            <field name="product_max_qty">7000</field>
-            <field name="supplier_id" ref="pkg_supplierinfo_shitalakshya_liner_150_54"/>
-            <field name="replenishment_uom_id" ref="pkg_uom_reel_shitalakshya"/>
+            <field name="product_min_qty">10000</field>
+            <field name="product_max_qty">30000</field>
+            <field name="supplier_id" ref="pkg_supplierinfo_cn_huaxin_liner_150_54"/>
+            <field name="replenishment_uom_id" ref="uom.product_uom_ton"/>
         </record>
         <record id="pkg_orderpoint_reel_liner_200_42" model="stock.warehouse.orderpoint">
             <field name="product_id" ref="pkg_reel_liner_200_42"/>
@@ -65,10 +65,10 @@
             <field name="location_id" ref="stock.stock_location_stock"/>
             <field name="route_id" ref="purchase_stock.route_warehouse0_buy"/>
             <field name="trigger">manual</field>
-            <field name="product_min_qty">1000</field>
-            <field name="product_max_qty">6000</field>
-            <field name="supplier_id" ref="pkg_supplierinfo_shitalakshya_liner_200_42"/>
-            <field name="replenishment_uom_id" ref="pkg_uom_reel_shitalakshya"/>
+            <field name="product_min_qty">5000</field>
+            <field name="product_max_qty">25000</field>
+            <field name="supplier_id" ref="pkg_supplierinfo_cn_huaxin_liner_200_42"/>
+            <field name="replenishment_uom_id" ref="uom.product_uom_ton"/>
         </record>
         <record id="pkg_orderpoint_reel_liner_200_48" model="stock.warehouse.orderpoint">
             <field name="product_id" ref="pkg_reel_liner_200_48"/>
@@ -76,10 +76,10 @@
             <field name="location_id" ref="stock.stock_location_stock"/>
             <field name="route_id" ref="purchase_stock.route_warehouse0_buy"/>
             <field name="trigger">manual</field>
-            <field name="product_min_qty">1000</field>
-            <field name="product_max_qty">6000</field>
-            <field name="supplier_id" ref="pkg_supplierinfo_shitalakshya_liner_200_48"/>
-            <field name="replenishment_uom_id" ref="pkg_uom_reel_shitalakshya"/>
+            <field name="product_min_qty">5000</field>
+            <field name="product_max_qty">25000</field>
+            <field name="supplier_id" ref="pkg_supplierinfo_cn_huaxin_liner_200_48"/>
+            <field name="replenishment_uom_id" ref="uom.product_uom_ton"/>
         </record>
         <record id="pkg_orderpoint_reel_liner_200_54" model="stock.warehouse.orderpoint">
             <field name="product_id" ref="pkg_reel_liner_200_54"/>
@@ -87,10 +87,10 @@
             <field name="location_id" ref="stock.stock_location_stock"/>
             <field name="route_id" ref="purchase_stock.route_warehouse0_buy"/>
             <field name="trigger">manual</field>
-            <field name="product_min_qty">1000</field>
-            <field name="product_max_qty">6000</field>
-            <field name="supplier_id" ref="pkg_supplierinfo_shitalakshya_liner_200_54"/>
-            <field name="replenishment_uom_id" ref="pkg_uom_reel_shitalakshya"/>
+            <field name="product_min_qty">5000</field>
+            <field name="product_max_qty">25000</field>
+            <field name="supplier_id" ref="pkg_supplierinfo_cn_huaxin_liner_200_54"/>
+            <field name="replenishment_uom_id" ref="uom.product_uom_ton"/>
         </record>
         <record id="pkg_orderpoint_reel_fluting_100_42" model="stock.warehouse.orderpoint">
             <field name="product_id" ref="pkg_reel_fluting_100_42"/>
@@ -98,10 +98,10 @@
             <field name="location_id" ref="stock.stock_location_stock"/>
             <field name="route_id" ref="purchase_stock.route_warehouse0_buy"/>
             <field name="trigger">manual</field>
-            <field name="product_min_qty">2000</field>
-            <field name="product_max_qty">6500</field>
-            <field name="supplier_id" ref="pkg_supplierinfo_rupsha_fluting_100_42"/>
-            <field name="replenishment_uom_id" ref="pkg_uom_reel_rupsha"/>
+            <field name="product_min_qty">10000</field>
+            <field name="product_max_qty">30000</field>
+            <field name="supplier_id" ref="pkg_supplierinfo_cn_huaxin_fluting_100_42"/>
+            <field name="replenishment_uom_id" ref="uom.product_uom_ton"/>
         </record>
         <record id="pkg_orderpoint_reel_fluting_100_48" model="stock.warehouse.orderpoint">
             <field name="product_id" ref="pkg_reel_fluting_100_48"/>
@@ -109,10 +109,10 @@
             <field name="location_id" ref="stock.stock_location_stock"/>
             <field name="route_id" ref="purchase_stock.route_warehouse0_buy"/>
             <field name="trigger">manual</field>
-            <field name="product_min_qty">2000</field>
-            <field name="product_max_qty">6500</field>
-            <field name="supplier_id" ref="pkg_supplierinfo_rupsha_fluting_100_48"/>
-            <field name="replenishment_uom_id" ref="pkg_uom_reel_rupsha"/>
+            <field name="product_min_qty">10000</field>
+            <field name="product_max_qty">30000</field>
+            <field name="supplier_id" ref="pkg_supplierinfo_cn_huaxin_fluting_100_48"/>
+            <field name="replenishment_uom_id" ref="uom.product_uom_ton"/>
         </record>
         <record id="pkg_orderpoint_reel_fluting_100_54" model="stock.warehouse.orderpoint">
             <field name="product_id" ref="pkg_reel_fluting_100_54"/>
@@ -120,10 +120,10 @@
             <field name="location_id" ref="stock.stock_location_stock"/>
             <field name="route_id" ref="purchase_stock.route_warehouse0_buy"/>
             <field name="trigger">manual</field>
-            <field name="product_min_qty">2000</field>
-            <field name="product_max_qty">6500</field>
-            <field name="supplier_id" ref="pkg_supplierinfo_rupsha_fluting_100_54"/>
-            <field name="replenishment_uom_id" ref="pkg_uom_reel_rupsha"/>
+            <field name="product_min_qty">10000</field>
+            <field name="product_max_qty">30000</field>
+            <field name="supplier_id" ref="pkg_supplierinfo_cn_huaxin_fluting_100_54"/>
+            <field name="replenishment_uom_id" ref="uom.product_uom_ton"/>
         </record>
         <record id="pkg_orderpoint_reel_fluting_120_42" model="stock.warehouse.orderpoint">
             <field name="product_id" ref="pkg_reel_fluting_120_42"/>
@@ -131,10 +131,10 @@
             <field name="location_id" ref="stock.stock_location_stock"/>
             <field name="route_id" ref="purchase_stock.route_warehouse0_buy"/>
             <field name="trigger">manual</field>
-            <field name="product_min_qty">1000</field>
-            <field name="product_max_qty">5500</field>
-            <field name="supplier_id" ref="pkg_supplierinfo_rupsha_fluting_120_42"/>
-            <field name="replenishment_uom_id" ref="pkg_uom_reel_rupsha"/>
+            <field name="product_min_qty">5000</field>
+            <field name="product_max_qty">25000</field>
+            <field name="supplier_id" ref="pkg_supplierinfo_cn_huaxin_fluting_120_42"/>
+            <field name="replenishment_uom_id" ref="uom.product_uom_ton"/>
         </record>
         <record id="pkg_orderpoint_reel_fluting_120_48" model="stock.warehouse.orderpoint">
             <field name="product_id" ref="pkg_reel_fluting_120_48"/>
@@ -142,10 +142,10 @@
             <field name="location_id" ref="stock.stock_location_stock"/>
             <field name="route_id" ref="purchase_stock.route_warehouse0_buy"/>
             <field name="trigger">manual</field>
-            <field name="product_min_qty">1000</field>
-            <field name="product_max_qty">5500</field>
-            <field name="supplier_id" ref="pkg_supplierinfo_rupsha_fluting_120_48"/>
-            <field name="replenishment_uom_id" ref="pkg_uom_reel_rupsha"/>
+            <field name="product_min_qty">5000</field>
+            <field name="product_max_qty">25000</field>
+            <field name="supplier_id" ref="pkg_supplierinfo_cn_huaxin_fluting_120_48"/>
+            <field name="replenishment_uom_id" ref="uom.product_uom_ton"/>
         </record>
         <record id="pkg_orderpoint_reel_fluting_120_54" model="stock.warehouse.orderpoint">
             <field name="product_id" ref="pkg_reel_fluting_120_54"/>
@@ -153,10 +153,10 @@
             <field name="location_id" ref="stock.stock_location_stock"/>
             <field name="route_id" ref="purchase_stock.route_warehouse0_buy"/>
             <field name="trigger">manual</field>
-            <field name="product_min_qty">1000</field>
-            <field name="product_max_qty">5500</field>
-            <field name="supplier_id" ref="pkg_supplierinfo_rupsha_fluting_120_54"/>
-            <field name="replenishment_uom_id" ref="pkg_uom_reel_rupsha"/>
+            <field name="product_min_qty">5000</field>
+            <field name="product_max_qty">25000</field>
+            <field name="supplier_id" ref="pkg_supplierinfo_cn_huaxin_fluting_120_54"/>
+            <field name="replenishment_uom_id" ref="uom.product_uom_ton"/>
         </record>
 
         <!-- Starch 10 to 40 bags, ink 3 to 10 drums, wire 2 to 10 coils -->

@@ -175,6 +175,10 @@ class SuppliesPortal(CustomerPortal):
             else:
                 data = rfq_schema.model_dump(exclude_none=True)
                 order_line = data.pop('order_line')
+                # the vendor's currency, or another one it chose among those offered
+                currencies, default_currency = request.env['purchase.order'].sudo()._vendor_quotation_currencies(partner_id)
+                currency = currencies.filtered(lambda c: c.id == data.get('currency_id')) or default_currency
+                data['currency_id'] = currency.id
                 rfq = request.env['purchase.order'].sudo().create(data)
                 for line in order_line:
                     line['order_id'] = rfq.id
@@ -212,6 +216,10 @@ class SuppliesPortal(CustomerPortal):
             template_name = "portal_supplies_rfp_form_view_requester"
         else:
             template_name = "portal_supplies_rfp_form_view"
+        currencies, default_currency = request.env['purchase.order'].sudo()._vendor_quotation_currencies(
+            request.env.user.partner_id)
+        page_contexts.setdefault('quote_currencies', currencies)
+        page_contexts.setdefault('quote_currency', default_currency)
         return request.render(
             f'VendorBid.{template_name}',
             {

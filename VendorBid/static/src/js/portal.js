@@ -31,6 +31,17 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     }
 
+    // the currency chosen: its symbol everywhere on the form
+    const currencySelect = document.getElementById('vendorbid_currency');
+    if (currencySelect) {
+        currencySelect.addEventListener('change', () => {
+            const symbol = currencySelect.selectedOptions[0]?.dataset.symbol || '';
+            document.querySelectorAll('.o_vb_symbol').forEach((el) => {
+                el.textContent = symbol;
+            });
+        });
+    }
+
     document.querySelectorAll('.input_price_unit, .input_delivery_charge, .input_tax').forEach((input) => {
         input.addEventListener('input', refresh);
     });

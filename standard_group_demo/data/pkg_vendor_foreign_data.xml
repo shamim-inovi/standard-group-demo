@@ -105,17 +105,18 @@
         <field name="phone">+66 81 945 2276</field>
     </record>
 
-    <!-- Vendor prices in USD, after the local vendors' (sequence 20): replenishment still buys
-         locally, an import is a PO to the vendor (or the vendor chosen in a comparison).
-         All a little under the cheapest local price (at 122 BDT per USD): China about 6 %,
-         Malaysia, Singapore and Thailand about 4-5 %.
-         Paper: per metric ton CIF Chattogram, the same for every reel width,
-         a minimum of one container load (China 20 t, 35 days by sea; Malaysia 15 t, 21 days). -->
+    <!-- Vendor prices in USD (at about 122 BDT per USD).
+         Paper reels are imported only: China first (sequence 10, the cheapest: replenishment
+         buys from it), Malaysia second (sequence 20, faster). Per metric ton CIF Chattogram, the
+         same for every reel width, a minimum of one container load (China 20 t, 35 days by sea;
+         Malaysia 15 t, 21 days).
+         Ink, wire and starch: after the local supplier Teesta (sequence 20), a little under its
+         price (Singapore and Thailand about 4-5 %): replenishment buys them locally. -->
     <record id="pkg_supplierinfo_cn_huaxin_liner_150_42" model="product.supplierinfo">
         <field name="product_tmpl_id" ref="pkg_product_paper_reel"/>
         <field name="product_id" ref="pkg_reel_liner_150_42"/>
         <field name="partner_id" ref="pkg_vendor_cn_huaxin"/>
-        <field name="sequence">20</field>
+        <field name="sequence">10</field>
         <field name="currency_id" ref="base.USD"/>
         <field name="uom_id" ref="uom.product_uom_ton"/>
         <field name="min_qty">20</field>
@@ -126,7 +127,7 @@
         <field name="product_tmpl_id" ref="pkg_product_paper_reel"/>
         <field name="product_id" ref="pkg_reel_liner_150_48"/>
         <field name="partner_id" ref="pkg_vendor_cn_huaxin"/>
-        <field name="sequence">20</field>
+        <field name="sequence">10</field>
         <field name="currency_id" ref="base.USD"/>
         <field name="uom_id" ref="uom.product_uom_ton"/>
         <field name="min_qty">20</field>
@@ -137,7 +138,7 @@
         <field name="product_tmpl_id" ref="pkg_product_paper_reel"/>
         <field name="product_id" ref="pkg_reel_liner_150_54"/>
         <field name="partner_id" ref="pkg_vendor_cn_huaxin"/>
-        <field name="sequence">20</field>
+        <field name="sequence">10</field>
         <field name="currency_id" ref="base.USD"/>
         <field name="uom_id" ref="uom.product_uom_ton"/>
         <field name="min_qty">20</field>
@@ -148,7 +149,7 @@
         <field name="product_tmpl_id" ref="pkg_product_paper_reel"/>
         <field name="product_id" ref="pkg_reel_liner_200_42"/>
         <field name="partner_id" ref="pkg_vendor_cn_huaxin"/>
-        <field name="sequence">20</field>
+        <field name="sequence">10</field>
         <field name="currency_id" ref="base.USD"/>
         <field name="uom_id" ref="uom.product_uom_ton"/>
         <field name="min_qty">20</field>
@@ -159,7 +160,7 @@
         <field name="product_tmpl_id" ref="pkg_product_paper_reel"/>
         <field name="product_id" ref="pkg_reel_liner_200_48"/>
         <field name="partner_id" ref="pkg_vendor_cn_huaxin"/>
-        <field name="sequence">20</field>
+        <field name="sequence">10</field>
         <field name="currency_id" ref="base.USD"/>
         <field name="uom_id" ref="uom.product_uom_ton"/>
         <field name="min_qty">20</field>
@@ -170,7 +171,7 @@
         <field name="product_tmpl_id" ref="pkg_product_paper_reel"/>
         <field name="product_id" ref="pkg_reel_liner_200_54"/>
         <field name="partner_id" ref="pkg_vendor_cn_huaxin"/>
-        <field name="sequence">20</field>
+        <field name="sequence">10</field>
         <field name="currency_id" ref="base.USD"/>
         <field name="uom_id" ref="uom.product_uom_ton"/>
         <field name="min_qty">20</field>
@@ -181,7 +182,7 @@
         <field name="product_tmpl_id" ref="pkg_product_paper_reel"/>
         <field name="product_id" ref="pkg_reel_fluting_100_42"/>
         <field name="partner_id" ref="pkg_vendor_cn_huaxin"/>
-        <field name="sequence">20</field>
+        <field name="sequence">10</field>
         <field name="currency_id" ref="base.USD"/>
         <field name="uom_id" ref="uom.product_uom_ton"/>
         <field name="min_qty">20</field>
@@ -192,7 +193,7 @@
         <field name="product_tmpl_id" ref="pkg_product_paper_reel"/>
         <field name="product_id" ref="pkg_reel_fluting_100_48"/>
         <field name="partner_id" ref="pkg_vendor_cn_huaxin"/>
-        <field name="sequence">20</field>
+        <field name="sequence">10</field>
         <field name="currency_id" ref="base.USD"/>
         <field name="uom_id" ref="uom.product_uom_ton"/>
         <field name="min_qty">20</field>
@@ -203,7 +204,7 @@
         <field name="product_tmpl_id" ref="pkg_product_paper_reel"/>
         <field name="product_id" ref="pkg_reel_fluting_100_54"/>
         <field name="partner_id" ref="pkg_vendor_cn_huaxin"/>
-        <field name="sequence">20</field>
+        <field name="sequence">10</field>
         <field name="currency_id" ref="base.USD"/>
         <field name="uom_id" ref="uom.product_uom_ton"/>
         <field name="min_qty">20</field>
@@ -214,7 +215,7 @@
         <field name="product_tmpl_id" ref="pkg_product_paper_reel"/>
         <field name="product_id" ref="pkg_reel_fluting_120_42"/>
         <field name="partner_id" ref="pkg_vendor_cn_huaxin"/>
-        <field name="sequence">20</field>
+        <field name="sequence">10</field>
         <field name="currency_id" ref="base.USD"/>
         <field name="uom_id" ref="uom.product_uom_ton"/>
         <field name="min_qty">20</field>
@@ -225,7 +226,7 @@
         <field name="product_tmpl_id" ref="pkg_product_paper_reel"/>
         <field name="product_id" ref="pkg_reel_fluting_120_48"/>
         <field name="partner_id" ref="pkg_vendor_cn_huaxin"/>
-        <field name="sequence">20</field>
+        <field name="sequence">10</field>
         <field name="currency_id" ref="base.USD"/>
         <field name="uom_id" ref="uom.product_uom_ton"/>
         <field name="min_qty">20</field>
@@ -236,7 +237,7 @@
         <field name="product_tmpl_id" ref="pkg_product_paper_reel"/>
         <field name="product_id" ref="pkg_reel_fluting_120_54"/>
         <field name="partner_id" ref="pkg_vendor_cn_huaxin"/>
-        <field name="sequence">20</field>
+        <field name="sequence">10</field>
         <field name="currency_id" ref="base.USD"/>
         <field name="uom_id" ref="uom.product_uom_ton"/>
         <field name="min_qty">20</field>
