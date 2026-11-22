@@ -32,7 +32,7 @@ tracked **by lot: one lot per physical reel**.
 ### Variant matrix
 
 Variants are *Paper Type x GSM x Deckle*. Attribute value exclusions keep only the real papers
-(liner is 150/200 GSM, fluting 100/120 GSM): **16 variants**. The deckle (reel width) does not
+(liner is 150/200 GSM, fluting 100/120 GSM), in 3 reel widths (42", 48", 54"): **12 variants**. The deckle (reel width) does not
 change the price per kg.
 
 | # | Paper Type | GSM | Deckle | Cost (BDT/kg) | Shitalakshya (BDT/reel of 500 kg, 10 days) | Rupsha (BDT/reel of 450 kg, 14 days) |
@@ -40,19 +40,15 @@ change the price per kg.
 | 1 | Liner | 150 | 42" | 92 | 45,500 | 41,850 |
 | 2 | Liner | 150 | 48" | 92 | 45,500 | 41,850 |
 | 3 | Liner | 150 | 54" | 92 | 45,500 | 41,850 |
-| 4 | Liner | 150 | 60" | 92 | 45,500 | 41,850 |
-| 5 | Liner | 200 | 42" | 96 | 47,500 | 43,425 |
-| 6 | Liner | 200 | 48" | 96 | 47,500 | 43,425 |
-| 7 | Liner | 200 | 54" | 96 | 47,500 | 43,425 |
-| 8 | Liner | 200 | 60" | 96 | 47,500 | 43,425 |
-| 9 | Fluting | 100 | 42" | 70 | 35,250 | 31,050 |
-| 10 | Fluting | 100 | 48" | 70 | 35,250 | 31,050 |
-| 11 | Fluting | 100 | 54" | 70 | 35,250 | 31,050 |
-| 12 | Fluting | 100 | 60" | 70 | 35,250 | 31,050 |
-| 13 | Fluting | 120 | 42" | 74 | 37,250 | 32,850 |
-| 14 | Fluting | 120 | 48" | 74 | 37,250 | 32,850 |
-| 15 | Fluting | 120 | 54" | 74 | 37,250 | 32,850 |
-| 16 | Fluting | 120 | 60" | 74 | 37,250 | 32,850 |
+| 4 | Liner | 200 | 42" | 96 | 47,500 | 43,425 |
+| 5 | Liner | 200 | 48" | 96 | 47,500 | 43,425 |
+| 6 | Liner | 200 | 54" | 96 | 47,500 | 43,425 |
+| 7 | Fluting | 100 | 42" | 70 | 35,250 | 31,050 |
+| 8 | Fluting | 100 | 48" | 70 | 35,250 | 31,050 |
+| 9 | Fluting | 100 | 54" | 70 | 35,250 | 31,050 |
+| 10 | Fluting | 120 | 42" | 74 | 37,250 | 32,850 |
+| 11 | Fluting | 120 | 48" | 74 | 37,250 | 32,850 |
+| 12 | Fluting | 120 | 54" | 74 | 37,250 | 32,850 |
 
 Both mills sell from **10 reels** minimum. Per kg, Shitalakshya is cheaper on liner (91 vs 93
 BDT/kg), Rupsha on fluting (69 vs 70.5).
@@ -212,11 +208,11 @@ cartons, quantities in kg):
 **Reel width (deckle) per size:** the one with the least edge trim. The W + H side of the blank
 runs across the reel (flutes vertical in the box), at least 30 mm is trimmed off the edges:
 
-| Size (blank) | 42" | 48" | 54" | 60" | BoM uses |
-| --- | --- | --- | --- | --- | --- |
-| 300x200x200 (1035 x 400 mm) | 2 across, 25.0 % | 2, 34.4 % | **3, 12.5 %** | 3, 21.3 % | **54"** |
-| 400x300x300 (1435 x 600 mm) | 1, 43.8 % | 1, 50.8 % | **2, 12.5 %** | 2, 21.3 % | **54"** |
-| 500x400x400 (1835 x 800 mm) | **1, 25.0 %** | 1, 34.4 % | 1, 41.7 % | 1, 47.5 % | **42"** |
+| Size (blank) | 42" | 48" | 54" | BoM uses |
+| --- | --- | --- | --- | --- |
+| 300x200x200 (1035 x 400 mm) | 2 across, 25.0 % | 2, 34.4 % | **3, 12.5 %** | **54"** |
+| 400x300x300 (1435 x 600 mm) | 1, 43.8 % | 1, 50.8 % | **2, 12.5 %** | **54"** |
+| 500x400x400 (1835 x 800 mm) | **1, 25.0 %** | 1, 34.4 % | 1, 41.7 % | **42"** |
 
 | Variant | Liner (kg/100) | Fluting (kg/100) | Starch (kg/100) | Carton (kg) | Scrap (kg/carton) | Material cost (BDT/carton) | Price (BDT/carton) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |

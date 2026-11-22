@@ -2,7 +2,7 @@
 <odoo>
     <!-- Kraft Paper Reel: one template for liner and fluting paper.
          Variants: Paper Type x GSM x Deckle, restricted to the real combinations by exclusions
-         (Liner: 150/200 GSM, Fluting: 100/120 GSM) = 2 x 2 x 4 = 16 variants.
+         (Liner: 150/200 GSM, Fluting: 100/120 GSM) = 2 x 2 x 3 = 12 variants.
          Tracked by lot: one lot per physical reel (lot quantity = the reel's weight in kg). -->
 
     <!-- One category for every raw material (paper, starch, ink, wire), valued in FIFO: every
@@ -77,11 +77,6 @@
         <field name="attribute_id" ref="pkg_attribute_deckle"/>
         <field name="sequence">3</field>
     </record>
-    <record id="pkg_attribute_deckle_60" model="product.attribute.value">
-        <field name="name">60&quot;</field>
-        <field name="attribute_id" ref="pkg_attribute_deckle"/>
-        <field name="sequence">4</field>
-    </record>
 
     <record id="pkg_product_paper_reel" model="product.template" context="{'default_uom_id': ref('uom.product_uom_kgm')}">
         <field name="name">Kraft Paper Reel</field>
@@ -116,7 +111,7 @@
         <field name="product_tmpl_id" ref="pkg_product_paper_reel"/>
         <field name="attribute_id" ref="pkg_attribute_deckle"/>
         <field name="sequence">30</field>
-        <field name="value_ids" eval="[Command.set([ref('pkg_attribute_deckle_42'), ref('pkg_attribute_deckle_48'), ref('pkg_attribute_deckle_54'), ref('pkg_attribute_deckle_60')])]"/>
+        <field name="value_ids" eval="[Command.set([ref('pkg_attribute_deckle_42'), ref('pkg_attribute_deckle_48'), ref('pkg_attribute_deckle_54')])]"/>
     </record>
 
     <!-- Odoo creates one product.template.attribute.value per value of each line: give them xml ids (as Odoo's own demo data does) to set the exclusions below. -->
@@ -157,10 +152,6 @@
             'xml_id': 'standard_group_demo.pkg_ptav_deckle_54',
             'record': obj().env['product.template.attribute.value'].search([('attribute_line_id', '=', obj().env.ref('standard_group_demo.pkg_reel_line_deckle').id), ('product_attribute_value_id', '=', obj().env.ref('standard_group_demo.pkg_attribute_deckle_54').id)]),
             'noupdate': False,
-        }, {
-            'xml_id': 'standard_group_demo.pkg_ptav_deckle_60',
-            'record': obj().env['product.template.attribute.value'].search([('attribute_line_id', '=', obj().env.ref('standard_group_demo.pkg_reel_line_deckle').id), ('product_attribute_value_id', '=', obj().env.ref('standard_group_demo.pkg_attribute_deckle_60').id)]),
-            'noupdate': False,
         }]"/>
     </function>
 
@@ -172,7 +163,7 @@
         <field name="excluded_value_ids" eval="[Command.set([ref('pkg_ptav_gsm_150'), ref('pkg_ptav_gsm_200')])]"/>
     </record>
 
-    <!-- xml ids for the 16 variants (pkg_reel_<type>_<gsm>_<deckle>), used by the vendor prices, lots and purchase order. -->
+    <!-- xml ids for the 12 variants (pkg_reel_<type>_<gsm>_<deckle>), used by the vendor prices, lots and purchase order. -->
     <function model="ir.model.data" name="_update_xmlids">
         <value model="base" eval="[{
             'xml_id': 'standard_group_demo.pkg_reel_liner_150_42',
@@ -187,10 +178,6 @@
             'record': obj().env['product.product'].search([('product_tmpl_id', '=', obj().env.ref('standard_group_demo.pkg_product_paper_reel').id), ('product_template_attribute_value_ids', '=', obj().env.ref('standard_group_demo.pkg_ptav_paper_type_liner').id), ('product_template_attribute_value_ids', '=', obj().env.ref('standard_group_demo.pkg_ptav_gsm_150').id), ('product_template_attribute_value_ids', '=', obj().env.ref('standard_group_demo.pkg_ptav_deckle_54').id)]),
             'noupdate': False,
         }, {
-            'xml_id': 'standard_group_demo.pkg_reel_liner_150_60',
-            'record': obj().env['product.product'].search([('product_tmpl_id', '=', obj().env.ref('standard_group_demo.pkg_product_paper_reel').id), ('product_template_attribute_value_ids', '=', obj().env.ref('standard_group_demo.pkg_ptav_paper_type_liner').id), ('product_template_attribute_value_ids', '=', obj().env.ref('standard_group_demo.pkg_ptav_gsm_150').id), ('product_template_attribute_value_ids', '=', obj().env.ref('standard_group_demo.pkg_ptav_deckle_60').id)]),
-            'noupdate': False,
-        }, {
             'xml_id': 'standard_group_demo.pkg_reel_liner_200_42',
             'record': obj().env['product.product'].search([('product_tmpl_id', '=', obj().env.ref('standard_group_demo.pkg_product_paper_reel').id), ('product_template_attribute_value_ids', '=', obj().env.ref('standard_group_demo.pkg_ptav_paper_type_liner').id), ('product_template_attribute_value_ids', '=', obj().env.ref('standard_group_demo.pkg_ptav_gsm_200').id), ('product_template_attribute_value_ids', '=', obj().env.ref('standard_group_demo.pkg_ptav_deckle_42').id)]),
             'noupdate': False,
@@ -201,10 +188,6 @@
         }, {
             'xml_id': 'standard_group_demo.pkg_reel_liner_200_54',
             'record': obj().env['product.product'].search([('product_tmpl_id', '=', obj().env.ref('standard_group_demo.pkg_product_paper_reel').id), ('product_template_attribute_value_ids', '=', obj().env.ref('standard_group_demo.pkg_ptav_paper_type_liner').id), ('product_template_attribute_value_ids', '=', obj().env.ref('standard_group_demo.pkg_ptav_gsm_200').id), ('product_template_attribute_value_ids', '=', obj().env.ref('standard_group_demo.pkg_ptav_deckle_54').id)]),
-            'noupdate': False,
-        }, {
-            'xml_id': 'standard_group_demo.pkg_reel_liner_200_60',
-            'record': obj().env['product.product'].search([('product_tmpl_id', '=', obj().env.ref('standard_group_demo.pkg_product_paper_reel').id), ('product_template_attribute_value_ids', '=', obj().env.ref('standard_group_demo.pkg_ptav_paper_type_liner').id), ('product_template_attribute_value_ids', '=', obj().env.ref('standard_group_demo.pkg_ptav_gsm_200').id), ('product_template_attribute_value_ids', '=', obj().env.ref('standard_group_demo.pkg_ptav_deckle_60').id)]),
             'noupdate': False,
         }, {
             'xml_id': 'standard_group_demo.pkg_reel_fluting_100_42',
@@ -219,10 +202,6 @@
             'record': obj().env['product.product'].search([('product_tmpl_id', '=', obj().env.ref('standard_group_demo.pkg_product_paper_reel').id), ('product_template_attribute_value_ids', '=', obj().env.ref('standard_group_demo.pkg_ptav_paper_type_fluting').id), ('product_template_attribute_value_ids', '=', obj().env.ref('standard_group_demo.pkg_ptav_gsm_100').id), ('product_template_attribute_value_ids', '=', obj().env.ref('standard_group_demo.pkg_ptav_deckle_54').id)]),
             'noupdate': False,
         }, {
-            'xml_id': 'standard_group_demo.pkg_reel_fluting_100_60',
-            'record': obj().env['product.product'].search([('product_tmpl_id', '=', obj().env.ref('standard_group_demo.pkg_product_paper_reel').id), ('product_template_attribute_value_ids', '=', obj().env.ref('standard_group_demo.pkg_ptav_paper_type_fluting').id), ('product_template_attribute_value_ids', '=', obj().env.ref('standard_group_demo.pkg_ptav_gsm_100').id), ('product_template_attribute_value_ids', '=', obj().env.ref('standard_group_demo.pkg_ptav_deckle_60').id)]),
-            'noupdate': False,
-        }, {
             'xml_id': 'standard_group_demo.pkg_reel_fluting_120_42',
             'record': obj().env['product.product'].search([('product_tmpl_id', '=', obj().env.ref('standard_group_demo.pkg_product_paper_reel').id), ('product_template_attribute_value_ids', '=', obj().env.ref('standard_group_demo.pkg_ptav_paper_type_fluting').id), ('product_template_attribute_value_ids', '=', obj().env.ref('standard_group_demo.pkg_ptav_gsm_120').id), ('product_template_attribute_value_ids', '=', obj().env.ref('standard_group_demo.pkg_ptav_deckle_42').id)]),
             'noupdate': False,
@@ -233,10 +212,6 @@
         }, {
             'xml_id': 'standard_group_demo.pkg_reel_fluting_120_54',
             'record': obj().env['product.product'].search([('product_tmpl_id', '=', obj().env.ref('standard_group_demo.pkg_product_paper_reel').id), ('product_template_attribute_value_ids', '=', obj().env.ref('standard_group_demo.pkg_ptav_paper_type_fluting').id), ('product_template_attribute_value_ids', '=', obj().env.ref('standard_group_demo.pkg_ptav_gsm_120').id), ('product_template_attribute_value_ids', '=', obj().env.ref('standard_group_demo.pkg_ptav_deckle_54').id)]),
-            'noupdate': False,
-        }, {
-            'xml_id': 'standard_group_demo.pkg_reel_fluting_120_60',
-            'record': obj().env['product.product'].search([('product_tmpl_id', '=', obj().env.ref('standard_group_demo.pkg_product_paper_reel').id), ('product_template_attribute_value_ids', '=', obj().env.ref('standard_group_demo.pkg_ptav_paper_type_fluting').id), ('product_template_attribute_value_ids', '=', obj().env.ref('standard_group_demo.pkg_ptav_gsm_120').id), ('product_template_attribute_value_ids', '=', obj().env.ref('standard_group_demo.pkg_ptav_deckle_60').id)]),
             'noupdate': False,
         }]"/>
     </function>
@@ -257,10 +232,6 @@
         <field name="standard_price">92.00</field>
         <field name="image_variant_1920" type="base64" file="standard_group_demo/static/img/reels/reel_liner_150_54.png"/>
     </record>
-    <record id="pkg_reel_liner_150_60" model="product.product">
-        <field name="standard_price">92.00</field>
-        <field name="image_variant_1920" type="base64" file="standard_group_demo/static/img/reels/reel_liner_150_60.png"/>
-    </record>
     <record id="pkg_reel_liner_200_42" model="product.product">
         <field name="standard_price">96.00</field>
         <field name="image_variant_1920" type="base64" file="standard_group_demo/static/img/reels/reel_liner_200_42.png"/>
@@ -272,10 +243,6 @@
     <record id="pkg_reel_liner_200_54" model="product.product">
         <field name="standard_price">96.00</field>
         <field name="image_variant_1920" type="base64" file="standard_group_demo/static/img/reels/reel_liner_200_54.png"/>
-    </record>
-    <record id="pkg_reel_liner_200_60" model="product.product">
-        <field name="standard_price">96.00</field>
-        <field name="image_variant_1920" type="base64" file="standard_group_demo/static/img/reels/reel_liner_200_60.png"/>
     </record>
     <record id="pkg_reel_fluting_100_42" model="product.product">
         <field name="standard_price">70.00</field>
@@ -289,10 +256,6 @@
         <field name="standard_price">70.00</field>
         <field name="image_variant_1920" type="base64" file="standard_group_demo/static/img/reels/reel_fluting_100_54.png"/>
     </record>
-    <record id="pkg_reel_fluting_100_60" model="product.product">
-        <field name="standard_price">70.00</field>
-        <field name="image_variant_1920" type="base64" file="standard_group_demo/static/img/reels/reel_fluting_100_60.png"/>
-    </record>
     <record id="pkg_reel_fluting_120_42" model="product.product">
         <field name="standard_price">74.00</field>
         <field name="image_variant_1920" type="base64" file="standard_group_demo/static/img/reels/reel_fluting_120_42.png"/>
@@ -304,10 +267,6 @@
     <record id="pkg_reel_fluting_120_54" model="product.product">
         <field name="standard_price">74.00</field>
         <field name="image_variant_1920" type="base64" file="standard_group_demo/static/img/reels/reel_fluting_120_54.png"/>
-    </record>
-    <record id="pkg_reel_fluting_120_60" model="product.product">
-        <field name="standard_price">74.00</field>
-        <field name="image_variant_1920" type="base64" file="standard_group_demo/static/img/reels/reel_fluting_120_60.png"/>
     </record>
 
     <!-- Vendor prices per reel of that mill (= price per ton x reel weight), one line per
@@ -333,15 +292,6 @@
     <record id="pkg_supplierinfo_shitalakshya_liner_150_54" model="product.supplierinfo">
         <field name="product_tmpl_id" ref="pkg_product_paper_reel"/>
         <field name="product_id" ref="pkg_reel_liner_150_54"/>
-        <field name="partner_id" ref="pkg_vendor_shitalakshya"/>
-        <field name="uom_id" ref="pkg_uom_reel_shitalakshya"/>
-        <field name="min_qty">10</field>
-        <field name="price">45500.00</field>
-        <field name="delay">10</field>
-    </record>
-    <record id="pkg_supplierinfo_shitalakshya_liner_150_60" model="product.supplierinfo">
-        <field name="product_tmpl_id" ref="pkg_product_paper_reel"/>
-        <field name="product_id" ref="pkg_reel_liner_150_60"/>
         <field name="partner_id" ref="pkg_vendor_shitalakshya"/>
         <field name="uom_id" ref="pkg_uom_reel_shitalakshya"/>
         <field name="min_qty">10</field>
@@ -375,15 +325,6 @@
         <field name="price">47500.00</field>
         <field name="delay">10</field>
     </record>
-    <record id="pkg_supplierinfo_shitalakshya_liner_200_60" model="product.supplierinfo">
-        <field name="product_tmpl_id" ref="pkg_product_paper_reel"/>
-        <field name="product_id" ref="pkg_reel_liner_200_60"/>
-        <field name="partner_id" ref="pkg_vendor_shitalakshya"/>
-        <field name="uom_id" ref="pkg_uom_reel_shitalakshya"/>
-        <field name="min_qty">10</field>
-        <field name="price">47500.00</field>
-        <field name="delay">10</field>
-    </record>
     <record id="pkg_supplierinfo_shitalakshya_fluting_100_42" model="product.supplierinfo">
         <field name="product_tmpl_id" ref="pkg_product_paper_reel"/>
         <field name="product_id" ref="pkg_reel_fluting_100_42"/>
@@ -405,15 +346,6 @@
     <record id="pkg_supplierinfo_shitalakshya_fluting_100_54" model="product.supplierinfo">
         <field name="product_tmpl_id" ref="pkg_product_paper_reel"/>
         <field name="product_id" ref="pkg_reel_fluting_100_54"/>
-        <field name="partner_id" ref="pkg_vendor_shitalakshya"/>
-        <field name="uom_id" ref="pkg_uom_reel_shitalakshya"/>
-        <field name="min_qty">10</field>
-        <field name="price">35250.00</field>
-        <field name="delay">10</field>
-    </record>
-    <record id="pkg_supplierinfo_shitalakshya_fluting_100_60" model="product.supplierinfo">
-        <field name="product_tmpl_id" ref="pkg_product_paper_reel"/>
-        <field name="product_id" ref="pkg_reel_fluting_100_60"/>
         <field name="partner_id" ref="pkg_vendor_shitalakshya"/>
         <field name="uom_id" ref="pkg_uom_reel_shitalakshya"/>
         <field name="min_qty">10</field>
@@ -447,15 +379,6 @@
         <field name="price">37250.00</field>
         <field name="delay">10</field>
     </record>
-    <record id="pkg_supplierinfo_shitalakshya_fluting_120_60" model="product.supplierinfo">
-        <field name="product_tmpl_id" ref="pkg_product_paper_reel"/>
-        <field name="product_id" ref="pkg_reel_fluting_120_60"/>
-        <field name="partner_id" ref="pkg_vendor_shitalakshya"/>
-        <field name="uom_id" ref="pkg_uom_reel_shitalakshya"/>
-        <field name="min_qty">10</field>
-        <field name="price">37250.00</field>
-        <field name="delay">10</field>
-    </record>
     <record id="pkg_supplierinfo_rupsha_liner_150_42" model="product.supplierinfo">
         <field name="product_tmpl_id" ref="pkg_product_paper_reel"/>
         <field name="product_id" ref="pkg_reel_liner_150_42"/>
@@ -477,15 +400,6 @@
     <record id="pkg_supplierinfo_rupsha_liner_150_54" model="product.supplierinfo">
         <field name="product_tmpl_id" ref="pkg_product_paper_reel"/>
         <field name="product_id" ref="pkg_reel_liner_150_54"/>
-        <field name="partner_id" ref="pkg_vendor_rupsha"/>
-        <field name="uom_id" ref="pkg_uom_reel_rupsha"/>
-        <field name="min_qty">10</field>
-        <field name="price">41850.00</field>
-        <field name="delay">14</field>
-    </record>
-    <record id="pkg_supplierinfo_rupsha_liner_150_60" model="product.supplierinfo">
-        <field name="product_tmpl_id" ref="pkg_product_paper_reel"/>
-        <field name="product_id" ref="pkg_reel_liner_150_60"/>
         <field name="partner_id" ref="pkg_vendor_rupsha"/>
         <field name="uom_id" ref="pkg_uom_reel_rupsha"/>
         <field name="min_qty">10</field>
@@ -519,15 +433,6 @@
         <field name="price">43425.00</field>
         <field name="delay">14</field>
     </record>
-    <record id="pkg_supplierinfo_rupsha_liner_200_60" model="product.supplierinfo">
-        <field name="product_tmpl_id" ref="pkg_product_paper_reel"/>
-        <field name="product_id" ref="pkg_reel_liner_200_60"/>
-        <field name="partner_id" ref="pkg_vendor_rupsha"/>
-        <field name="uom_id" ref="pkg_uom_reel_rupsha"/>
-        <field name="min_qty">10</field>
-        <field name="price">43425.00</field>
-        <field name="delay">14</field>
-    </record>
     <record id="pkg_supplierinfo_rupsha_fluting_100_42" model="product.supplierinfo">
         <field name="product_tmpl_id" ref="pkg_product_paper_reel"/>
         <field name="product_id" ref="pkg_reel_fluting_100_42"/>
@@ -555,15 +460,6 @@
         <field name="price">31050.00</field>
         <field name="delay">14</field>
     </record>
-    <record id="pkg_supplierinfo_rupsha_fluting_100_60" model="product.supplierinfo">
-        <field name="product_tmpl_id" ref="pkg_product_paper_reel"/>
-        <field name="product_id" ref="pkg_reel_fluting_100_60"/>
-        <field name="partner_id" ref="pkg_vendor_rupsha"/>
-        <field name="uom_id" ref="pkg_uom_reel_rupsha"/>
-        <field name="min_qty">10</field>
-        <field name="price">31050.00</field>
-        <field name="delay">14</field>
-    </record>
     <record id="pkg_supplierinfo_rupsha_fluting_120_42" model="product.supplierinfo">
         <field name="product_tmpl_id" ref="pkg_product_paper_reel"/>
         <field name="product_id" ref="pkg_reel_fluting_120_42"/>
@@ -585,15 +481,6 @@
     <record id="pkg_supplierinfo_rupsha_fluting_120_54" model="product.supplierinfo">
         <field name="product_tmpl_id" ref="pkg_product_paper_reel"/>
         <field name="product_id" ref="pkg_reel_fluting_120_54"/>
-        <field name="partner_id" ref="pkg_vendor_rupsha"/>
-        <field name="uom_id" ref="pkg_uom_reel_rupsha"/>
-        <field name="min_qty">10</field>
-        <field name="price">32850.00</field>
-        <field name="delay">14</field>
-    </record>
-    <record id="pkg_supplierinfo_rupsha_fluting_120_60" model="product.supplierinfo">
-        <field name="product_tmpl_id" ref="pkg_product_paper_reel"/>
-        <field name="product_id" ref="pkg_reel_fluting_120_60"/>
         <field name="partner_id" ref="pkg_vendor_rupsha"/>
         <field name="uom_id" ref="pkg_uom_reel_rupsha"/>
         <field name="min_qty">10</field>

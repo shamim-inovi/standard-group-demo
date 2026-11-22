@@ -144,17 +144,6 @@
         <field name="price">700.00</field>
         <field name="delay">35</field>
     </record>
-    <record id="pkg_supplierinfo_cn_huaxin_liner_150_60" model="product.supplierinfo">
-        <field name="product_tmpl_id" ref="pkg_product_paper_reel"/>
-        <field name="product_id" ref="pkg_reel_liner_150_60"/>
-        <field name="partner_id" ref="pkg_vendor_cn_huaxin"/>
-        <field name="sequence">20</field>
-        <field name="currency_id" ref="base.USD"/>
-        <field name="uom_id" ref="uom.product_uom_ton"/>
-        <field name="min_qty">20</field>
-        <field name="price">700.00</field>
-        <field name="delay">35</field>
-    </record>
     <record id="pkg_supplierinfo_cn_huaxin_liner_200_42" model="product.supplierinfo">
         <field name="product_tmpl_id" ref="pkg_product_paper_reel"/>
         <field name="product_id" ref="pkg_reel_liner_200_42"/>
@@ -180,17 +169,6 @@
     <record id="pkg_supplierinfo_cn_huaxin_liner_200_54" model="product.supplierinfo">
         <field name="product_tmpl_id" ref="pkg_product_paper_reel"/>
         <field name="product_id" ref="pkg_reel_liner_200_54"/>
-        <field name="partner_id" ref="pkg_vendor_cn_huaxin"/>
-        <field name="sequence">20</field>
-        <field name="currency_id" ref="base.USD"/>
-        <field name="uom_id" ref="uom.product_uom_ton"/>
-        <field name="min_qty">20</field>
-        <field name="price">730.00</field>
-        <field name="delay">35</field>
-    </record>
-    <record id="pkg_supplierinfo_cn_huaxin_liner_200_60" model="product.supplierinfo">
-        <field name="product_tmpl_id" ref="pkg_product_paper_reel"/>
-        <field name="product_id" ref="pkg_reel_liner_200_60"/>
         <field name="partner_id" ref="pkg_vendor_cn_huaxin"/>
         <field name="sequence">20</field>
         <field name="currency_id" ref="base.USD"/>
@@ -232,17 +210,6 @@
         <field name="price">530.00</field>
         <field name="delay">35</field>
     </record>
-    <record id="pkg_supplierinfo_cn_huaxin_fluting_100_60" model="product.supplierinfo">
-        <field name="product_tmpl_id" ref="pkg_product_paper_reel"/>
-        <field name="product_id" ref="pkg_reel_fluting_100_60"/>
-        <field name="partner_id" ref="pkg_vendor_cn_huaxin"/>
-        <field name="sequence">20</field>
-        <field name="currency_id" ref="base.USD"/>
-        <field name="uom_id" ref="uom.product_uom_ton"/>
-        <field name="min_qty">20</field>
-        <field name="price">530.00</field>
-        <field name="delay">35</field>
-    </record>
     <record id="pkg_supplierinfo_cn_huaxin_fluting_120_42" model="product.supplierinfo">
         <field name="product_tmpl_id" ref="pkg_product_paper_reel"/>
         <field name="product_id" ref="pkg_reel_fluting_120_42"/>
@@ -268,17 +235,6 @@
     <record id="pkg_supplierinfo_cn_huaxin_fluting_120_54" model="product.supplierinfo">
         <field name="product_tmpl_id" ref="pkg_product_paper_reel"/>
         <field name="product_id" ref="pkg_reel_fluting_120_54"/>
-        <field name="partner_id" ref="pkg_vendor_cn_huaxin"/>
-        <field name="sequence">20</field>
-        <field name="currency_id" ref="base.USD"/>
-        <field name="uom_id" ref="uom.product_uom_ton"/>
-        <field name="min_qty">20</field>
-        <field name="price">560.00</field>
-        <field name="delay">35</field>
-    </record>
-    <record id="pkg_supplierinfo_cn_huaxin_fluting_120_60" model="product.supplierinfo">
-        <field name="product_tmpl_id" ref="pkg_product_paper_reel"/>
-        <field name="product_id" ref="pkg_reel_fluting_120_60"/>
         <field name="partner_id" ref="pkg_vendor_cn_huaxin"/>
         <field name="sequence">20</field>
         <field name="currency_id" ref="base.USD"/>
@@ -320,17 +276,6 @@
         <field name="price">715.00</field>
         <field name="delay">21</field>
     </record>
-    <record id="pkg_supplierinfo_my_klang_liner_150_60" model="product.supplierinfo">
-        <field name="product_tmpl_id" ref="pkg_product_paper_reel"/>
-        <field name="product_id" ref="pkg_reel_liner_150_60"/>
-        <field name="partner_id" ref="pkg_vendor_my_klang"/>
-        <field name="sequence">20</field>
-        <field name="currency_id" ref="base.USD"/>
-        <field name="uom_id" ref="uom.product_uom_ton"/>
-        <field name="min_qty">15</field>
-        <field name="price">715.00</field>
-        <field name="delay">21</field>
-    </record>
     <record id="pkg_supplierinfo_my_klang_liner_200_42" model="product.supplierinfo">
         <field name="product_tmpl_id" ref="pkg_product_paper_reel"/>
         <field name="product_id" ref="pkg_reel_liner_200_42"/>
@@ -356,17 +301,6 @@
     <record id="pkg_supplierinfo_my_klang_liner_200_54" model="product.supplierinfo">
         <field name="product_tmpl_id" ref="pkg_product_paper_reel"/>
         <field name="product_id" ref="pkg_reel_liner_200_54"/>
-        <field name="partner_id" ref="pkg_vendor_my_klang"/>
-        <field name="sequence">20</field>
-        <field name="currency_id" ref="base.USD"/>
-        <field name="uom_id" ref="uom.product_uom_ton"/>
-        <field name="min_qty">15</field>
-        <field name="price">745.00</field>
-        <field name="delay">21</field>
-    </record>
-    <record id="pkg_supplierinfo_my_klang_liner_200_60" model="product.supplierinfo">
-        <field name="product_tmpl_id" ref="pkg_product_paper_reel"/>
-        <field name="product_id" ref="pkg_reel_liner_200_60"/>
         <field name="partner_id" ref="pkg_vendor_my_klang"/>
         <field name="sequence">20</field>
         <field name="currency_id" ref="base.USD"/>
@@ -408,17 +342,6 @@
         <field name="price">540.00</field>
         <field name="delay">21</field>
     </record>
-    <record id="pkg_supplierinfo_my_klang_fluting_100_60" model="product.supplierinfo">
-        <field name="product_tmpl_id" ref="pkg_product_paper_reel"/>
-        <field name="product_id" ref="pkg_reel_fluting_100_60"/>
-        <field name="partner_id" ref="pkg_vendor_my_klang"/>
-        <field name="sequence">20</field>
-        <field name="currency_id" ref="base.USD"/>
-        <field name="uom_id" ref="uom.product_uom_ton"/>
-        <field name="min_qty">15</field>
-        <field name="price">540.00</field>
-        <field name="delay">21</field>
-    </record>
     <record id="pkg_supplierinfo_my_klang_fluting_120_42" model="product.supplierinfo">
         <field name="product_tmpl_id" ref="pkg_product_paper_reel"/>
         <field name="product_id" ref="pkg_reel_fluting_120_42"/>
@@ -444,17 +367,6 @@
     <record id="pkg_supplierinfo_my_klang_fluting_120_54" model="product.supplierinfo">
         <field name="product_tmpl_id" ref="pkg_product_paper_reel"/>
         <field name="product_id" ref="pkg_reel_fluting_120_54"/>
-        <field name="partner_id" ref="pkg_vendor_my_klang"/>
-        <field name="sequence">20</field>
-        <field name="currency_id" ref="base.USD"/>
-        <field name="uom_id" ref="uom.product_uom_ton"/>
-        <field name="min_qty">15</field>
-        <field name="price">575.00</field>
-        <field name="delay">21</field>
-    </record>
-    <record id="pkg_supplierinfo_my_klang_fluting_120_60" model="product.supplierinfo">
-        <field name="product_tmpl_id" ref="pkg_product_paper_reel"/>
-        <field name="product_id" ref="pkg_reel_fluting_120_60"/>
         <field name="partner_id" ref="pkg_vendor_my_klang"/>
         <field name="sequence">20</field>
         <field name="currency_id" ref="base.USD"/>

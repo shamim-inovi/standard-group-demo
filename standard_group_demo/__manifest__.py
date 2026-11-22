@@ -8,7 +8,7 @@ Odoo.sh production build.
     """,
     'author': "Shamim Hossen",
     'category': 'Hidden',
-    'version': '20.0.2.17.0',
+    'version': '20.0.2.18.0',
     'license': 'LGPL-3',
     'depends': [
         'contacts',
