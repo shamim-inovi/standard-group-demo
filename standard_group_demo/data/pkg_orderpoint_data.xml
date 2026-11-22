@@ -32,8 +32,8 @@
             <field name="location_id" ref="stock.stock_location_stock"/>
             <field name="route_id" ref="purchase_stock.route_warehouse0_buy"/>
             <field name="trigger">manual</field>
-            <field name="product_min_qty">10000</field>
-            <field name="product_max_qty">30000</field>
+            <field name="product_min_qty">2000</field>
+            <field name="product_max_qty">7000</field>
             <field name="supplier_id" ref="pkg_supplierinfo_cn_huaxin_liner_150_42"/>
             <field name="replenishment_uom_id" ref="uom.product_uom_ton"/>
         </record>
@@ -43,8 +43,8 @@
             <field name="location_id" ref="stock.stock_location_stock"/>
             <field name="route_id" ref="purchase_stock.route_warehouse0_buy"/>
             <field name="trigger">manual</field>
-            <field name="product_min_qty">10000</field>
-            <field name="product_max_qty">30000</field>
+            <field name="product_min_qty">2000</field>
+            <field name="product_max_qty">7000</field>
             <field name="supplier_id" ref="pkg_supplierinfo_cn_huaxin_liner_150_48"/>
             <field name="replenishment_uom_id" ref="uom.product_uom_ton"/>
         </record>
@@ -54,8 +54,8 @@
             <field name="location_id" ref="stock.stock_location_stock"/>
             <field name="route_id" ref="purchase_stock.route_warehouse0_buy"/>
             <field name="trigger">manual</field>
-            <field name="product_min_qty">10000</field>
-            <field name="product_max_qty">30000</field>
+            <field name="product_min_qty">2000</field>
+            <field name="product_max_qty">7000</field>
             <field name="supplier_id" ref="pkg_supplierinfo_cn_huaxin_liner_150_54"/>
             <field name="replenishment_uom_id" ref="uom.product_uom_ton"/>
         </record>
@@ -65,8 +65,8 @@
             <field name="location_id" ref="stock.stock_location_stock"/>
             <field name="route_id" ref="purchase_stock.route_warehouse0_buy"/>
             <field name="trigger">manual</field>
-            <field name="product_min_qty">5000</field>
-            <field name="product_max_qty">25000</field>
+            <field name="product_min_qty">1000</field>
+            <field name="product_max_qty">5000</field>
             <field name="supplier_id" ref="pkg_supplierinfo_cn_huaxin_liner_200_42"/>
             <field name="replenishment_uom_id" ref="uom.product_uom_ton"/>
         </record>
@@ -76,8 +76,8 @@
             <field name="location_id" ref="stock.stock_location_stock"/>
             <field name="route_id" ref="purchase_stock.route_warehouse0_buy"/>
             <field name="trigger">manual</field>
-            <field name="product_min_qty">5000</field>
-            <field name="product_max_qty">25000</field>
+            <field name="product_min_qty">1000</field>
+            <field name="product_max_qty">5000</field>
             <field name="supplier_id" ref="pkg_supplierinfo_cn_huaxin_liner_200_48"/>
             <field name="replenishment_uom_id" ref="uom.product_uom_ton"/>
         </record>
@@ -87,8 +87,8 @@
             <field name="location_id" ref="stock.stock_location_stock"/>
             <field name="route_id" ref="purchase_stock.route_warehouse0_buy"/>
             <field name="trigger">manual</field>
-            <field name="product_min_qty">5000</field>
-            <field name="product_max_qty">25000</field>
+            <field name="product_min_qty">1000</field>
+            <field name="product_max_qty">5000</field>
             <field name="supplier_id" ref="pkg_supplierinfo_cn_huaxin_liner_200_54"/>
             <field name="replenishment_uom_id" ref="uom.product_uom_ton"/>
         </record>
@@ -98,8 +98,8 @@
             <field name="location_id" ref="stock.stock_location_stock"/>
             <field name="route_id" ref="purchase_stock.route_warehouse0_buy"/>
             <field name="trigger">manual</field>
-            <field name="product_min_qty">10000</field>
-            <field name="product_max_qty">30000</field>
+            <field name="product_min_qty">2000</field>
+            <field name="product_max_qty">7000</field>
             <field name="supplier_id" ref="pkg_supplierinfo_cn_huaxin_fluting_100_42"/>
             <field name="replenishment_uom_id" ref="uom.product_uom_ton"/>
         </record>
@@ -109,8 +109,8 @@
             <field name="location_id" ref="stock.stock_location_stock"/>
             <field name="route_id" ref="purchase_stock.route_warehouse0_buy"/>
             <field name="trigger">manual</field>
-            <field name="product_min_qty">10000</field>
-            <field name="product_max_qty">30000</field>
+            <field name="product_min_qty">2000</field>
+            <field name="product_max_qty">7000</field>
             <field name="supplier_id" ref="pkg_supplierinfo_cn_huaxin_fluting_100_48"/>
             <field name="replenishment_uom_id" ref="uom.product_uom_ton"/>
         </record>
@@ -120,8 +120,8 @@
             <field name="location_id" ref="stock.stock_location_stock"/>
             <field name="route_id" ref="purchase_stock.route_warehouse0_buy"/>
             <field name="trigger">manual</field>
-            <field name="product_min_qty">10000</field>
-            <field name="product_max_qty">30000</field>
+            <field name="product_min_qty">2000</field>
+            <field name="product_max_qty">7000</field>
             <field name="supplier_id" ref="pkg_supplierinfo_cn_huaxin_fluting_100_54"/>
             <field name="replenishment_uom_id" ref="uom.product_uom_ton"/>
         </record>
@@ -131,8 +131,8 @@
             <field name="location_id" ref="stock.stock_location_stock"/>
             <field name="route_id" ref="purchase_stock.route_warehouse0_buy"/>
             <field name="trigger">manual</field>
-            <field name="product_min_qty">5000</field>
-            <field name="product_max_qty">25000</field>
+            <field name="product_min_qty">1000</field>
+            <field name="product_max_qty">5000</field>
             <field name="supplier_id" ref="pkg_supplierinfo_cn_huaxin_fluting_120_42"/>
             <field name="replenishment_uom_id" ref="uom.product_uom_ton"/>
         </record>
@@ -142,8 +142,8 @@
             <field name="location_id" ref="stock.stock_location_stock"/>
             <field name="route_id" ref="purchase_stock.route_warehouse0_buy"/>
             <field name="trigger">manual</field>
-            <field name="product_min_qty">5000</field>
-            <field name="product_max_qty">25000</field>
+            <field name="product_min_qty">1000</field>
+            <field name="product_max_qty">5000</field>
             <field name="supplier_id" ref="pkg_supplierinfo_cn_huaxin_fluting_120_48"/>
             <field name="replenishment_uom_id" ref="uom.product_uom_ton"/>
         </record>
@@ -153,8 +153,8 @@
             <field name="location_id" ref="stock.stock_location_stock"/>
             <field name="route_id" ref="purchase_stock.route_warehouse0_buy"/>
             <field name="trigger">manual</field>
-            <field name="product_min_qty">5000</field>
-            <field name="product_max_qty">25000</field>
+            <field name="product_min_qty">1000</field>
+            <field name="product_max_qty">5000</field>
             <field name="supplier_id" ref="pkg_supplierinfo_cn_huaxin_fluting_120_54"/>
             <field name="replenishment_uom_id" ref="uom.product_uom_ton"/>
         </record>

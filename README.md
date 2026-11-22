@@ -169,15 +169,16 @@ the nightly scheduler to order it):
 
 | Product | Min (kg) | Max (kg) | Vendor | Rounded to |
 | --- | ---: | ---: | --- | --- |
-| Liner 150 GSM, each reel width | 10,000 | 30,000 | Huaxin (China, USD) | ton |
-| Liner 200 GSM, each reel width | 5,000 | 25,000 | Huaxin | ton |
-| Fluting 100 GSM, each reel width | 10,000 | 30,000 | Huaxin | ton |
-| Fluting 120 GSM, each reel width | 5,000 | 25,000 | Huaxin | ton |
+| Liner 150 GSM, each reel width | 2,000 | 7,000 | Huaxin (China, USD) | ton |
+| Liner 200 GSM, each reel width | 1,000 | 5,000 | Huaxin | ton |
+| Fluting 100 GSM, each reel width | 2,000 | 7,000 | Huaxin | ton |
+| Fluting 120 GSM, each reel width | 1,000 | 5,000 | Huaxin | ton |
 | Corrugation Starch | 250 | 1,000 | Teesta | bag 25 kg |
 | Flexo Ink - Black | 60 | 200 | Teesta | drum 20 kg |
 | Stitching Wire | 50 | 250 | Teesta | coil 25 kg |
 
-The importers sell from 1 t, 1 drum or 1 coil (20.0.2.27.0). With no stock, ordering all of them
+The importers sell from 1 t, 1 drum or 1 coil (20.0.2.27.0); the 20.0.2.28.0 update lowers the
+paper levels to these. With no stock, ordering all of them
 gives 2 RFQs: Huaxin in USD (12 paper lines) and Teesta (starch, ink, wire). To buy the paper from
 Malaysia instead, change the rule's vendor, or make the PO to Klang Valley. The 20.0.2.26.0 update
 moves the paper rules from the local mills to Huaxin.
