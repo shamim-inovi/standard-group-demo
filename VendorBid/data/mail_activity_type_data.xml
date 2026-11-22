@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- The managers' to-dos on a requisition, besides the email: due in 3 days, in their
+         activities (clock icon) and notified in Odoo. Done by the manager's decision. -->
+    <record id="mail_activity_type_rfp_approval" model="mail.activity.type">
+        <field name="name">Requisition Approval</field>
+        <field name="summary">Approve or reject the requisition</field>
+        <field name="res_model">supplies.rfp</field>
+        <field name="delay_count">3</field>
+        <field name="delay_unit">days</field>
+        <field name="delay_from">current_date</field>
+        <field name="icon">fact_check</field>
+        <field name="category">default</field>
+        <field name="sequence">50</field>
+    </record>
+    <record id="mail_activity_type_rfp_acceptance" model="mail.activity.type">
+        <field name="name">Quotation Acceptance</field>
+        <field name="summary">Accept a recommended quotation</field>
+        <field name="res_model">supplies.rfp</field>
+        <field name="delay_count">3</field>
+        <field name="delay_unit">days</field>
+        <field name="delay_from">current_date</field>
+        <field name="icon">handshake</field>
+        <field name="category">default</field>
+        <field name="sequence">51</field>
+    </record>
+</odoo>

@@ -19,6 +19,8 @@
         <field name="name">Shahidul Islam</field>
         <field name="login">shahidul@standardgroup.example.com</field>
         <field name="email">shahidul@standardgroup.example.com</field>
+        <!-- notifications (activities assigned to them) in Odoo, not as a second email -->
+        <field name="notification_type">inbox</field>
         <field name="function">Head of Procurement</field>
         <field name="company_id" ref="base.main_company"/>
         <field name="company_ids" eval="[(6, 0, [ref('base.main_company')])]"/>
@@ -29,6 +31,8 @@
         <field name="name">Farhana Rahman</field>
         <field name="login">farhana@standardgroup.example.com</field>
         <field name="email">farhana@standardgroup.example.com</field>
+        <!-- notifications (activities assigned to them) in Odoo, not as a second email -->
+        <field name="notification_type">inbox</field>
         <field name="function">Procurement Manager</field>
         <field name="company_id" ref="base.main_company"/>
         <field name="company_ids" eval="[(6, 0, [ref('base.main_company')])]"/>

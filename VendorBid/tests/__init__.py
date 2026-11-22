@@ -12,3 +12,4 @@ from . import test_mail_blacklist
 # from . import test_test_supplies_rfp_product_line
 # from . import test_controllers
 # from . import test_controllers
+from . import test_rfp_manager_activity

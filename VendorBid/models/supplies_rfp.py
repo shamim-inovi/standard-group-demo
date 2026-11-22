@@ -35,7 +35,7 @@ class SuppliesRfp(models.Model):
     """
 
     _name = 'supplies.rfp'
-    _inherit = ['mail.thread']
+    _inherit = ['mail.thread', 'mail.activity.mixin']
     _description = 'Purchase Requisition'
     _rec_name = 'rfp_number'
 
@@ -293,6 +293,9 @@ class SuppliesRfp(models.Model):
         }
         template = self.env.ref('VendorBid.email_template_model_supplies_rfp_submission').sudo()
         template.with_context(**contexts).send_mail(self.id, email_values=email_values)
+        self._schedule_manager_activity(
+            'VendorBid.mail_activity_type_rfp_approval',
+            f"Approve or reject {self.rfp_number}, submitted by {self.env.user.name}.")
 
     @rfp_state_flow('rejected', 'submitted')
     def action_return_to_draft(self):
@@ -303,6 +306,57 @@ class SuppliesRfp(models.Model):
             self: The current instance of the RFP record.
         """
         self.state = 'draft'
+
+    # the managers' activities, besides their email
+    MANAGER_ACTIVITIES = {
+        # activity type: the state it waits in
+        'VendorBid.mail_activity_type_rfp_approval': 'submitted',
+        'VendorBid.mail_activity_type_rfp_acceptance': 'recommendation',
+    }
+
+    def _activity_managers(self):
+        """The Procurement Managers who decide: not who raised the requisition (maker-checker),
+        unless there is no other manager"""
+        self.ensure_one()
+        group = self.env.ref('VendorBid.group_supplies_approver')
+        managers = self.env['res.users'].sudo().search([('all_group_ids', 'in', group.id), ('share', '=', False)])
+        return (managers - self.create_uid - self.submitted_by) or managers
+
+    def _schedule_manager_activity(self, type_xmlid, note):
+        """An activity for each manager, due in 3 days (the activity type), notified to them"""
+        activity_type = self.env.ref(type_xmlid, raise_if_not_found=False)
+        if not activity_type:
+            return
+        for rfp in self:
+            for manager in rfp._activity_managers():
+                rfp.sudo().activity_schedule(type_xmlid, date_deadline=activity_type._get_date_deadline(),
+                                             note=note, user_id=manager.id)
+
+    def _close_manager_activities(self, old_states):
+        """The requisition left the state an activity waits in: mark it done with what happened
+        (approved, rejected, accepted), or drop it (back to draft)"""
+        for type_xmlid, waiting_state in self.MANAGER_ACTIVITIES.items():
+            activity_type = self.env.ref(type_xmlid, raise_if_not_found=False)
+            if not activity_type:
+                continue
+            for rfp in self:
+                if old_states.get(rfp.id) != waiting_state or rfp.state == waiting_state:
+                    continue
+                activities = rfp.sudo().activity_ids.filtered(lambda a: a.activity_type_id == activity_type)
+                if not activities:
+                    continue
+                if rfp.state == 'draft':
+                    activities.unlink()
+                else:
+                    state = dict(rfp._fields['state']._description_selection(self.env)).get(rfp.state, rfp.state)
+                    activities.action_feedback(feedback=f"{state} by {self.env.user.name}")
+
+    def write(self, vals):
+        old_states = {rfp.id: rfp.state for rfp in self} if 'state' in vals else {}
+        res = super().write(vals)
+        if old_states:
+            self._close_manager_activities(old_states)
+        return res
 
     def _raised_by_current_user(self):
         """Whether the current user created or submitted this requisition"""
@@ -409,6 +463,9 @@ class SuppliesRfp(models.Model):
         }
         template = self.env.ref('VendorBid.email_template_model_supplies_rfp_recommended').sudo()
         template.with_context(**contexts).send_mail(self.id, email_values=email_values)
+        self._schedule_manager_activity(
+            'VendorBid.mail_activity_type_rfp_acceptance',
+            f"Quotations recommended for {self.rfp_number}: compare them and accept one.")
 
     def action_print_comparative_statement(self):
         """

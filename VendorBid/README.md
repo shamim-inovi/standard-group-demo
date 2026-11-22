@@ -18,6 +18,11 @@
 > - **Dashboard** ported to Owl 3 (`proxy`, signals, `useProps`, `this.` in templates) and Odoo's own
 >   Chart.js bundle (no CDN). jQuery is no longer in Odoo: the registration page uses the copy in
 >   `static/lib/jquery`.
+> - **Manager activities** (20.0.1.21.0): besides the email, each Procurement Manager gets an
+>   activity due in 3 days, notified in Odoo: *Requisition Approval* when a requisition is
+>   submitted, *Quotation Acceptance* when quotations are recommended (not for the manager who
+>   raised it, maker-checker). The decision marks it done (Approved / Rejected / Accepted by ...);
+>   back to draft drops it. Activity types in `data/mail_activity_type_data.xml`.
 > - Routes: `type='json'` -> `'jsonrpc'`; the OTP routes are `readonly=False` (`auth='none'` routes
 >   are read-only by default). QWeb `t-esc` -> `t-out`, `get_param` -> `get_str`.
 > - Python libraries: `pydantic`, `email-validator` (in the repository's `requirements.txt`).

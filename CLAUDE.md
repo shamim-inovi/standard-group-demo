@@ -122,6 +122,9 @@ Open points and ideas:
   the page numbers. Values in
   `purchase.order._get_comparative_statement()` (no `report.VendorBid.*` model: Odoo 20 refuses
   upper case in model names).
+- Manager activities (VendorBid 20.0.1.21.0): with the submission and recommendation emails, an
+  activity for each manager (not who raised it), due in 3 days, done by the decision. The demo
+  managers handle notifications in Odoo (`notification_type` inbox, standard_group_demo 20.0.2.25.0).
 - CS AI summary (VendorBid 20.0.1.20.0): requisition button "AI Summary" asks Odoo AI
   (`ai.session._get_direct_response`, IAP credits) for a short analysis of the CS data, stored in
   `supplies.rfp.cs_ai_summary` (editable "AI Summary" tab) and printed on the CS. Soft dependency:
