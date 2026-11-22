@@ -4,17 +4,15 @@ Select products or product variants. Then **Action > Update Sales Price**, and e
 between 1 and 100 %. The new sales price is cost x (1 + margin), rounded to the Product Price
 precision.
 
-- **A product with one variant**: the new price becomes its **Sales Price**.
-- **A variant of a product with several variants**: Odoo keeps one Sales Price per template, so
-  its variants cannot each have their own. The new price becomes a **fixed price rule** for that
-  variant on the chosen pricelist. An existing rule for the variant is updated: fixed price, no
-  dates, minimum quantity up to 1. Otherwise a new rule is created. The default pricelist is the
-  first one, the pricelist customers get. For Standard Group that is the "Standard Group Price
-  List".
-- **A product without a cost**: skipped. The notification says how many were skipped.
-- **Currency**: the cost is in the company currency. It is converted when the pricelist's
-  currency differs.
+- **Every product and variant gets it as its own Sales Price** (`lst_price`). In Odoo 20 each
+  variant stores its Sales Price, so the variants of a product with several variants each get
+  their own. A product with one variant also gets it as the product's Sales Price.
+- **A product without a cost**: its Sales Price becomes **0**. The notification says how many.
+- **Currency**: the cost is converted to the product's currency when they differ.
 
-The action is shown to Sales Administrators only. The Sales Price column of the variant list
-shows the template's shared price, so check a variant's own price on the pricelist (or on a
-quotation).
+The action is shown to Sales Administrators only.
+
+Odoo recomputes a variant's Sales Price (template Sales Price + attribute extra prices) when the
+product's Sales Price or an attribute's extra price changes: run the action again after that. A
+pricelist rule with a fixed price for the product (e.g. the carton prices on the "Standard Group
+Price List") still wins on a quotation with that pricelist.

@@ -7,22 +7,14 @@
             <form string="Update Sales Price">
                 <field name="product_ids" invisible="1"/>
                 <p class="text-muted">
-                    Sales price = cost x (1 + margin). Products without a cost are skipped.
+                    Sales Price = cost x (1 + margin), on each selected product and variant.
                 </p>
                 <group>
                     <field name="margin_percent"/>
-                    <field name="pricelist_id" invisible="not has_variants" required="has_variants"
-                           options="{'no_create': True}"/>
+                    <field name="product_count" string="Products / Variants"/>
                 </group>
-                <div class="alert alert-info" role="alert" invisible="not has_variants">
-                    <field name="variant_count" class="oe_inline"/> variant(s) of products with several variants:
-                    they share one Sales Price, so their new price is set as a fixed price on the pricelist.
-                    <span invisible="not single_count">
-                        The other <field name="single_count" class="oe_inline"/> get it as their Sales Price.
-                    </span>
-                </div>
                 <div class="alert alert-warning" role="alert" invisible="not no_cost_count">
-                    <field name="no_cost_count" class="oe_inline"/> product(s) without a cost: skipped.
+                    <field name="no_cost_count" class="oe_inline"/> product(s) without a cost: their Sales Price becomes 0.
                 </div>
                 <footer>
                     <button name="action_apply" type="object" string="Update" class="btn-primary" data-hotkey="q"/>

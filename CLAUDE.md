@@ -23,10 +23,10 @@ An Odoo 20 Enterprise demo for **Standard Group**, a Bangladesh corrugated carto
   spec is the variant's attributes (no extra fields); "Generate PI" button, "Proforma Invoice (BD)" report. Fields: its `README.md`.
   A dependency of `standard_group_demo`; `tools/gen_cartons.py` sets the carton variants' HS code
   (4819.10.00).
-- `sale_price_margin/`: Action > Update Sales Price on products / variants: cost + margin %
-  (1-100). A single-variant product gets it as its Sales Price; variants of a multi-variant
-  product (shared Sales Price in Odoo) as a fixed price on a pricelist. The carton prices of
-  `standard_group_demo` are `noupdate` (a module update keeps the prices set since).
+- `sale_price_margin/`: Action > Update Sales Price on products / variants: Sales Price
+  (`lst_price`, per variant in Odoo 20) = cost x (1 + margin %, 1-100), 0 without a cost. The
+  carton prices of `standard_group_demo` are `noupdate` pricelist rules (a module update keeps
+  the prices set since).
 - `carton_estimation/`: quotation "Estimation" button: carton L x W x H, ply, liner/fluting GSM,
   quantity, markup on cost -> blank, reel width (the least scrap suggested, the user can choose another;
   all widths compared), weight, materials, cost (the BoM formula of

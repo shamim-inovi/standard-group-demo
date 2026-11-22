@@ -1,4 +1,4 @@
-from odoo.exceptions import UserError, ValidationError
+from odoo.exceptions import ValidationError
 from odoo.fields import Command
 from odoo.tests import Form, TransactionCase, tagged
 
@@ -22,40 +22,35 @@ class TestPriceMargin(TransactionCase):
         cls.v3, cls.v5 = cls.template.product_variant_ids
         cls.v3.standard_price = 24.78
         cls.v5.standard_price = 40.0
-        cls.pricelist = cls.env['product.pricelist'].create({
-            'name': 'Price List',
-            'currency_id': cls.env.company.currency_id.id,
-            'item_ids': [Command.create({'applied_on': '0_product_variant', 'product_tmpl_id': cls.template.id,
-                                         'product_id': cls.v3.id, 'compute_price': 'fixed', 'fixed_price': 28.0})],
-        })
         cls.no_cost = cls.env['product.product'].create({'name': 'Free sample', 'list_price': 5.0})
 
     def _wizard(self, products, margin=50.0, model='product.product'):
         ctx = {'active_model': model, 'active_ids': products.ids}
         with Form(self.env['product.price.margin.wizard'].with_context(**ctx)) as form:
             form.margin_percent = margin
-            if form.has_variants:
-                form.pricelist_id = self.pricelist
         return form.record
-
-    def _price(self, product):
-        return self.pricelist._get_product_price(product, 1.0)
 
     def test_update(self):
         wizard = self._wizard(self.single | self.v3 | self.v5 | self.no_cost)
-        self.assertEqual((wizard.single_count, wizard.variant_count, wizard.no_cost_count), (2, 2, 1))
+        self.assertEqual((wizard.product_count, wizard.no_cost_count), (4, 1))
         action = wizard.action_apply()
-        self.assertEqual(action['params']['type'], 'warning', "one product skipped: no cost")
-        self.assertAlmostEqual(self.single.lst_price, 120.0, msg="single variant: its Sales Price")
-        self.assertAlmostEqual(self._price(self.v3), 37.17, msg="variant: the pricelist's rule, updated")
-        self.assertAlmostEqual(self._price(self.v5), 60.0, msg="variant: a new rule")
-        self.assertAlmostEqual(self.template.list_price, 28.0, msg="the shared Sales Price stays")
-        self.assertAlmostEqual(self.no_cost.lst_price, 5.0)
-        self.assertEqual(len(self.pricelist.item_ids), 2)
-        # again: the same rules, updated
+        self.assertEqual(action['params']['type'], 'warning', "one product without a cost")
+        self.assertAlmostEqual(self.single.lst_price, 120.0)
+        self.assertAlmostEqual(self.single.list_price, 120.0, msg="one variant: the product's Sales Price too")
+        self.assertAlmostEqual(self.v3.lst_price, 37.17, msg="each variant its own Sales Price")
+        self.assertAlmostEqual(self.v5.lst_price, 60.0)
+        self.assertAlmostEqual(self.template.list_price, 28.0, msg="the template's Sales Price stays")
+        self.assertEqual(self.no_cost.lst_price, 0.0, "no cost: Sales Price 0")
+        # the variant's Sales Price is what a quotation charges (no pricelist rule)
+        order = self.env['sale.order'].create({
+            'partner_id': self.env['res.partner'].create({'name': 'Apex'}).id,
+            'order_line': [Command.create({'product_id': self.v5.id})],
+        })
+        self.assertAlmostEqual(order.order_line.price_unit, 60.0)
+        # again: the new margin replaces the price
         self._wizard(self.v3 | self.v5, margin=10.0).action_apply()
-        self.assertEqual(len(self.pricelist.item_ids), 2)
-        self.assertAlmostEqual(self._price(self.v5), 44.0)
+        self.assertAlmostEqual(self.v5.lst_price, 44.0)
+        self.assertAlmostEqual(self.v3.lst_price, 27.26)
 
     def test_from_templates(self):
         wizard = self._wizard(self.template, model='product.template')
@@ -66,9 +61,3 @@ class TestPriceMargin(TransactionCase):
             self.env['product.price.margin.wizard'].create({'product_ids': [Command.set(self.single.ids)], 'margin_percent': 150})
         with self.assertRaises(ValidationError):
             self.env['product.price.margin.wizard'].create({'product_ids': [Command.set(self.single.ids)], 'margin_percent': 0})
-
-    def test_variants_need_pricelist(self):
-        wizard = self.env['product.price.margin.wizard'].create({
-            'product_ids': [Command.set(self.v3.ids)], 'margin_percent': 20, 'pricelist_id': False})
-        with self.assertRaises(UserError):
-            wizard.action_apply()

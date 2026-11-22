@@ -3,13 +3,11 @@
     'summary': "Action on products: set the sales price to the cost plus a margin %",
     'description': """
 Select products or product variants, Action > Update Sales Price, give a margin (1 to 100 %):
-the sales price becomes cost x (1 + margin). A product with one variant gets it as its Sales
-Price; a variant of a product with several variants (whose Sales Price is shared) gets it as a
-fixed price on the chosen pricelist.
+the Sales Price of each product and variant becomes cost x (1 + margin), 0 without a cost.
     """,
     'author': "Shamim Hossen",
     'category': 'Sales/Sales',
-    'version': '20.0.1.0.0',
+    'version': '20.0.1.1.0',
     'license': 'LGPL-3',
     'depends': ['sale'],
     'data': [
