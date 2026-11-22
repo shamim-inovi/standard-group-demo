@@ -8,7 +8,7 @@ Odoo.sh production build.
     """,
     'author': "Shamim Hossen",
     'category': 'Hidden',
-    'version': '20.0.2.14.0',
+    'version': '20.0.2.15.0',
     'license': 'LGPL-3',
     'depends': [
         'contacts',
@@ -36,6 +36,8 @@ Odoo.sh production build.
         'data/pkg_paper_stock_data.xml',
         # starch, ink and stitching wire: bought by bag/drum/coil, stocked in kg, by lot
         'data/pkg_consumable_data.xml',
+        # foreign suppliers (China, Singapore, Malaysia, Thailand), bought from in USD
+        'data/pkg_vendor_foreign_data.xml',
         # Inbound Transport: a landed cost, split per kg received
         'data/pkg_landed_cost_data.xml',
         # Carton Box: 18 variants (ply x size x paper grade), one BoM each (per 100), pricelist

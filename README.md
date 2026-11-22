@@ -134,6 +134,36 @@ Bought by the pack, stocked and consumed in kg:
 
 No opening stock and no cost: buy them in the demo before the first MO.
 
+## Foreign suppliers
+
+Four import suppliers (fictitious, `data/pkg_vendor_foreign_data.xml`). Each is a vendor with
+the Raw Materials product category, has the purchase currency **USD** (a PO to them is in USD) and
+an export sales contact:
+
+| Vendor | Country | Supplies | Contact |
+| --- | --- | --- | --- |
+| Dongguan Huaxin Kraft Paper Co., Ltd | China (Dongguan, Guangdong) | Kraft liner and fluting | Lin Mei, Export Sales Manager |
+| Straits Packaging Supplies Pte Ltd | Singapore | Flexo printing ink, stitching wire (trading house) | Daniel Tan, Regional Sales Manager |
+| Klang Valley Paperboard Sdn Bhd | Malaysia (Selangor) | Recycled kraft liner, testliner | Ahmad Faizal, Export Executive |
+| Chonburi Tapioca Industry Co., Ltd | Thailand (Chon Buri) | Tapioca corrugating starch | Suda Wongchai, Export Manager |
+
+Their vendor prices, in USD, come after the local vendors' (sequence 20): replenishment still buys
+locally, an import is a PO to that vendor.
+
+| Vendor | Product | Unit | Price (USD) | Min. qty | Lead time |
+| --- | --- | --- | ---: | ---: | ---: |
+| Huaxin (China) | Liner 150 / 200 GSM, every reel width | t | 700 / 730 | 20 t | 35 days |
+| Huaxin (China) | Fluting 100 / 120 GSM, every reel width | t | 530 / 560 | 20 t | 35 days |
+| Klang Valley (Malaysia) | Liner 150 / 200 GSM, every reel width | t | 715 / 745 | 15 t | 21 days |
+| Klang Valley (Malaysia) | Fluting 100 / 120 GSM, every reel width | t | 540 / 575 | 15 t | 21 days |
+| Straits (Singapore) | Flexo Ink - Black | Drum (20 kg) | 75 | 10 drums | 21 days |
+| Straits (Singapore) | Stitching Wire | Coil (25 kg) | 32 | 40 coils | 21 days |
+| Chonburi (Thailand) | Corrugation Starch | t | 590 | 25 t | 28 days |
+
+Paper prices are CIF Chattogram. Every price is a little under the cheapest local vendor's, at
+122 BDT per USD (China about 6 % less; Malaysia, Singapore and Thailand about 4-5 % less). For
+example liner 150 GSM: Shitalakshya 91 BDT/kg = 746 USD/t, Huaxin 700, Klang Valley 715.
+
 ## Transport: landed cost
 
 **Inbound Transport** (service, *Is a Landed Cost*, split **By Quantity**) adds the transport of a
