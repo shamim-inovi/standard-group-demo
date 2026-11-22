@@ -57,11 +57,10 @@ An Odoo 20 Enterprise demo for **Standard Group**, a Bangladesh corrugated carto
 - **Language**: the user writes Banglish; answer in Banglish (Bangla in English letters, not
   Bangla script). Code, commits and comments in English.
 - **Commit and push only when the user says so** ("commit kore push koro").
-  Then push **only `20.0`**: `git push origin 20.0`, and move the local `main` and `staging` to
-  it (`git branch -f main 20.0`, `git branch -f staging 20.0`), not pushed. Since 2026-11-22:
-  pushing the three branches at once started three Odoo.sh builds, over the trial's limit of
-  simultaneous builds, and the production (20.0) webhook was rejected; main and staging are
-  set to "Do nothing" on Odoo.sh. The remote must be `git@github-work:shamim-inovi/standard-group-demo.git`.
+  Then `git push origin 20.0`. `20.0` is the only branch (and GitHub's default) since
+  2026-11-22: pushing 20.0, main and staging at once started three Odoo.sh builds, over the
+  trial's limit of simultaneous builds, and the production webhook was rejected; main and
+  staging were deleted. The remote must be `git@github-work:shamim-inovi/standard-group-demo.git`.
   End commit messages with the Co-Authored-By line. Never commit `VendorBid-18.0.0.1.zip`.
 - **Bump the module version** on every change (`VendorBid/__manifest__.py` 20.0.1.x,
   `standard_group_demo/__manifest__.py` 20.0.2.x), so Odoo.sh updates the module on deploy.
