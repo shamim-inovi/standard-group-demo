@@ -5,7 +5,7 @@ from odoo.addons.standard_group_demo.hooks import ensure_usd_rate
 
 _logger = logging.getLogger(__name__)
 
-# kg: the lighter GSM used more; max - min is at least Huaxin's minimum order (20 t)
+# kg: the lighter GSM used more
 LEVELS = {'liner_150': (10000, 30000), 'liner_200': (5000, 25000),
           'fluting_100': (10000, 30000), 'fluting_120': (5000, 25000)}
 

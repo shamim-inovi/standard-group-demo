@@ -5,7 +5,7 @@
          Replenishment, and its Order button makes an RFQ to the vendor that brings the
          forecast back to the maximum, rounded up to whole units of that vendor (ton, bag, drum, coil).
          Paper per reel variant, imported from Huaxin (China, the cheapest) by the ton, the lighter
-         GSM used more; max - min is at least its minimum of 20 t (a container). Starch, ink and wire
+         GSM used more (it sells from 1 t). Starch, ink and wire
          from Teesta. noupdate: a module
          update keeps the levels set since. -->
     <!-- xml ids for the single variant of starch, ink and wire -->

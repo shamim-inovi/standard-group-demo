@@ -108,8 +108,7 @@
     <!-- Vendor prices in USD (at about 122 BDT per USD).
          Paper reels are imported only: China first (sequence 10, the cheapest: replenishment
          buys from it), Malaysia second (sequence 20, faster). Per metric ton CIF Chattogram, the
-         same for every reel width, a minimum of one container load (China 20 t, 35 days by sea;
-         Malaysia 15 t, 21 days).
+         same for every reel width, from 1 t (China 35 days by sea, Malaysia 21 days).
          Ink, wire and starch: after the local supplier Teesta (sequence 20), a little under its
          price (Singapore and Thailand about 4-5 %): replenishment buys them locally. -->
     <record id="pkg_supplierinfo_cn_huaxin_liner_150_42" model="product.supplierinfo">
@@ -119,7 +118,7 @@
         <field name="sequence">10</field>
         <field name="currency_id" ref="base.USD"/>
         <field name="uom_id" ref="uom.product_uom_ton"/>
-        <field name="min_qty">20</field>
+        <field name="min_qty">1</field>
         <field name="price">700.00</field>
         <field name="delay">35</field>
     </record>
@@ -130,7 +129,7 @@
         <field name="sequence">10</field>
         <field name="currency_id" ref="base.USD"/>
         <field name="uom_id" ref="uom.product_uom_ton"/>
-        <field name="min_qty">20</field>
+        <field name="min_qty">1</field>
         <field name="price">700.00</field>
         <field name="delay">35</field>
     </record>
@@ -141,7 +140,7 @@
         <field name="sequence">10</field>
         <field name="currency_id" ref="base.USD"/>
         <field name="uom_id" ref="uom.product_uom_ton"/>
-        <field name="min_qty">20</field>
+        <field name="min_qty">1</field>
         <field name="price">700.00</field>
         <field name="delay">35</field>
     </record>
@@ -152,7 +151,7 @@
         <field name="sequence">10</field>
         <field name="currency_id" ref="base.USD"/>
         <field name="uom_id" ref="uom.product_uom_ton"/>
-        <field name="min_qty">20</field>
+        <field name="min_qty">1</field>
         <field name="price">730.00</field>
         <field name="delay">35</field>
     </record>
@@ -163,7 +162,7 @@
         <field name="sequence">10</field>
         <field name="currency_id" ref="base.USD"/>
         <field name="uom_id" ref="uom.product_uom_ton"/>
-        <field name="min_qty">20</field>
+        <field name="min_qty">1</field>
         <field name="price">730.00</field>
         <field name="delay">35</field>
     </record>
@@ -174,7 +173,7 @@
         <field name="sequence">10</field>
         <field name="currency_id" ref="base.USD"/>
         <field name="uom_id" ref="uom.product_uom_ton"/>
-        <field name="min_qty">20</field>
+        <field name="min_qty">1</field>
         <field name="price">730.00</field>
         <field name="delay">35</field>
     </record>
@@ -185,7 +184,7 @@
         <field name="sequence">10</field>
         <field name="currency_id" ref="base.USD"/>
         <field name="uom_id" ref="uom.product_uom_ton"/>
-        <field name="min_qty">20</field>
+        <field name="min_qty">1</field>
         <field name="price">530.00</field>
         <field name="delay">35</field>
     </record>
@@ -196,7 +195,7 @@
         <field name="sequence">10</field>
         <field name="currency_id" ref="base.USD"/>
         <field name="uom_id" ref="uom.product_uom_ton"/>
-        <field name="min_qty">20</field>
+        <field name="min_qty">1</field>
         <field name="price">530.00</field>
         <field name="delay">35</field>
     </record>
@@ -207,7 +206,7 @@
         <field name="sequence">10</field>
         <field name="currency_id" ref="base.USD"/>
         <field name="uom_id" ref="uom.product_uom_ton"/>
-        <field name="min_qty">20</field>
+        <field name="min_qty">1</field>
         <field name="price">530.00</field>
         <field name="delay">35</field>
     </record>
@@ -218,7 +217,7 @@
         <field name="sequence">10</field>
         <field name="currency_id" ref="base.USD"/>
         <field name="uom_id" ref="uom.product_uom_ton"/>
-        <field name="min_qty">20</field>
+        <field name="min_qty">1</field>
         <field name="price">560.00</field>
         <field name="delay">35</field>
     </record>
@@ -229,7 +228,7 @@
         <field name="sequence">10</field>
         <field name="currency_id" ref="base.USD"/>
         <field name="uom_id" ref="uom.product_uom_ton"/>
-        <field name="min_qty">20</field>
+        <field name="min_qty">1</field>
         <field name="price">560.00</field>
         <field name="delay">35</field>
     </record>
@@ -240,7 +239,7 @@
         <field name="sequence">10</field>
         <field name="currency_id" ref="base.USD"/>
         <field name="uom_id" ref="uom.product_uom_ton"/>
-        <field name="min_qty">20</field>
+        <field name="min_qty">1</field>
         <field name="price">560.00</field>
         <field name="delay">35</field>
     </record>
@@ -251,7 +250,7 @@
         <field name="sequence">20</field>
         <field name="currency_id" ref="base.USD"/>
         <field name="uom_id" ref="uom.product_uom_ton"/>
-        <field name="min_qty">15</field>
+        <field name="min_qty">1</field>
         <field name="price">715.00</field>
         <field name="delay">21</field>
     </record>
@@ -262,7 +261,7 @@
         <field name="sequence">20</field>
         <field name="currency_id" ref="base.USD"/>
         <field name="uom_id" ref="uom.product_uom_ton"/>
-        <field name="min_qty">15</field>
+        <field name="min_qty">1</field>
         <field name="price">715.00</field>
         <field name="delay">21</field>
     </record>
@@ -273,7 +272,7 @@
         <field name="sequence">20</field>
         <field name="currency_id" ref="base.USD"/>
         <field name="uom_id" ref="uom.product_uom_ton"/>
-        <field name="min_qty">15</field>
+        <field name="min_qty">1</field>
         <field name="price">715.00</field>
         <field name="delay">21</field>
     </record>
@@ -284,7 +283,7 @@
         <field name="sequence">20</field>
         <field name="currency_id" ref="base.USD"/>
         <field name="uom_id" ref="uom.product_uom_ton"/>
-        <field name="min_qty">15</field>
+        <field name="min_qty">1</field>
         <field name="price">745.00</field>
         <field name="delay">21</field>
     </record>
@@ -295,7 +294,7 @@
         <field name="sequence">20</field>
         <field name="currency_id" ref="base.USD"/>
         <field name="uom_id" ref="uom.product_uom_ton"/>
-        <field name="min_qty">15</field>
+        <field name="min_qty">1</field>
         <field name="price">745.00</field>
         <field name="delay">21</field>
     </record>
@@ -306,7 +305,7 @@
         <field name="sequence">20</field>
         <field name="currency_id" ref="base.USD"/>
         <field name="uom_id" ref="uom.product_uom_ton"/>
-        <field name="min_qty">15</field>
+        <field name="min_qty">1</field>
         <field name="price">745.00</field>
         <field name="delay">21</field>
     </record>
@@ -317,7 +316,7 @@
         <field name="sequence">20</field>
         <field name="currency_id" ref="base.USD"/>
         <field name="uom_id" ref="uom.product_uom_ton"/>
-        <field name="min_qty">15</field>
+        <field name="min_qty">1</field>
         <field name="price">540.00</field>
         <field name="delay">21</field>
     </record>
@@ -328,7 +327,7 @@
         <field name="sequence">20</field>
         <field name="currency_id" ref="base.USD"/>
         <field name="uom_id" ref="uom.product_uom_ton"/>
-        <field name="min_qty">15</field>
+        <field name="min_qty">1</field>
         <field name="price">540.00</field>
         <field name="delay">21</field>
     </record>
@@ -339,7 +338,7 @@
         <field name="sequence">20</field>
         <field name="currency_id" ref="base.USD"/>
         <field name="uom_id" ref="uom.product_uom_ton"/>
-        <field name="min_qty">15</field>
+        <field name="min_qty">1</field>
         <field name="price">540.00</field>
         <field name="delay">21</field>
     </record>
@@ -350,7 +349,7 @@
         <field name="sequence">20</field>
         <field name="currency_id" ref="base.USD"/>
         <field name="uom_id" ref="uom.product_uom_ton"/>
-        <field name="min_qty">15</field>
+        <field name="min_qty">1</field>
         <field name="price">575.00</field>
         <field name="delay">21</field>
     </record>
@@ -361,7 +360,7 @@
         <field name="sequence">20</field>
         <field name="currency_id" ref="base.USD"/>
         <field name="uom_id" ref="uom.product_uom_ton"/>
-        <field name="min_qty">15</field>
+        <field name="min_qty">1</field>
         <field name="price">575.00</field>
         <field name="delay">21</field>
     </record>
@@ -372,7 +371,7 @@
         <field name="sequence">20</field>
         <field name="currency_id" ref="base.USD"/>
         <field name="uom_id" ref="uom.product_uom_ton"/>
-        <field name="min_qty">15</field>
+        <field name="min_qty">1</field>
         <field name="price">575.00</field>
         <field name="delay">21</field>
     </record>
@@ -384,7 +383,7 @@
         <field name="sequence">20</field>
         <field name="currency_id" ref="base.USD"/>
         <field name="uom_id" ref="pkg_uom_drum_20"/>
-        <field name="min_qty">10</field>
+        <field name="min_qty">1</field>
         <field name="price">75.00</field>
         <field name="delay">21</field>
     </record>
@@ -394,7 +393,7 @@
         <field name="sequence">20</field>
         <field name="currency_id" ref="base.USD"/>
         <field name="uom_id" ref="pkg_uom_coil_25"/>
-        <field name="min_qty">40</field>
+        <field name="min_qty">1</field>
         <field name="price">32.00</field>
         <field name="delay">21</field>
     </record>
@@ -404,7 +403,7 @@
         <field name="sequence">20</field>
         <field name="currency_id" ref="base.USD"/>
         <field name="uom_id" ref="uom.product_uom_ton"/>
-        <field name="min_qty">25</field>
+        <field name="min_qty">1</field>
         <field name="price">590.00</field>
         <field name="delay">28</field>
     </record>

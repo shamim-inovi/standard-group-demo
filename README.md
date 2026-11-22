@@ -37,7 +37,7 @@ Variants are *Paper Type x GSM x Deckle*. Attribute value exclusions keep only t
 (liner is 150/200 GSM, fluting 100/120 GSM), in 3 reel widths (42", 48", 54"): **12 variants**.
 The deckle (reel width) does not change the price.
 
-| Paper | Huaxin, China (USD/t, min. 20 t, 35 days) | Klang Valley, Malaysia (USD/t, min. 15 t, 21 days) |
+| Paper | Huaxin, China (USD/t, min. 1 t, 35 days) | Klang Valley, Malaysia (USD/t, min. 1 t, 21 days) |
 | --- | ---: | ---: |
 | Liner 150 GSM, every width | 700 | 715 |
 | Liner 200 GSM, every width | 730 | 745 |
@@ -147,13 +147,13 @@ replenishment buys those locally, an import is a PO to that vendor.
 
 | Vendor | Product | Unit | Price (USD) | Min. qty | Lead time |
 | --- | --- | --- | ---: | ---: | ---: |
-| Huaxin (China) | Liner 150 / 200 GSM, every reel width | t | 700 / 730 | 20 t | 35 days |
-| Huaxin (China) | Fluting 100 / 120 GSM, every reel width | t | 530 / 560 | 20 t | 35 days |
-| Klang Valley (Malaysia) | Liner 150 / 200 GSM, every reel width | t | 715 / 745 | 15 t | 21 days |
-| Klang Valley (Malaysia) | Fluting 100 / 120 GSM, every reel width | t | 540 / 575 | 15 t | 21 days |
-| Straits (Singapore) | Flexo Ink - Black | Drum (20 kg) | 75 | 10 drums | 21 days |
-| Straits (Singapore) | Stitching Wire | Coil (25 kg) | 32 | 40 coils | 21 days |
-| Chonburi (Thailand) | Corrugation Starch | t | 590 | 25 t | 28 days |
+| Huaxin (China) | Liner 150 / 200 GSM, every reel width | t | 700 / 730 | 1 t | 35 days |
+| Huaxin (China) | Fluting 100 / 120 GSM, every reel width | t | 530 / 560 | 1 t | 35 days |
+| Klang Valley (Malaysia) | Liner 150 / 200 GSM, every reel width | t | 715 / 745 | 1 t | 21 days |
+| Klang Valley (Malaysia) | Fluting 100 / 120 GSM, every reel width | t | 540 / 575 | 1 t | 21 days |
+| Straits (Singapore) | Flexo Ink - Black | Drum (20 kg) | 75 | 1 drum | 21 days |
+| Straits (Singapore) | Stitching Wire | Coil (25 kg) | 32 | 1 coil | 21 days |
+| Chonburi (Thailand) | Corrugation Starch | t | 590 | 1 t | 28 days |
 
 Paper prices are CIF Chattogram. Ink, wire and starch are a little under Teesta's price, at
 122 BDT per USD (about 4-5 % less).
@@ -177,7 +177,7 @@ the nightly scheduler to order it):
 | Flexo Ink - Black | 60 | 200 | Teesta | drum 20 kg |
 | Stitching Wire | 50 | 250 | Teesta | coil 25 kg |
 
-Max - min is at least Huaxin's minimum of 20 t (a container). With no stock, ordering all of them
+The importers sell from 1 t, 1 drum or 1 coil (20.0.2.27.0). With no stock, ordering all of them
 gives 2 RFQs: Huaxin in USD (12 paper lines) and Teesta (starch, ink, wire). To buy the paper from
 Malaysia instead, change the rule's vendor, or make the PO to Klang Valley. The 20.0.2.26.0 update
 moves the paper rules from the local mills to Huaxin.
