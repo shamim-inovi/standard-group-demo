@@ -1,0 +1,240 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Reordering rules for every raw material, in the main warehouse's stock, in kg (the stock
+         unit), by the Buy route: below the minimum, an RFQ to the local vendor brings the forecast back
+         to the maximum, rounded up to whole units of that vendor (reel, bag, drum, coil).
+         Paper per reel variant, the lighter GSM used more: liner from Shitalakshya (cheaper on
+         liner, 500 kg reels), fluting from Rupsha (cheaper on fluting, 450 kg reels); max - min
+         is at least their minimum of 10 reels. Starch, ink and wire from Teesta. noupdate: a module
+         update keeps the levels set since. -->
+    <!-- xml ids for the single variant of starch, ink and wire -->
+    <function model="ir.model.data" name="_update_xmlids">
+        <value model="base" eval="[{
+            'xml_id': 'standard_group_demo.pkg_product_starch_variant',
+            'record': obj().env.ref('standard_group_demo.pkg_product_starch').product_variant_id,
+            'noupdate': False,
+        }, {
+            'xml_id': 'standard_group_demo.pkg_product_ink_black_variant',
+            'record': obj().env.ref('standard_group_demo.pkg_product_ink_black').product_variant_id,
+            'noupdate': False,
+        }, {
+            'xml_id': 'standard_group_demo.pkg_product_stitching_wire_variant',
+            'record': obj().env.ref('standard_group_demo.pkg_product_stitching_wire').product_variant_id,
+            'noupdate': False,
+        }]"/>
+    </function>
+
+    <data noupdate="1">
+        <record id="pkg_orderpoint_reel_liner_150_42" model="stock.warehouse.orderpoint">
+            <field name="product_id" ref="pkg_reel_liner_150_42"/>
+            <field name="warehouse_id" ref="stock.warehouse0"/>
+            <field name="location_id" ref="stock.stock_location_stock"/>
+            <field name="route_id" ref="purchase_stock.route_warehouse0_buy"/>
+            <field name="trigger">auto</field>
+            <field name="product_min_qty">2000</field>
+            <field name="product_max_qty">7000</field>
+            <field name="supplier_id" ref="pkg_supplierinfo_shitalakshya_liner_150_42"/>
+            <field name="replenishment_uom_id" ref="pkg_uom_reel_shitalakshya"/>
+        </record>
+        <record id="pkg_orderpoint_reel_liner_150_48" model="stock.warehouse.orderpoint">
+            <field name="product_id" ref="pkg_reel_liner_150_48"/>
+            <field name="warehouse_id" ref="stock.warehouse0"/>
+            <field name="location_id" ref="stock.stock_location_stock"/>
+            <field name="route_id" ref="purchase_stock.route_warehouse0_buy"/>
+            <field name="trigger">auto</field>
+            <field name="product_min_qty">2000</field>
+            <field name="product_max_qty">7000</field>
+            <field name="supplier_id" ref="pkg_supplierinfo_shitalakshya_liner_150_48"/>
+            <field name="replenishment_uom_id" ref="pkg_uom_reel_shitalakshya"/>
+        </record>
+        <record id="pkg_orderpoint_reel_liner_150_54" model="stock.warehouse.orderpoint">
+            <field name="product_id" ref="pkg_reel_liner_150_54"/>
+            <field name="warehouse_id" ref="stock.warehouse0"/>
+            <field name="location_id" ref="stock.stock_location_stock"/>
+            <field name="route_id" ref="purchase_stock.route_warehouse0_buy"/>
+            <field name="trigger">auto</field>
+            <field name="product_min_qty">2000</field>
+            <field name="product_max_qty">7000</field>
+            <field name="supplier_id" ref="pkg_supplierinfo_shitalakshya_liner_150_54"/>
+            <field name="replenishment_uom_id" ref="pkg_uom_reel_shitalakshya"/>
+        </record>
+        <record id="pkg_orderpoint_reel_liner_150_60" model="stock.warehouse.orderpoint">
+            <field name="product_id" ref="pkg_reel_liner_150_60"/>
+            <field name="warehouse_id" ref="stock.warehouse0"/>
+            <field name="location_id" ref="stock.stock_location_stock"/>
+            <field name="route_id" ref="purchase_stock.route_warehouse0_buy"/>
+            <field name="trigger">auto</field>
+            <field name="product_min_qty">2000</field>
+            <field name="product_max_qty">7000</field>
+            <field name="supplier_id" ref="pkg_supplierinfo_shitalakshya_liner_150_60"/>
+            <field name="replenishment_uom_id" ref="pkg_uom_reel_shitalakshya"/>
+        </record>
+        <record id="pkg_orderpoint_reel_liner_200_42" model="stock.warehouse.orderpoint">
+            <field name="product_id" ref="pkg_reel_liner_200_42"/>
+            <field name="warehouse_id" ref="stock.warehouse0"/>
+            <field name="location_id" ref="stock.stock_location_stock"/>
+            <field name="route_id" ref="purchase_stock.route_warehouse0_buy"/>
+            <field name="trigger">auto</field>
+            <field name="product_min_qty">1000</field>
+            <field name="product_max_qty">6000</field>
+            <field name="supplier_id" ref="pkg_supplierinfo_shitalakshya_liner_200_42"/>
+            <field name="replenishment_uom_id" ref="pkg_uom_reel_shitalakshya"/>
+        </record>
+        <record id="pkg_orderpoint_reel_liner_200_48" model="stock.warehouse.orderpoint">
+            <field name="product_id" ref="pkg_reel_liner_200_48"/>
+            <field name="warehouse_id" ref="stock.warehouse0"/>
+            <field name="location_id" ref="stock.stock_location_stock"/>
+            <field name="route_id" ref="purchase_stock.route_warehouse0_buy"/>
+            <field name="trigger">auto</field>
+            <field name="product_min_qty">1000</field>
+            <field name="product_max_qty">6000</field>
+            <field name="supplier_id" ref="pkg_supplierinfo_shitalakshya_liner_200_48"/>
+            <field name="replenishment_uom_id" ref="pkg_uom_reel_shitalakshya"/>
+        </record>
+        <record id="pkg_orderpoint_reel_liner_200_54" model="stock.warehouse.orderpoint">
+            <field name="product_id" ref="pkg_reel_liner_200_54"/>
+            <field name="warehouse_id" ref="stock.warehouse0"/>
+            <field name="location_id" ref="stock.stock_location_stock"/>
+            <field name="route_id" ref="purchase_stock.route_warehouse0_buy"/>
+            <field name="trigger">auto</field>
+            <field name="product_min_qty">1000</field>
+            <field name="product_max_qty">6000</field>
+            <field name="supplier_id" ref="pkg_supplierinfo_shitalakshya_liner_200_54"/>
+            <field name="replenishment_uom_id" ref="pkg_uom_reel_shitalakshya"/>
+        </record>
+        <record id="pkg_orderpoint_reel_liner_200_60" model="stock.warehouse.orderpoint">
+            <field name="product_id" ref="pkg_reel_liner_200_60"/>
+            <field name="warehouse_id" ref="stock.warehouse0"/>
+            <field name="location_id" ref="stock.stock_location_stock"/>
+            <field name="route_id" ref="purchase_stock.route_warehouse0_buy"/>
+            <field name="trigger">auto</field>
+            <field name="product_min_qty">1000</field>
+            <field name="product_max_qty">6000</field>
+            <field name="supplier_id" ref="pkg_supplierinfo_shitalakshya_liner_200_60"/>
+            <field name="replenishment_uom_id" ref="pkg_uom_reel_shitalakshya"/>
+        </record>
+        <record id="pkg_orderpoint_reel_fluting_100_42" model="stock.warehouse.orderpoint">
+            <field name="product_id" ref="pkg_reel_fluting_100_42"/>
+            <field name="warehouse_id" ref="stock.warehouse0"/>
+            <field name="location_id" ref="stock.stock_location_stock"/>
+            <field name="route_id" ref="purchase_stock.route_warehouse0_buy"/>
+            <field name="trigger">auto</field>
+            <field name="product_min_qty">2000</field>
+            <field name="product_max_qty">6500</field>
+            <field name="supplier_id" ref="pkg_supplierinfo_rupsha_fluting_100_42"/>
+            <field name="replenishment_uom_id" ref="pkg_uom_reel_rupsha"/>
+        </record>
+        <record id="pkg_orderpoint_reel_fluting_100_48" model="stock.warehouse.orderpoint">
+            <field name="product_id" ref="pkg_reel_fluting_100_48"/>
+            <field name="warehouse_id" ref="stock.warehouse0"/>
+            <field name="location_id" ref="stock.stock_location_stock"/>
+            <field name="route_id" ref="purchase_stock.route_warehouse0_buy"/>
+            <field name="trigger">auto</field>
+            <field name="product_min_qty">2000</field>
+            <field name="product_max_qty">6500</field>
+            <field name="supplier_id" ref="pkg_supplierinfo_rupsha_fluting_100_48"/>
+            <field name="replenishment_uom_id" ref="pkg_uom_reel_rupsha"/>
+        </record>
+        <record id="pkg_orderpoint_reel_fluting_100_54" model="stock.warehouse.orderpoint">
+            <field name="product_id" ref="pkg_reel_fluting_100_54"/>
+            <field name="warehouse_id" ref="stock.warehouse0"/>
+            <field name="location_id" ref="stock.stock_location_stock"/>
+            <field name="route_id" ref="purchase_stock.route_warehouse0_buy"/>
+            <field name="trigger">auto</field>
+            <field name="product_min_qty">2000</field>
+            <field name="product_max_qty">6500</field>
+            <field name="supplier_id" ref="pkg_supplierinfo_rupsha_fluting_100_54"/>
+            <field name="replenishment_uom_id" ref="pkg_uom_reel_rupsha"/>
+        </record>
+        <record id="pkg_orderpoint_reel_fluting_100_60" model="stock.warehouse.orderpoint">
+            <field name="product_id" ref="pkg_reel_fluting_100_60"/>
+            <field name="warehouse_id" ref="stock.warehouse0"/>
+            <field name="location_id" ref="stock.stock_location_stock"/>
+            <field name="route_id" ref="purchase_stock.route_warehouse0_buy"/>
+            <field name="trigger">auto</field>
+            <field name="product_min_qty">2000</field>
+            <field name="product_max_qty">6500</field>
+            <field name="supplier_id" ref="pkg_supplierinfo_rupsha_fluting_100_60"/>
+            <field name="replenishment_uom_id" ref="pkg_uom_reel_rupsha"/>
+        </record>
+        <record id="pkg_orderpoint_reel_fluting_120_42" model="stock.warehouse.orderpoint">
+            <field name="product_id" ref="pkg_reel_fluting_120_42"/>
+            <field name="warehouse_id" ref="stock.warehouse0"/>
+            <field name="location_id" ref="stock.stock_location_stock"/>
+            <field name="route_id" ref="purchase_stock.route_warehouse0_buy"/>
+            <field name="trigger">auto</field>
+            <field name="product_min_qty">1000</field>
+            <field name="product_max_qty">5500</field>
+            <field name="supplier_id" ref="pkg_supplierinfo_rupsha_fluting_120_42"/>
+            <field name="replenishment_uom_id" ref="pkg_uom_reel_rupsha"/>
+        </record>
+        <record id="pkg_orderpoint_reel_fluting_120_48" model="stock.warehouse.orderpoint">
+            <field name="product_id" ref="pkg_reel_fluting_120_48"/>
+            <field name="warehouse_id" ref="stock.warehouse0"/>
+            <field name="location_id" ref="stock.stock_location_stock"/>
+            <field name="route_id" ref="purchase_stock.route_warehouse0_buy"/>
+            <field name="trigger">auto</field>
+            <field name="product_min_qty">1000</field>
+            <field name="product_max_qty">5500</field>
+            <field name="supplier_id" ref="pkg_supplierinfo_rupsha_fluting_120_48"/>
+            <field name="replenishment_uom_id" ref="pkg_uom_reel_rupsha"/>
+        </record>
+        <record id="pkg_orderpoint_reel_fluting_120_54" model="stock.warehouse.orderpoint">
+            <field name="product_id" ref="pkg_reel_fluting_120_54"/>
+            <field name="warehouse_id" ref="stock.warehouse0"/>
+            <field name="location_id" ref="stock.stock_location_stock"/>
+            <field name="route_id" ref="purchase_stock.route_warehouse0_buy"/>
+            <field name="trigger">auto</field>
+            <field name="product_min_qty">1000</field>
+            <field name="product_max_qty">5500</field>
+            <field name="supplier_id" ref="pkg_supplierinfo_rupsha_fluting_120_54"/>
+            <field name="replenishment_uom_id" ref="pkg_uom_reel_rupsha"/>
+        </record>
+        <record id="pkg_orderpoint_reel_fluting_120_60" model="stock.warehouse.orderpoint">
+            <field name="product_id" ref="pkg_reel_fluting_120_60"/>
+            <field name="warehouse_id" ref="stock.warehouse0"/>
+            <field name="location_id" ref="stock.stock_location_stock"/>
+            <field name="route_id" ref="purchase_stock.route_warehouse0_buy"/>
+            <field name="trigger">auto</field>
+            <field name="product_min_qty">1000</field>
+            <field name="product_max_qty">5500</field>
+            <field name="supplier_id" ref="pkg_supplierinfo_rupsha_fluting_120_60"/>
+            <field name="replenishment_uom_id" ref="pkg_uom_reel_rupsha"/>
+        </record>
+
+        <!-- Starch 10 to 40 bags, ink 3 to 10 drums, wire 2 to 10 coils -->
+        <record id="pkg_orderpoint_starch" model="stock.warehouse.orderpoint">
+            <field name="product_id" ref="pkg_product_starch_variant"/>
+            <field name="warehouse_id" ref="stock.warehouse0"/>
+            <field name="location_id" ref="stock.stock_location_stock"/>
+            <field name="route_id" ref="purchase_stock.route_warehouse0_buy"/>
+            <field name="trigger">auto</field>
+            <field name="product_min_qty">250</field>
+            <field name="product_max_qty">1000</field>
+            <field name="supplier_id" ref="pkg_supplierinfo_teesta_starch"/>
+            <field name="replenishment_uom_id" ref="pkg_uom_bag_25"/>
+        </record>
+        <record id="pkg_orderpoint_ink_black" model="stock.warehouse.orderpoint">
+            <field name="product_id" ref="pkg_product_ink_black_variant"/>
+            <field name="warehouse_id" ref="stock.warehouse0"/>
+            <field name="location_id" ref="stock.stock_location_stock"/>
+            <field name="route_id" ref="purchase_stock.route_warehouse0_buy"/>
+            <field name="trigger">auto</field>
+            <field name="product_min_qty">60</field>
+            <field name="product_max_qty">200</field>
+            <field name="supplier_id" ref="pkg_supplierinfo_teesta_ink_black"/>
+            <field name="replenishment_uom_id" ref="pkg_uom_drum_20"/>
+        </record>
+        <record id="pkg_orderpoint_stitching_wire" model="stock.warehouse.orderpoint">
+            <field name="product_id" ref="pkg_product_stitching_wire_variant"/>
+            <field name="warehouse_id" ref="stock.warehouse0"/>
+            <field name="location_id" ref="stock.stock_location_stock"/>
+            <field name="route_id" ref="purchase_stock.route_warehouse0_buy"/>
+            <field name="trigger">auto</field>
+            <field name="product_min_qty">50</field>
+            <field name="product_max_qty">250</field>
+            <field name="supplier_id" ref="pkg_supplierinfo_teesta_stitching_wire"/>
+            <field name="replenishment_uom_id" ref="pkg_uom_coil_25"/>
+        </record>
+    </data>
+</odoo>

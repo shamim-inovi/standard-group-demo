@@ -164,6 +164,28 @@ Paper prices are CIF Chattogram. Every price is a little under the cheapest loca
 122 BDT per USD (China about 6 % less; Malaysia, Singapore and Thailand about 4-5 % less). For
 example liner 150 GSM: Shitalakshya 91 BDT/kg = 746 USD/t, Huaxin 700, Klang Valley 715.
 
+## Reordering rules
+
+Every raw material has a reordering rule (`data/pkg_orderpoint_data.xml`, `noupdate`: levels
+changed in Odoo stay). The rules are in the main warehouse's stock, in kg, by the Buy route,
+trigger **Auto**. When the forecast drops under the minimum, the scheduler (every night, or
+Inventory > Operations > Run Scheduler) makes an RFQ to the local vendor up to the maximum, in
+whole units of that vendor:
+
+| Product | Min (kg) | Max (kg) | Vendor | Rounded to |
+| --- | ---: | ---: | --- | --- |
+| Liner 150 GSM, each reel width | 2,000 | 7,000 | Shitalakshya (cheaper on liner) | reel ~500 kg |
+| Liner 200 GSM, each reel width | 1,000 | 6,000 | Shitalakshya | reel ~500 kg |
+| Fluting 100 GSM, each reel width | 2,000 | 6,500 | Rupsha (cheaper on fluting) | reel ~450 kg |
+| Fluting 120 GSM, each reel width | 1,000 | 5,500 | Rupsha | reel ~450 kg |
+| Corrugation Starch | 250 | 1,000 | Teesta | bag 25 kg |
+| Flexo Ink - Black | 60 | 200 | Teesta | drum 20 kg |
+| Stitching Wire | 50 | 250 | Teesta | coil 25 kg |
+
+Max - min is at least the mills' minimum of 10 reels. With the opening stock, the first run gives
+3 RFQs: Shitalakshya (6 liner lines), Rupsha (7 fluting lines), Teesta (starch, ink, wire).
+To buy abroad instead, change the rule's vendor, or make the PO to the foreign supplier.
+
 ## Transport: landed cost
 
 **Inbound Transport** (service, *Is a Landed Cost*, split **By Quantity**) adds the transport of a
