@@ -7,7 +7,7 @@
          Estimation, one at a time).
          - Ply: 3 ply = 2 liners + 1 fluting (5 ply = 3 + 2, 7 ply = 4 + 3: values for the Estimation)
          - Size: inside L x W x H (mm), regular slotted carton (RSC), 1-colour print, stitched
-         - Paper Grade: Standard = liner 150 + fluting 120 GSM, Heavy = liner 200 + fluting 120 GSM
+         - Paper Grade: Standard = liner 150 + fluting 100 GSM, Heavy = liner 200 + fluting 120 GSM
 
          BoM per 100 cartons (kg quantities keep 2 decimals). Paper from 42" reels; the W + H side
          of the blank (400 mm) runs across the reel (flutes vertical in the box), at least 30 mm
@@ -113,7 +113,7 @@
         <field name="sequence">60</field>
     </record>
     <record id="pkg_attribute_paper_grade_std" model="product.attribute.value">
-        <field name="name">Standard (L150/F120)</field>
+        <field name="name">Standard (L150/F100)</field>
         <field name="attribute_id" ref="pkg_attribute_paper_grade"/>
         <field name="sequence">10</field>
     </record>
@@ -139,7 +139,7 @@
              by itself, from the BoM). -->
         <field name="route_ids" eval="[Command.link(ref('stock.route_warehouse0_mto'))]"/>
         <!-- fallback only: every variant has its own price on the Standard Group Price List -->
-        <field name="list_price">33</field>
+        <field name="list_price">31</field>
         <field name="description_sale">Corrugated carton (RSC), kraft, 1-colour black print, stitched joint</field>
         <field name="image_1920" type="base64" file="standard_group_demo/static/img/carton/carton_3p_s_std.png"/>
     </record>
@@ -183,7 +183,7 @@
     <record id="pkg_carton_3p_s_std" model="product.product">
         <field name="default_code">FG-CTN-3P-302020-STD</field>
         <field name="image_variant_1920" type="base64" file="standard_group_demo/static/img/carton/carton_3p_s_std.png"/>
-        <field name="weight">0.202</field>
+        <field name="weight">0.190</field>
         <field name="volume">0.0120</field>
         <field name="hs_code">4819.10.00</field>
     </record>
@@ -209,7 +209,7 @@
         <field name="product_tmpl_id" ref="pkg_product_carton"/>
         <field name="product_id" ref="pkg_carton_3p_s_std"/>
         <field name="compute_price">fixed</field>
-        <field name="fixed_price">33</field>
+        <field name="fixed_price">31</field>
     </record>
     <record id="pkg_pricelist_item_carton_3p_s_hvy" model="product.pricelist.item">
         <field name="pricelist_id" ref="pkg_pricelist"/>
@@ -222,9 +222,9 @@
     </data>
 
     <!-- One BoM per variant, for 100 cartons -->
-    <!-- FG-CTN-3P-302020-STD: 3 Ply 300x200x200, liner 150 / fluting 120 GSM, 42" reel 2-up, trim 25.0 %,
-         board 0.5522 m2 per carton (blank 0.4140), scrap 0.074 kg (trim 0.068 + slots 0.006), material 23.99 BDT
-         gross, 22.14 net of the scrap (by-product cost share 7.72 %) -->
+    <!-- FG-CTN-3P-302020-STD: 3 Ply 300x200x200, liner 150 / fluting 100 GSM, 42" reel 2-up, trim 25.0 %,
+         board 0.5522 m2 per carton (blank 0.4140), scrap 0.070 kg (trim 0.064 + slots 0.005), material 22.49 BDT
+         gross, 20.74 net of the scrap (by-product cost share 7.75 %) -->
     <record id="pkg_bom_carton_3p_s_std" model="mrp.bom">
         <field name="product_tmpl_id" ref="pkg_product_carton"/>
         <field name="product_id" ref="pkg_carton_3p_s_std"/>
@@ -240,8 +240,8 @@
     </record>
     <record id="pkg_bom_carton_3p_s_std_fluting" model="mrp.bom.line">
         <field name="bom_id" ref="pkg_bom_carton_3p_s_std"/>
-        <field name="product_id" ref="pkg_reel_fluting_120_42"/>
-        <field name="product_qty">9.61</field>
+        <field name="product_id" ref="pkg_reel_fluting_100_42"/>
+        <field name="product_qty">8.01</field>
         <field name="uom_id" ref="uom.product_uom_kgm"/>
     </record>
     <record id="pkg_bom_carton_3p_s_std_starch" model="mrp.bom.line">
@@ -265,9 +265,9 @@
     <record id="pkg_bom_carton_3p_s_std_trim_waste" model="mrp.bom.byproduct">
         <field name="bom_id" ref="pkg_bom_carton_3p_s_std"/>
         <field name="product_id" search="[('default_code', '=', 'FG-SCRAP-PAPER')]"/>
-        <field name="product_qty">7.41</field>
+        <field name="product_qty">6.97</field>
         <field name="uom_id" ref="uom.product_uom_kgm"/>
-        <field name="cost_share">7.72</field>
+        <field name="cost_share">7.75</field>
     </record>
     <!-- FG-CTN-3P-302020-HVY: 3 Ply 300x200x200, liner 200 / fluting 120 GSM, 42" reel 2-up, trim 25.0 %,
          board 0.5522 m2 per carton (blank 0.4140), scrap 0.089 kg (trim 0.082 + slots 0.007), material 29.95 BDT

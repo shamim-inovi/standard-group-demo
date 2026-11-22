@@ -23,7 +23,7 @@ SIZES = [  # key, L, W, H (mm, inside)
 PLY_VALUES = [3, 5, 7]
 SIZE_VALUES = SIZES + [('m', 400, 300, 300), ('l', 500, 400, 400)]
 GRADES = [  # key, label, liner gsm, fluting gsm, liner cost/kg, fluting cost/kg
-    ('std', 'Standard (L150/F120)', 150, 120, 92, 74),
+    ('std', 'Standard (L150/F100)', 150, 100, 92, 70),
     ('hvy', 'Heavy (L200/F120)', 200, 120, 96, 74),
 ]
 TAKE_UP = 1.45        # fluting paper per m2 of board (the waves)
@@ -159,7 +159,7 @@ w('''<?xml version="1.0" encoding="utf-8"?>
          Estimation, one at a time).
          - Ply: 3 ply = 2 liners + 1 fluting (5 ply = 3 + 2, 7 ply = 4 + 3: values for the Estimation)
          - Size: inside L x W x H (mm), regular slotted carton (RSC), 1-colour print, stitched
-         - Paper Grade: Standard = liner 150 + fluting 120 GSM, Heavy = liner 200 + fluting 120 GSM
+         - Paper Grade: Standard = liner 150 + fluting 100 GSM, Heavy = liner 200 + fluting 120 GSM
 
          BoM per 100 cartons (kg quantities keep 2 decimals). Paper from 42" reels; the W + H side
          of the blank (400 mm) runs across the reel (flutes vertical in the box), at least 30 mm

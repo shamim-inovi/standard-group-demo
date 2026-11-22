@@ -202,7 +202,7 @@ One finished product, **Carton Box** (*Finished Goods*, FIFO, perpetual), with *
 for now, each with its **own BoM** (per 100 cartons, quantities in kg): **3 Ply 300x200x200 mm**
 (2 liners + 1 fluting) in two paper grades:
 
-- **Standard:** liner 150 + fluting 120 GSM
+- **Standard:** liner 150 + fluting 100 GSM
 - **Heavy:** liner 200 + fluting 120 GSM
 
 More cartons come from the quotation's *Estimation* (Insert into Product), one variant at a time.
@@ -214,7 +214,7 @@ The Ply (3, 5, 7) and Size (300x200x200, 400x300x300, 500x400x400 mm) values sta
 
 | Variant | Liner (kg/100) | Fluting (kg/100) | Starch (kg/100) | Carton (kg) | Scrap (kg/carton) | Material cost (BDT/carton) | Price (BDT/carton) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 3 Ply 300x200x200 Standard (L150/F120) | 16.57 | 9.61 | 1.10 | 0.202 | 0.074 | 22.14 | 33 |
+| 3 Ply 300x200x200 Standard (L150/F100) | 16.57 | 8.01 | 1.10 | 0.190 | 0.070 | 20.74 | 31 |
 | 3 Ply 300x200x200 Heavy (L200/F120) | 22.09 | 9.61 | 1.10 | 0.242 | 0.089 | 27.72 | 42 |
 
 Materials are in **kg per 100 cartons**; *Carton* is the finished carton's weight
@@ -226,21 +226,22 @@ height. Volume (Logistics) = L x W x H of the erected box.
 
 The 20.0.2.21.0 update removes the earlier 16 variants (5 and 7 ply, the other sizes) with their
 BoMs and prices: deleted, or archived when a quotation, MO or stock move uses them. It loads the
-two BoMs again (also when deleted by hand) and sets the two prices (33 and 42).
+two BoMs again (also when deleted by hand) and sets the two prices (33 and 42); 20.0.2.22.0 puts the Standard
+back to fluting 100 GSM (its BoM again, price 31).
 
 **Made to order:** the Carton Box (all variants) has the **Replenish on Order (MTO)** route,
 which the module unarchives. Confirming a sales order creates the MO for that variant and quantity,
 with its BoM (Manufacture applies by itself: Odoo 20 picks it from the BoM). E.g. 2,000 x 3 Ply
-300x200x200 Standard: an MO of 2,000 consuming 331.4 kg Liner 150 42" and 192.2 kg Fluting 120 42",
-producing 148.2 kg Paper Trim Waste.
+300x200x200 Standard: an MO of 2,000 consuming 331.4 kg Liner 150 42" and 160.2 kg Fluting 100 42",
+producing 139.4 kg Paper Trim Waste.
 
 **Scrap as a by-product:** every BoM also produces **Paper Trim Waste** (kg, sold to paper
-recyclers at 25 BDT/kg), the trim plus the slots: e.g. 7.41 kg per 100 cartons of 3 Ply
+recyclers at 25 BDT/kg), the trim plus the slots: e.g. 6.97 kg per 100 cartons of 3 Ply
 300x200x200 Standard. Its **cost share** is its resale value as a % of the MO's material cost
 (about 7.5 %), so the scrap enters stock at what it sells for and the carton is costed net of it
 (*Material cost* above is net). The module turns the By-Products setting on.
 
-There is no stock: buy the reels of the BoM (Liner 150, Liner 200 and Fluting 120, 42") and the
+There is no stock: buy the reels of the BoM (Liner 150, Liner 200, Fluting 100 and Fluting 120, 42") and the
 starch, ink and wire before the first MO.
 
 **Sale price per variant** comes from the **Standard Group Price List** (about 1.5 x material
