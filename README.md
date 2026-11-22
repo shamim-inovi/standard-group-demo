@@ -168,9 +168,10 @@ example liner 150 GSM: Shitalakshya 91 BDT/kg = 746 USD/t, Huaxin 700, Klang Val
 
 Every raw material has a reordering rule (`data/pkg_orderpoint_data.xml`, `noupdate`: levels
 changed in Odoo stay). The rules are in the main warehouse's stock, in kg, by the Buy route,
-trigger **Auto**. When the forecast drops under the minimum, the scheduler (every night, or
-Inventory > Operations > Run Scheduler) makes an RFQ to the local vendor up to the maximum, in
-whole units of that vendor:
+trigger **Manual**: no RFQ is made by itself. When the forecast drops under the minimum, the
+product is listed in **Inventory > Operations > Replenishment**; its **Order** button makes an RFQ
+to the local vendor up to the maximum, in whole units of that vendor (switch a rule to Auto for
+the nightly scheduler to order it):
 
 | Product | Min (kg) | Max (kg) | Vendor | Rounded to |
 | --- | ---: | ---: | --- | --- |
@@ -182,8 +183,8 @@ whole units of that vendor:
 | Flexo Ink - Black | 60 | 200 | Teesta | drum 20 kg |
 | Stitching Wire | 50 | 250 | Teesta | coil 25 kg |
 
-Max - min is at least the mills' minimum of 10 reels. With the opening stock, the first run gives
-3 RFQs: Shitalakshya (6 liner lines), Rupsha (7 fluting lines), Teesta (starch, ink, wire).
+Max - min is at least the mills' minimum of 10 reels. With the opening stock, ordering all of
+them gives 3 RFQs: Shitalakshya (6 liner lines), Rupsha (7 fluting lines), Teesta (starch, ink, wire).
 To buy abroad instead, change the rule's vendor, or make the PO to the foreign supplier.
 
 ## Transport: landed cost

@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
     <!-- Reordering rules for every raw material, in the main warehouse's stock, in kg (the stock
-         unit), by the Buy route: below the minimum, an RFQ to the local vendor brings the forecast back
-         to the maximum, rounded up to whole units of that vendor (reel, bag, drum, coil).
+         unit), by the Buy route, trigger Manual: below the minimum, the product is listed in Inventory >
+         Replenishment, and its Order button makes an RFQ to the local vendor that brings the
+         forecast back to the maximum, rounded up to whole units of that vendor (reel, bag, drum, coil).
          Paper per reel variant, the lighter GSM used more: liner from Shitalakshya (cheaper on
          liner, 500 kg reels), fluting from Rupsha (cheaper on fluting, 450 kg reels); max - min
          is at least their minimum of 10 reels. Starch, ink and wire from Teesta. noupdate: a module
@@ -30,7 +31,7 @@
             <field name="warehouse_id" ref="stock.warehouse0"/>
             <field name="location_id" ref="stock.stock_location_stock"/>
             <field name="route_id" ref="purchase_stock.route_warehouse0_buy"/>
-            <field name="trigger">auto</field>
+            <field name="trigger">manual</field>
             <field name="product_min_qty">2000</field>
             <field name="product_max_qty">7000</field>
             <field name="supplier_id" ref="pkg_supplierinfo_shitalakshya_liner_150_42"/>
@@ -41,7 +42,7 @@
             <field name="warehouse_id" ref="stock.warehouse0"/>
             <field name="location_id" ref="stock.stock_location_stock"/>
             <field name="route_id" ref="purchase_stock.route_warehouse0_buy"/>
-            <field name="trigger">auto</field>
+            <field name="trigger">manual</field>
             <field name="product_min_qty">2000</field>
             <field name="product_max_qty">7000</field>
             <field name="supplier_id" ref="pkg_supplierinfo_shitalakshya_liner_150_48"/>
@@ -52,7 +53,7 @@
             <field name="warehouse_id" ref="stock.warehouse0"/>
             <field name="location_id" ref="stock.stock_location_stock"/>
             <field name="route_id" ref="purchase_stock.route_warehouse0_buy"/>
-            <field name="trigger">auto</field>
+            <field name="trigger">manual</field>
             <field name="product_min_qty">2000</field>
             <field name="product_max_qty">7000</field>
             <field name="supplier_id" ref="pkg_supplierinfo_shitalakshya_liner_150_54"/>
@@ -63,7 +64,7 @@
             <field name="warehouse_id" ref="stock.warehouse0"/>
             <field name="location_id" ref="stock.stock_location_stock"/>
             <field name="route_id" ref="purchase_stock.route_warehouse0_buy"/>
-            <field name="trigger">auto</field>
+            <field name="trigger">manual</field>
             <field name="product_min_qty">2000</field>
             <field name="product_max_qty">7000</field>
             <field name="supplier_id" ref="pkg_supplierinfo_shitalakshya_liner_150_60"/>
@@ -74,7 +75,7 @@
             <field name="warehouse_id" ref="stock.warehouse0"/>
             <field name="location_id" ref="stock.stock_location_stock"/>
             <field name="route_id" ref="purchase_stock.route_warehouse0_buy"/>
-            <field name="trigger">auto</field>
+            <field name="trigger">manual</field>
             <field name="product_min_qty">1000</field>
             <field name="product_max_qty">6000</field>
             <field name="supplier_id" ref="pkg_supplierinfo_shitalakshya_liner_200_42"/>
@@ -85,7 +86,7 @@
             <field name="warehouse_id" ref="stock.warehouse0"/>
             <field name="location_id" ref="stock.stock_location_stock"/>
             <field name="route_id" ref="purchase_stock.route_warehouse0_buy"/>
-            <field name="trigger">auto</field>
+            <field name="trigger">manual</field>
             <field name="product_min_qty">1000</field>
             <field name="product_max_qty">6000</field>
             <field name="supplier_id" ref="pkg_supplierinfo_shitalakshya_liner_200_48"/>
@@ -96,7 +97,7 @@
             <field name="warehouse_id" ref="stock.warehouse0"/>
             <field name="location_id" ref="stock.stock_location_stock"/>
             <field name="route_id" ref="purchase_stock.route_warehouse0_buy"/>
-            <field name="trigger">auto</field>
+            <field name="trigger">manual</field>
             <field name="product_min_qty">1000</field>
             <field name="product_max_qty">6000</field>
             <field name="supplier_id" ref="pkg_supplierinfo_shitalakshya_liner_200_54"/>
@@ -107,7 +108,7 @@
             <field name="warehouse_id" ref="stock.warehouse0"/>
             <field name="location_id" ref="stock.stock_location_stock"/>
             <field name="route_id" ref="purchase_stock.route_warehouse0_buy"/>
-            <field name="trigger">auto</field>
+            <field name="trigger">manual</field>
             <field name="product_min_qty">1000</field>
             <field name="product_max_qty">6000</field>
             <field name="supplier_id" ref="pkg_supplierinfo_shitalakshya_liner_200_60"/>
@@ -118,7 +119,7 @@
             <field name="warehouse_id" ref="stock.warehouse0"/>
             <field name="location_id" ref="stock.stock_location_stock"/>
             <field name="route_id" ref="purchase_stock.route_warehouse0_buy"/>
-            <field name="trigger">auto</field>
+            <field name="trigger">manual</field>
             <field name="product_min_qty">2000</field>
             <field name="product_max_qty">6500</field>
             <field name="supplier_id" ref="pkg_supplierinfo_rupsha_fluting_100_42"/>
@@ -129,7 +130,7 @@
             <field name="warehouse_id" ref="stock.warehouse0"/>
             <field name="location_id" ref="stock.stock_location_stock"/>
             <field name="route_id" ref="purchase_stock.route_warehouse0_buy"/>
-            <field name="trigger">auto</field>
+            <field name="trigger">manual</field>
             <field name="product_min_qty">2000</field>
             <field name="product_max_qty">6500</field>
             <field name="supplier_id" ref="pkg_supplierinfo_rupsha_fluting_100_48"/>
@@ -140,7 +141,7 @@
             <field name="warehouse_id" ref="stock.warehouse0"/>
             <field name="location_id" ref="stock.stock_location_stock"/>
             <field name="route_id" ref="purchase_stock.route_warehouse0_buy"/>
-            <field name="trigger">auto</field>
+            <field name="trigger">manual</field>
             <field name="product_min_qty">2000</field>
             <field name="product_max_qty">6500</field>
             <field name="supplier_id" ref="pkg_supplierinfo_rupsha_fluting_100_54"/>
@@ -151,7 +152,7 @@
             <field name="warehouse_id" ref="stock.warehouse0"/>
             <field name="location_id" ref="stock.stock_location_stock"/>
             <field name="route_id" ref="purchase_stock.route_warehouse0_buy"/>
-            <field name="trigger">auto</field>
+            <field name="trigger">manual</field>
             <field name="product_min_qty">2000</field>
             <field name="product_max_qty">6500</field>
             <field name="supplier_id" ref="pkg_supplierinfo_rupsha_fluting_100_60"/>
@@ -162,7 +163,7 @@
             <field name="warehouse_id" ref="stock.warehouse0"/>
             <field name="location_id" ref="stock.stock_location_stock"/>
             <field name="route_id" ref="purchase_stock.route_warehouse0_buy"/>
-            <field name="trigger">auto</field>
+            <field name="trigger">manual</field>
             <field name="product_min_qty">1000</field>
             <field name="product_max_qty">5500</field>
             <field name="supplier_id" ref="pkg_supplierinfo_rupsha_fluting_120_42"/>
@@ -173,7 +174,7 @@
             <field name="warehouse_id" ref="stock.warehouse0"/>
             <field name="location_id" ref="stock.stock_location_stock"/>
             <field name="route_id" ref="purchase_stock.route_warehouse0_buy"/>
-            <field name="trigger">auto</field>
+            <field name="trigger">manual</field>
             <field name="product_min_qty">1000</field>
             <field name="product_max_qty">5500</field>
             <field name="supplier_id" ref="pkg_supplierinfo_rupsha_fluting_120_48"/>
@@ -184,7 +185,7 @@
             <field name="warehouse_id" ref="stock.warehouse0"/>
             <field name="location_id" ref="stock.stock_location_stock"/>
             <field name="route_id" ref="purchase_stock.route_warehouse0_buy"/>
-            <field name="trigger">auto</field>
+            <field name="trigger">manual</field>
             <field name="product_min_qty">1000</field>
             <field name="product_max_qty">5500</field>
             <field name="supplier_id" ref="pkg_supplierinfo_rupsha_fluting_120_54"/>
@@ -195,7 +196,7 @@
             <field name="warehouse_id" ref="stock.warehouse0"/>
             <field name="location_id" ref="stock.stock_location_stock"/>
             <field name="route_id" ref="purchase_stock.route_warehouse0_buy"/>
-            <field name="trigger">auto</field>
+            <field name="trigger">manual</field>
             <field name="product_min_qty">1000</field>
             <field name="product_max_qty">5500</field>
             <field name="supplier_id" ref="pkg_supplierinfo_rupsha_fluting_120_60"/>
@@ -208,7 +209,7 @@
             <field name="warehouse_id" ref="stock.warehouse0"/>
             <field name="location_id" ref="stock.stock_location_stock"/>
             <field name="route_id" ref="purchase_stock.route_warehouse0_buy"/>
-            <field name="trigger">auto</field>
+            <field name="trigger">manual</field>
             <field name="product_min_qty">250</field>
             <field name="product_max_qty">1000</field>
             <field name="supplier_id" ref="pkg_supplierinfo_teesta_starch"/>
@@ -219,7 +220,7 @@
             <field name="warehouse_id" ref="stock.warehouse0"/>
             <field name="location_id" ref="stock.stock_location_stock"/>
             <field name="route_id" ref="purchase_stock.route_warehouse0_buy"/>
-            <field name="trigger">auto</field>
+            <field name="trigger">manual</field>
             <field name="product_min_qty">60</field>
             <field name="product_max_qty">200</field>
             <field name="supplier_id" ref="pkg_supplierinfo_teesta_ink_black"/>
@@ -230,7 +231,7 @@
             <field name="warehouse_id" ref="stock.warehouse0"/>
             <field name="location_id" ref="stock.stock_location_stock"/>
             <field name="route_id" ref="purchase_stock.route_warehouse0_buy"/>
-            <field name="trigger">auto</field>
+            <field name="trigger">manual</field>
             <field name="product_min_qty">50</field>
             <field name="product_max_qty">250</field>
             <field name="supplier_id" ref="pkg_supplierinfo_teesta_stitching_wire"/>
