@@ -198,52 +198,50 @@ wire) = 3.61 BDT/kg, e.g. starch 75 -> 78.61 BDT/kg. Entry: Dr 115100 / Cr 61001
 
 ## Carton Box: variants and BoMs
 
-One finished product, **Carton Box** (*Finished Goods*, FIFO, perpetual), with
-**Ply x Size x Paper Grade = 3 x 3 x 2 = 18 variants**, each with its **own BoM** (per 100
-cartons, quantities in kg):
+One finished product, **Carton Box** (*Finished Goods*, FIFO, perpetual), with **2 variants**
+for now, each with its **own BoM** (per 100 cartons, quantities in kg): **3 Ply 300x200x200 mm**
+(2 liners + 1 fluting) in two paper grades:
 
-- **Ply:** 3 ply = 2 liners + 1 fluting, 5 ply = 3 + 2, 7 ply = 4 + 3
-- **Size (L x W x H, inside):** 300x200x200, 400x300x300, 500x400x400 mm
-- **Paper Grade:** Standard = liner 150 + fluting 100 GSM, Heavy = liner 200 + fluting 120 GSM
+- **Standard:** liner 150 + fluting 120 GSM
+- **Heavy:** liner 200 + fluting 120 GSM
 
-**Reel width (deckle) per size:** the one with the least edge trim. The W + H side of the blank
-runs across the reel (flutes vertical in the box), at least 30 mm is trimmed off the edges:
+More cartons come from the quotation's *Estimation* (Insert into Product), one variant at a time.
+The Ply (3, 5, 7) and Size (300x200x200, 400x300x300, 500x400x400 mm) values stay for it.
 
-| Size (blank) | 42" | 48" | 54" | BoM uses |
-| --- | --- | --- | --- | --- |
-| 300x200x200 (1035 x 400 mm) | 2 across, 25.0 % | 2, 34.4 % | **3, 12.5 %** | **54"** |
-| 400x300x300 (1435 x 600 mm) | 1, 43.8 % | 1, 50.8 % | **2, 12.5 %** | **54"** |
-| 500x400x400 (1835 x 800 mm) | **1, 25.0 %** | 1, 34.4 % | 1, 41.7 % | **42"** |
+**Reel width (deckle): 42"** (1067 mm). The W + H side of the blank (400 mm) runs across the reel
+(flutes vertical in the box), at least 30 mm is trimmed off the edges: 2 blanks across, trim
+267 mm = 25.0 % (48": 2 across, 34.4 %; 54": 3 across, 12.5 %, the Estimation compares them).
 
 | Variant | Liner (kg/100) | Fluting (kg/100) | Starch (kg/100) | Carton (kg) | Scrap (kg/carton) | Material cost (BDT/carton) | Price (BDT/carton) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 3 Ply 300x200x200 Standard | 14.20 | 6.86 | 0.95 | 0.190 | 0.033 | 18.56 | 28 |
-| 3 Ply 400x300x300 Standard | 29.53 | 14.27 | 1.97 | 0.397 | 0.066 | 38.45 | 58 |
-| 3 Ply 400x300x300 Heavy | 39.38 | 17.13 | 1.97 | 0.506 | 0.084 | 51.32 | 77 |
-| 5 Ply 400x300x300 Standard | 44.30 | 28.55 | 3.94 | 0.663 | 0.110 | 62.40 | 94 |
-| 7 Ply 500x400x400 Heavy | 156.64 | 102.20 | 11.75 | 2.004 | 0.710 | 219.37 | 329 |
+| 3 Ply 300x200x200 Standard (L150/F120) | 16.57 | 9.61 | 1.10 | 0.202 | 0.074 | 22.14 | 33 |
+| 3 Ply 300x200x200 Heavy (L200/F120) | 22.09 | 9.61 | 1.10 | 0.242 | 0.089 | 27.72 | 42 |
 
-(5 of the 18.) Materials are in **kg per 100 cartons**; *Carton* is the finished carton's weight
+Materials are in **kg per 100 cartons**; *Carton* is the finished carton's weight
 (the variant's Weight); *Scrap* is the edge trim plus the slots cut out, per carton; cost and price
 are in **BDT per carton**. The BoM quantities come from the board run per carton:
 (2 x (L + W) + 35 mm joint) x (H + W) / (1 - trim), x number of liners x GSM, and for fluting
 x 1.45 take-up; starch 10 g/m2 per glue line, ink 2 g per 0.861 m2 of blank, wire 1 g per 100 mm
 height. Volume (Logistics) = L x W x H of the erected box.
 
+The 20.0.2.21.0 update removes the earlier 16 variants (5 and 7 ply, the other sizes) with their
+BoMs and prices: deleted, or archived when a quotation, MO or stock move uses them. It loads the
+two BoMs again (also when deleted by hand) and sets the two prices (33 and 42).
+
 **Made to order:** the Carton Box (all variants) has the **Replenish on Order (MTO)** route,
 which the module unarchives. Confirming a sales order creates the MO for that variant and quantity,
-with its BoM (Manufacture applies by itself: Odoo 20 picks it from the BoM). E.g. 2,000 x 5 Ply
-400x300x300 Standard: an MO of 2,000 consuming 886 kg Liner 150 54" and 571 kg Fluting 100 54",
-producing 220.2 kg Paper Trim Waste.
+with its BoM (Manufacture applies by itself: Odoo 20 picks it from the BoM). E.g. 2,000 x 3 Ply
+300x200x200 Standard: an MO of 2,000 consuming 331.4 kg Liner 150 42" and 192.2 kg Fluting 120 42",
+producing 148.2 kg Paper Trim Waste.
 
 **Scrap as a by-product:** every BoM also produces **Paper Trim Waste** (kg, sold to paper
-recyclers at 25 BDT/kg), the trim plus the slots: e.g. 3.31 kg per 100 cartons of 3 Ply
+recyclers at 25 BDT/kg), the trim plus the slots: e.g. 7.41 kg per 100 cartons of 3 Ply
 300x200x200 Standard. Its **cost share** is its resale value as a % of the MO's material cost
-(4 to 8 %), so the scrap enters stock at what it sells for and the carton is costed net of it
+(about 7.5 %), so the scrap enters stock at what it sells for and the carton is costed net of it
 (*Material cost* above is net). The module turns the By-Products setting on.
 
-There is no stock: buy the reels of the BoM (54" for 300x200x200 and 400x300x300, 42" for
-500x400x400) and the starch, ink and wire before the first MO.
+There is no stock: buy the reels of the BoM (Liner 150, Liner 200 and Fluting 120, 42") and the
+starch, ink and wire before the first MO.
 
 **Sale price per variant** comes from the **Standard Group Price List** (about 1.5 x material
 cost at the mills' paper prices). The **Special Price List** gives 5 % off it, for key accounts:
