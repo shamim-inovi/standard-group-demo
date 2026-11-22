@@ -239,6 +239,21 @@ BoM goes through four work centers, one operation each, times per 100 cartons:
 | Stitching Machine (STCH) | 300 BDT | Stitching: the joint, 10 cartons/min | 10.00 | stitching wire |
 | Bundling & Packing (BNDL) | 200 BDT | Bundling: by 25, a minute a bundle | 4.00 | |
 
+**Alternative work centers:** each step has a second, slower machine (or team); each is the
+alternative of the other. Planning an MO (*Plan*) puts a work order on the alternative when it
+finishes earlier there, the main machine being busy; the alternative's Time Efficiency stretches
+the time:
+
+| Main | Alternative (code) | Efficiency | Cost / hour |
+| --- | --- | ---: | ---: |
+| Corrugator Line | Semi-Auto Corrugator (Single Facer + Pasting) (CORR-2) | 50 % | 2,000 BDT |
+| Flexo Printer-Slotter | Semi-Auto Printer + Rotary Slotter (PRSL-2) | 60 % | 1,000 BDT |
+| Stitching Machine | Manual Stitcher (Pedal) (STCH-2) | 50 % | 200 BDT |
+| Bundling & Packing | Bundling & Packing (Team B) (BNDL-2) | 100 % | 200 BDT |
+
+E.g. four MOs of 2,000 planned together: the fourth runs on CORR-2 (41 min), PRSL-2 (56) and
+STCH-2 (400).
+
 About 1.57 BDT of conversion per carton on top of the materials (Compute Price from BoM). The work
 centers have no setup time: Odoo would add it to every 100 cartons of the BoM cost; the work
 orders record the real time, setup included, and the MO is costed with it. E.g. an MO of 2,000 x

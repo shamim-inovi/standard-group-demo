@@ -54,4 +54,69 @@
         <field name="note"><![CDATA[<p>Count, fold flat, bundle by 25 and strap; bundles to the finished
             goods stock. One minute per bundle, two helpers.</p>]]></field>
     </record>
+
+    <!-- Alternative work centers: an older, slower machine (or second team) for each step. The
+         planning moves a work order to the alternative when the main one is busy; its Time
+         Efficiency stretches the operation time (100 / efficiency). Each is the alternative of
+         the other. -->
+    <record id="pkg_workcenter_corrugator_alt" model="mrp.workcenter">
+        <field name="name">Semi-Auto Corrugator (Single Facer + Pasting)</field>
+        <field name="code">CORR-2</field>
+        <field name="sequence">11</field>
+        <field name="costs_hour">2000</field>
+        <field name="time_efficiency">50</field>
+        <field name="oee_target">75</field>
+        <field name="alternative_workcenter_ids" eval="[Command.set([ref('pkg_workcenter_corrugator')])]"/>
+        <field name="note"><![CDATA[<p>Single facer (liner + fluting), the second liner pasted on a pasting
+            machine, sheets cut on a rotary cutter. Half the speed of the Corrugator Line. Crew of 10.</p>]]></field>
+    </record>
+
+    <record id="pkg_workcenter_printer_slotter_alt" model="mrp.workcenter">
+        <field name="name">Semi-Auto Printer + Rotary Slotter</field>
+        <field name="code">PRSL-2</field>
+        <field name="sequence">21</field>
+        <field name="costs_hour">1000</field>
+        <field name="time_efficiency">60</field>
+        <field name="oee_target">75</field>
+        <field name="alternative_workcenter_ids" eval="[Command.set([ref('pkg_workcenter_printer_slotter')])]"/>
+        <field name="note"><![CDATA[<p>1-colour flexo printer, then a rotary slotter-creaser, sheets fed by
+            hand. 36 sheets/min. Crew of 3.</p>]]></field>
+    </record>
+
+    <record id="pkg_workcenter_stitcher_alt" model="mrp.workcenter">
+        <field name="name">Manual Stitcher (Pedal)</field>
+        <field name="code">STCH-2</field>
+        <field name="sequence">31</field>
+        <field name="costs_hour">200</field>
+        <field name="time_efficiency">50</field>
+        <field name="oee_target">85</field>
+        <field name="alternative_workcenter_ids" eval="[Command.set([ref('pkg_workcenter_stitcher')])]"/>
+        <field name="note"><![CDATA[<p>Pedal-operated stitching head, the carton moved by hand. 5 cartons/min.
+            One operator.</p>]]></field>
+    </record>
+
+    <record id="pkg_workcenter_bundling_alt" model="mrp.workcenter">
+        <field name="name">Bundling &amp; Packing (Team B)</field>
+        <field name="code">BNDL-2</field>
+        <field name="sequence">41</field>
+        <field name="costs_hour">200</field>
+        <field name="oee_target">90</field>
+        <field name="alternative_workcenter_ids" eval="[Command.set([ref('pkg_workcenter_bundling')])]"/>
+        <field name="note"><![CDATA[<p>The second packing table: count, fold flat, bundle by 25 and strap.
+            Two helpers.</p>]]></field>
+    </record>
+
+    <!-- the main ones: their alternative -->
+    <record id="pkg_workcenter_corrugator" model="mrp.workcenter">
+        <field name="alternative_workcenter_ids" eval="[Command.set([ref('pkg_workcenter_corrugator_alt')])]"/>
+    </record>
+    <record id="pkg_workcenter_printer_slotter" model="mrp.workcenter">
+        <field name="alternative_workcenter_ids" eval="[Command.set([ref('pkg_workcenter_printer_slotter_alt')])]"/>
+    </record>
+    <record id="pkg_workcenter_stitcher" model="mrp.workcenter">
+        <field name="alternative_workcenter_ids" eval="[Command.set([ref('pkg_workcenter_stitcher_alt')])]"/>
+    </record>
+    <record id="pkg_workcenter_bundling" model="mrp.workcenter">
+        <field name="alternative_workcenter_ids" eval="[Command.set([ref('pkg_workcenter_bundling_alt')])]"/>
+    </record>
 </odoo>
