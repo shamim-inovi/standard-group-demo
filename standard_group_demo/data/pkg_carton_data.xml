@@ -221,7 +221,8 @@
     </record>
     </data>
 
-    <!-- One BoM per variant, for 100 cartons -->
+    <!-- One BoM per variant, for 100 cartons: its operations (minutes per 100 cartons) and
+         materials, each consumed at its operation; the trim comes off the corrugator -->
     <!-- FG-CTN-3P-302020-STD: 3 Ply 300x200x200, liner 150 / fluting 100 GSM, 42" reel 2-up, trim 25.0 %,
          board 0.5522 m2 per carton (blank 0.4140), scrap 0.070 kg (trim 0.064 + slots 0.005), material 22.49 BDT
          gross, 20.74 net of the scrap (by-product cost share 7.75 %) -->
@@ -232,35 +233,72 @@
         <field name="uom_id" ref="uom.product_uom_unit"/>
         <field name="type">normal</field>
     </record>
+    <record id="pkg_bom_carton_3p_s_std_op_corrugating" model="mrp.routing.workcenter">
+        <field name="bom_id" ref="pkg_bom_carton_3p_s_std"/>
+        <field name="name">Corrugating</field>
+        <field name="workcenter_id" ref="pkg_workcenter_corrugator"/>
+        <field name="sequence">10</field>
+        <field name="time_mode">manual</field>
+        <field name="time_cycle_manual">1.03</field>
+    </record>
+    <record id="pkg_bom_carton_3p_s_std_op_printing" model="mrp.routing.workcenter">
+        <field name="bom_id" ref="pkg_bom_carton_3p_s_std"/>
+        <field name="name">Printing &amp; Slotting</field>
+        <field name="workcenter_id" ref="pkg_workcenter_printer_slotter"/>
+        <field name="sequence">20</field>
+        <field name="time_mode">manual</field>
+        <field name="time_cycle_manual">1.67</field>
+    </record>
+    <record id="pkg_bom_carton_3p_s_std_op_stitching" model="mrp.routing.workcenter">
+        <field name="bom_id" ref="pkg_bom_carton_3p_s_std"/>
+        <field name="name">Stitching</field>
+        <field name="workcenter_id" ref="pkg_workcenter_stitcher"/>
+        <field name="sequence">30</field>
+        <field name="time_mode">manual</field>
+        <field name="time_cycle_manual">10.00</field>
+    </record>
+    <record id="pkg_bom_carton_3p_s_std_op_bundling" model="mrp.routing.workcenter">
+        <field name="bom_id" ref="pkg_bom_carton_3p_s_std"/>
+        <field name="name">Bundling</field>
+        <field name="workcenter_id" ref="pkg_workcenter_bundling"/>
+        <field name="sequence">40</field>
+        <field name="time_mode">manual</field>
+        <field name="time_cycle_manual">4.00</field>
+    </record>
     <record id="pkg_bom_carton_3p_s_std_liner" model="mrp.bom.line">
         <field name="bom_id" ref="pkg_bom_carton_3p_s_std"/>
         <field name="product_id" ref="pkg_reel_liner_150_42"/>
         <field name="product_qty">16.57</field>
         <field name="uom_id" ref="uom.product_uom_kgm"/>
+        <field name="operation_id" ref="pkg_bom_carton_3p_s_std_op_corrugating"/>
     </record>
     <record id="pkg_bom_carton_3p_s_std_fluting" model="mrp.bom.line">
         <field name="bom_id" ref="pkg_bom_carton_3p_s_std"/>
         <field name="product_id" ref="pkg_reel_fluting_100_42"/>
         <field name="product_qty">8.01</field>
         <field name="uom_id" ref="uom.product_uom_kgm"/>
+        <field name="operation_id" ref="pkg_bom_carton_3p_s_std_op_corrugating"/>
     </record>
     <record id="pkg_bom_carton_3p_s_std_starch" model="mrp.bom.line">
         <field name="bom_id" ref="pkg_bom_carton_3p_s_std"/>
         <field name="product_id" search="[('default_code', '=', 'RM-STARCH')]"/>
         <field name="product_qty">1.10</field>
         <field name="uom_id" ref="uom.product_uom_kgm"/>
+        <field name="operation_id" ref="pkg_bom_carton_3p_s_std_op_corrugating"/>
     </record>
     <record id="pkg_bom_carton_3p_s_std_ink" model="mrp.bom.line">
         <field name="bom_id" ref="pkg_bom_carton_3p_s_std"/>
         <field name="product_id" search="[('default_code', '=', 'RM-INK-BLK')]"/>
         <field name="product_qty">0.10</field>
         <field name="uom_id" ref="uom.product_uom_kgm"/>
+        <field name="operation_id" ref="pkg_bom_carton_3p_s_std_op_printing"/>
     </record>
     <record id="pkg_bom_carton_3p_s_std_wire" model="mrp.bom.line">
         <field name="bom_id" ref="pkg_bom_carton_3p_s_std"/>
         <field name="product_id" search="[('default_code', '=', 'RM-WIRE')]"/>
         <field name="product_qty">0.20</field>
         <field name="uom_id" ref="uom.product_uom_kgm"/>
+        <field name="operation_id" ref="pkg_bom_carton_3p_s_std_op_stitching"/>
     </record>
     <record id="pkg_bom_carton_3p_s_std_trim_waste" model="mrp.bom.byproduct">
         <field name="bom_id" ref="pkg_bom_carton_3p_s_std"/>
@@ -268,6 +306,7 @@
         <field name="product_qty">6.97</field>
         <field name="uom_id" ref="uom.product_uom_kgm"/>
         <field name="cost_share">7.75</field>
+        <field name="operation_id" ref="pkg_bom_carton_3p_s_std_op_corrugating"/>
     </record>
     <!-- FG-CTN-3P-302020-HVY: 3 Ply 300x200x200, liner 200 / fluting 120 GSM, 42" reel 2-up, trim 25.0 %,
          board 0.5522 m2 per carton (blank 0.4140), scrap 0.089 kg (trim 0.082 + slots 0.007), material 29.95 BDT
@@ -279,35 +318,72 @@
         <field name="uom_id" ref="uom.product_uom_unit"/>
         <field name="type">normal</field>
     </record>
+    <record id="pkg_bom_carton_3p_s_hvy_op_corrugating" model="mrp.routing.workcenter">
+        <field name="bom_id" ref="pkg_bom_carton_3p_s_hvy"/>
+        <field name="name">Corrugating</field>
+        <field name="workcenter_id" ref="pkg_workcenter_corrugator"/>
+        <field name="sequence">10</field>
+        <field name="time_mode">manual</field>
+        <field name="time_cycle_manual">1.03</field>
+    </record>
+    <record id="pkg_bom_carton_3p_s_hvy_op_printing" model="mrp.routing.workcenter">
+        <field name="bom_id" ref="pkg_bom_carton_3p_s_hvy"/>
+        <field name="name">Printing &amp; Slotting</field>
+        <field name="workcenter_id" ref="pkg_workcenter_printer_slotter"/>
+        <field name="sequence">20</field>
+        <field name="time_mode">manual</field>
+        <field name="time_cycle_manual">1.67</field>
+    </record>
+    <record id="pkg_bom_carton_3p_s_hvy_op_stitching" model="mrp.routing.workcenter">
+        <field name="bom_id" ref="pkg_bom_carton_3p_s_hvy"/>
+        <field name="name">Stitching</field>
+        <field name="workcenter_id" ref="pkg_workcenter_stitcher"/>
+        <field name="sequence">30</field>
+        <field name="time_mode">manual</field>
+        <field name="time_cycle_manual">10.00</field>
+    </record>
+    <record id="pkg_bom_carton_3p_s_hvy_op_bundling" model="mrp.routing.workcenter">
+        <field name="bom_id" ref="pkg_bom_carton_3p_s_hvy"/>
+        <field name="name">Bundling</field>
+        <field name="workcenter_id" ref="pkg_workcenter_bundling"/>
+        <field name="sequence">40</field>
+        <field name="time_mode">manual</field>
+        <field name="time_cycle_manual">4.00</field>
+    </record>
     <record id="pkg_bom_carton_3p_s_hvy_liner" model="mrp.bom.line">
         <field name="bom_id" ref="pkg_bom_carton_3p_s_hvy"/>
         <field name="product_id" ref="pkg_reel_liner_200_42"/>
         <field name="product_qty">22.09</field>
         <field name="uom_id" ref="uom.product_uom_kgm"/>
+        <field name="operation_id" ref="pkg_bom_carton_3p_s_hvy_op_corrugating"/>
     </record>
     <record id="pkg_bom_carton_3p_s_hvy_fluting" model="mrp.bom.line">
         <field name="bom_id" ref="pkg_bom_carton_3p_s_hvy"/>
         <field name="product_id" ref="pkg_reel_fluting_120_42"/>
         <field name="product_qty">9.61</field>
         <field name="uom_id" ref="uom.product_uom_kgm"/>
+        <field name="operation_id" ref="pkg_bom_carton_3p_s_hvy_op_corrugating"/>
     </record>
     <record id="pkg_bom_carton_3p_s_hvy_starch" model="mrp.bom.line">
         <field name="bom_id" ref="pkg_bom_carton_3p_s_hvy"/>
         <field name="product_id" search="[('default_code', '=', 'RM-STARCH')]"/>
         <field name="product_qty">1.10</field>
         <field name="uom_id" ref="uom.product_uom_kgm"/>
+        <field name="operation_id" ref="pkg_bom_carton_3p_s_hvy_op_corrugating"/>
     </record>
     <record id="pkg_bom_carton_3p_s_hvy_ink" model="mrp.bom.line">
         <field name="bom_id" ref="pkg_bom_carton_3p_s_hvy"/>
         <field name="product_id" search="[('default_code', '=', 'RM-INK-BLK')]"/>
         <field name="product_qty">0.10</field>
         <field name="uom_id" ref="uom.product_uom_kgm"/>
+        <field name="operation_id" ref="pkg_bom_carton_3p_s_hvy_op_printing"/>
     </record>
     <record id="pkg_bom_carton_3p_s_hvy_wire" model="mrp.bom.line">
         <field name="bom_id" ref="pkg_bom_carton_3p_s_hvy"/>
         <field name="product_id" search="[('default_code', '=', 'RM-WIRE')]"/>
         <field name="product_qty">0.20</field>
         <field name="uom_id" ref="uom.product_uom_kgm"/>
+        <field name="operation_id" ref="pkg_bom_carton_3p_s_hvy_op_stitching"/>
     </record>
     <record id="pkg_bom_carton_3p_s_hvy_trim_waste" model="mrp.bom.byproduct">
         <field name="bom_id" ref="pkg_bom_carton_3p_s_hvy"/>
@@ -315,5 +391,6 @@
         <field name="product_qty">8.91</field>
         <field name="uom_id" ref="uom.product_uom_kgm"/>
         <field name="cost_share">7.44</field>
+        <field name="operation_id" ref="pkg_bom_carton_3p_s_hvy_op_corrugating"/>
     </record>
 </odoo>

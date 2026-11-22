@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Work centers of the carton plant: a 3 ply RSC carton, 1-colour print, stitched, goes
+         through the corrugator (board), the printer-slotter (print, crease, slot), the stitcher
+         (joint) and bundling. Each carton BoM has one operation per work center (times per 100
+         cartons: tools/gen_cartons.py). Cost per hour in BDT: operators, power, steam, upkeep.
+         No setup / cleanup time: Odoo would add it to every 100 cartons of the BoM cost (Compute
+         Price from BoM); the work orders record the real time, setup included, the MO is costed
+         with it. -->
+
+    <!-- Work orders (Manufacturing settings > Work Orders): a function, because base.group_user
+         is noupdate. -->
+    <function model="res.groups" name="write"
+              eval="[[ref('base.group_user')], {'implied_ids': [Command.link(ref('mrp.group_mrp_routings'))]}]"/>
+
+    <record id="pkg_workcenter_corrugator" model="mrp.workcenter">
+        <field name="name">Corrugator Line</field>
+        <field name="code">CORR</field>
+        <field name="sequence">10</field>
+        <field name="costs_hour">3000</field>
+        <field name="oee_target">85</field>
+        <field name="note"><![CDATA[<p>Single facer and double backer, 3 ply board from the 42" / 48" / 54" reels
+            (liners, fluting, starch), slit and sheeted to the blank size; edge trim to scrap. 50 m/min.
+            Setup (about 30 min a job): reel splice, starch, slitter knives. Crew of 8.</p>]]></field>
+    </record>
+
+    <record id="pkg_workcenter_printer_slotter" model="mrp.workcenter">
+        <field name="name">Flexo Printer-Slotter</field>
+        <field name="code">PRSL</field>
+        <field name="sequence">20</field>
+        <field name="costs_hour">1500</field>
+        <field name="oee_target">80</field>
+        <field name="note"><![CDATA[<p>1-colour flexo print (black ink), creasing and slotting of the board
+            sheets, the slots to scrap. 60 sheets/min. Setup (about 45 min a job): plate mounting,
+            ink, slot and crease positions, ink wash. Crew of 3.</p>]]></field>
+    </record>
+
+    <record id="pkg_workcenter_stitcher" model="mrp.workcenter">
+        <field name="name">Stitching Machine</field>
+        <field name="code">STCH</field>
+        <field name="sequence">30</field>
+        <field name="costs_hour">300</field>
+        <field name="oee_target">85</field>
+        <field name="note"><![CDATA[<p>Semi-automatic stitcher: the manufacturer's joint closed with
+            stitching wire. 10 cartons/min. One operator.</p>]]></field>
+    </record>
+
+    <record id="pkg_workcenter_bundling" model="mrp.workcenter">
+        <field name="name">Bundling &amp; Packing</field>
+        <field name="code">BNDL</field>
+        <field name="sequence">40</field>
+        <field name="costs_hour">200</field>
+        <field name="oee_target">90</field>
+        <field name="note"><![CDATA[<p>Count, fold flat, bundle by 25 and strap; bundles to the finished
+            goods stock. One minute per bundle, two helpers.</p>]]></field>
+    </record>
+</odoo>

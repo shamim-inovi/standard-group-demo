@@ -223,3 +223,40 @@ class TestCartonEstimation(TransactionCase):
         self.env['carton.estimation.wizard'].get_views([(False, 'form')])
         self.env['res.config.settings'].get_views([(False, 'form')])
         self.env['sale.order'].get_views([(False, 'form')])
+
+    def test_operations_copied(self):
+        """A new carton's BoM gets the operations of another carton's BoM, each material at its
+        operation"""
+        company = self.env.company
+        corrugator, stitcher = self.env['mrp.workcenter'].create([{'name': 'Corrugator'}, {'name': 'Stitcher'}])
+        existing = self.carton.product_variant_ids[:1]
+        liner = self.reel.product_variant_ids[:1]
+        source = self.env['mrp.bom'].create({
+            'product_tmpl_id': self.carton.id, 'product_id': existing.id, 'product_qty': 100,
+            'operation_ids': [
+                Command.create({'name': 'Corrugating', 'workcenter_id': corrugator.id, 'time_cycle_manual': 1.5, 'sequence': 1}),
+                Command.create({'name': 'Stitching', 'workcenter_id': stitcher.id, 'time_cycle_manual': 10, 'sequence': 2}),
+            ],
+        })
+        corrugating, stitching = source.operation_ids.sorted('sequence')
+        source.bom_line_ids = [
+            Command.create({'product_id': liner.id, 'product_qty': 10, 'operation_id': corrugating.id}),
+            Command.create({'product_id': company.carton_wire_product_id.id, 'product_qty': 0.2, 'operation_id': stitching.id}),
+        ]
+        source.byproduct_ids = [Command.create({'product_id': company.carton_scrap_product_id.id, 'product_qty': 3,
+                                                'operation_id': corrugating.id})]
+        wizard = self._wizard((600, 500, 400), '3 Ply', '200', '120').save()
+        wizard.action_insert_product()
+        new = self.carton.product_variant_ids.filtered(
+            lambda p: '600x500x400 mm' in p.product_template_attribute_value_ids.mapped('name'))
+        bom = self.env['mrp.bom']._bom_find(new)[new]
+        self.assertEqual(bom.operation_ids.mapped('name'), ['Corrugating', 'Stitching'])
+        self.assertEqual(bom.operation_ids.mapped('time_cycle_manual'), [1.5, 10])
+        new_corrugating, new_stitching = bom.operation_ids.sorted('sequence')
+        by_product = {line.product_id: line.operation_id for line in bom.bom_line_ids}
+        self.assertEqual(by_product[company.carton_wire_product_id], new_stitching)
+        self.assertEqual(by_product[company.carton_starch_product_id].id, False, "not on the other BoM")
+        reels = bom.bom_line_ids.filtered(lambda l: l.product_tmpl_id == self.reel)
+        self.assertEqual(reels.operation_id, new_corrugating, "another reel: the same operation")
+        self.assertEqual(bom.byproduct_ids.operation_id, new_corrugating)
+        self.assertEqual(source.operation_ids, corrugating | stitching, "the other BoM keeps its own")

@@ -229,6 +229,22 @@ BoMs and prices: deleted, or archived when a quotation, MO or stock move uses th
 two BoMs again (also when deleted by hand) and sets the two prices (33 and 42); 20.0.2.22.0 puts the Standard
 back to fluting 100 GSM (its BoM again, price 31).
 
+**Work centers and operations** (*Manufacturing > Configuration*, Work Orders on): every carton
+BoM goes through four work centers, one operation each, times per 100 cartons:
+
+| Work center (code) | Cost / hour | Operation | Minutes / 100 | Consumes |
+| --- | ---: | --- | ---: | --- |
+| Corrugator Line (CORR) | 3,000 BDT | Corrugating: reels to 3 ply board sheets, 50 m/min | 1.03 | liner, fluting, starch; the trim comes off here |
+| Flexo Printer-Slotter (PRSL) | 1,500 BDT | Printing & Slotting: 1-colour print, crease, slot, 60 sheets/min | 1.67 | ink |
+| Stitching Machine (STCH) | 300 BDT | Stitching: the joint, 10 cartons/min | 10.00 | stitching wire |
+| Bundling & Packing (BNDL) | 200 BDT | Bundling: by 25, a minute a bundle | 4.00 | |
+
+About 1.57 BDT of conversion per carton on top of the materials (Compute Price from BoM). The work
+centers have no setup time: Odoo would add it to every 100 cartons of the BoM cost; the work
+orders record the real time, setup included, and the MO is costed with it. E.g. an MO of 2,000 x
+3 Ply Standard: work orders of 21, 33, 200 and 80 minutes. A carton made by the Estimation gets
+the same operations (copied from another carton's BoM).
+
 **Made to order:** the Carton Box (all variants) has the **Replenish on Order (MTO)** route,
 which the module unarchives. Confirming a sales order creates the MO for that variant and quantity,
 with its BoM (Manufacture applies by itself: Odoo 20 picks it from the BoM). E.g. 2,000 x 3 Ply

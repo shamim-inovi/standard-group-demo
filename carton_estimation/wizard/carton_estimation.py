@@ -467,7 +467,7 @@ class CartonEstimationWizard(models.TransientModel):
             byproducts.append(Command.create({
                 'product_id': company.carton_scrap_product_id.id, 'product_qty': estimate['scrap100'],
                 'uom_id': kg.id, 'cost_share': estimate['cost_share']}))
-        return self.env['mrp.bom'].sudo().create({
+        bom = self.env['mrp.bom'].sudo().create({
             'product_tmpl_id': variant.product_tmpl_id.id,
             'product_id': variant.id,
             'product_qty': 100,
@@ -477,6 +477,32 @@ class CartonEstimationWizard(models.TransientModel):
             'bom_line_ids': lines,
             'byproduct_ids': byproducts,
         })
+        self._copy_operations(bom)
+        return bom
+
+    def _copy_operations(self, bom):
+        """The operations of another carton's BoM (the same work centers and times per 100), each
+        material and the scrap consumed / produced at the same operation as there"""
+        model = self.env['mrp.bom'].sudo()
+        source = model.search([
+            ('product_tmpl_id', '=', bom.product_tmpl_id.id), ('id', '!=', bom.id),
+            ('operation_ids', '!=', False), ('company_id', 'in', (False, bom.company_id.id)),
+        ], limit=1)
+        if not source:
+            return
+        operations = {}
+        for operation in source.operation_ids:
+            operations[operation] = operation.copy({'bom_id': bom.id})
+        for line in bom.bom_line_ids:
+            # the same product, else the same template (another paper reel of the same kind)
+            other = source.bom_line_ids.filtered(lambda l: l.product_id == line.product_id)[:1] or \
+                source.bom_line_ids.filtered(lambda l: l.product_tmpl_id == line.product_tmpl_id)[:1]
+            if other.operation_id:
+                line.operation_id = operations[other.operation_id]
+        for byproduct in bom.byproduct_ids:
+            other = source.byproduct_ids.filtered(lambda b: b.product_id == byproduct.product_id)[:1]
+            if other.operation_id:
+                byproduct.operation_id = operations[other.operation_id]
 
     def action_insert_product(self):
         variant, created = self._ensure_product()

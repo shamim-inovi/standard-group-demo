@@ -37,6 +37,11 @@ CARTON_DECKLE = '42"'  # the reel width of the cartons' BoMs (the Estimation com
 MIN_EDGE_TRIM = 30    # mm, both edges together: the least the corrugator trims off a reel
 SLOT_WIDTH = 8        # mm, the 6 slots between the flaps
 JOINT = 35            # mm, glue/stitch tab
+# operations, per BoM (100 cartons), one per work center (data/pkg_workcenter_data.xml)
+CORRUGATOR_SPEED = 50   # m of board a minute
+PRINTER_SPEED = 60      # sheets (blanks) a minute
+STITCH_SPEED = 10       # cartons a minute
+BUNDLE = 25             # cartons a bundle, one minute each
 HS_CODE = '4819.10.00'  # cartons, boxes and cases, of corrugated paper or paperboard
 
 
@@ -363,7 +368,8 @@ w('''    </data>
 ''')
 
 w('''
-    <!-- One BoM per variant, for 100 cartons -->
+    <!-- One BoM per variant, for 100 cartons: its operations (minutes per 100 cartons) and
+         materials, each consumed at its operation; the trim comes off the corrugator -->
 ''')
 for v in variants:
     b = 'pkg_bom_' + v['id'][len('pkg_'):]
@@ -380,6 +386,23 @@ for v in variants:
     </record>
 ''' % (v['code'], v['ply'], v['L'], v['W'], v['H'], v['lg'], v['fg'], v['deckle'], v['ups'], v['trim'] * 100,
        v['area'], v['blank'], v['trim_kg'] + v['slot_kg'], v['trim_kg'], v['slot_kg'], v['gross_cost'], v['cost'], v['cost_share'], b, v['id']))
+    blank_len = (2 * (v['L'] + v['W']) + JOINT) / 1000  # m, along the reel
+    ops = [  # key, name, work center, minutes per 100 cartons
+        ('corrugating', 'Corrugating', 'pkg_workcenter_corrugator', 100 / v['ups'] * blank_len / CORRUGATOR_SPEED),
+        ('printing', 'Printing &amp; Slotting', 'pkg_workcenter_printer_slotter', 100 / PRINTER_SPEED),
+        ('stitching', 'Stitching', 'pkg_workcenter_stitcher', 100 / STITCH_SPEED),
+        ('bundling', 'Bundling', 'pkg_workcenter_bundling', 100 / BUNDLE),
+    ]
+    for seq, (key, name, wc, minutes) in enumerate(ops, 1):
+        w('''    <record id="%s_op_%s" model="mrp.routing.workcenter">
+        <field name="bom_id" ref="%s"/>
+        <field name="name">%s</field>
+        <field name="workcenter_id" ref="%s"/>
+        <field name="sequence">%d</field>
+        <field name="time_mode">manual</field>
+        <field name="time_cycle_manual">%.2f</field>
+    </record>
+''' % (b, key, b, name, wc, seq * 10, minutes))
     comps = [
         ('liner', 'ref="pkg_reel_liner_%d_%d"' % (v['lg'], v['deckle_x']), p['liner']),
         ('fluting', 'ref="pkg_reel_fluting_%d_%d"' % (v['fg'], v['deckle_x']), p['flute']),
@@ -387,22 +410,26 @@ for v in variants:
         ('ink', "search=\"[('default_code', '=', 'RM-INK-BLK')]\"", p['ink']),
         ('wire', "search=\"[('default_code', '=', 'RM-WIRE')]\"", p['wire']),
     ]
+    # each material is consumed at its operation
+    used_at = {'liner': 'corrugating', 'fluting': 'corrugating', 'starch': 'corrugating', 'ink': 'printing', 'wire': 'stitching'}
     for name, prod, qty in comps:
         w('''    <record id="%s_%s" model="mrp.bom.line">
         <field name="bom_id" ref="%s"/>
         <field name="product_id" %s/>
         <field name="product_qty">%.2f</field>
         <field name="uom_id" ref="uom.product_uom_kgm"/>
+        <field name="operation_id" ref="%s_op_%s"/>
     </record>
-''' % (b, name, b, prod, qty))
+''' % (b, name, b, prod, qty, b, used_at[name]))
     w('''    <record id="%s_trim_waste" model="mrp.bom.byproduct">
         <field name="bom_id" ref="%s"/>
         <field name="product_id" search="[('default_code', '=', '%s')]"/>
         <field name="product_qty">%.2f</field>
         <field name="uom_id" ref="uom.product_uom_kgm"/>
         <field name="cost_share">%.2f</field>
+        <field name="operation_id" ref="%s_op_corrugating"/>
     </record>
-''' % (b, b, SCRAP_CODE, v['scrap100'], v['cost_share']))
+''' % (b, b, SCRAP_CODE, v['scrap100'], v['cost_share'], b))
 w('</odoo>\n')
 
 with open(os.path.join(MOD, 'data/pkg_carton_data.xml'), 'w') as f:
