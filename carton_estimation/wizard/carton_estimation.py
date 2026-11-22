@@ -164,14 +164,28 @@ class CartonEstimationWizard(models.TransientModel):
             lambda p: {paper_value, gsm_value, deckle_value} <= set(
                 p.product_template_attribute_value_ids.product_attribute_value_id))[:1]
 
+    def _material_cost(self, product):
+        """A material's cost per unit (kg): its cost, else (not bought yet) its first vendor's
+        price, in the product's unit and the company's currency"""
+        if product.standard_price:
+            return product.standard_price
+        # the first vendor (by sequence: the local ones before the importers), its price per kg
+        seller = product._get_filtered_sellers(quantity=None)[:1]
+        if not seller:
+            return 0.0
+        company = self.company_id
+        return seller.currency_id._convert(
+            seller.price_discounted, company.currency_id, company, fields.Date.context_today(self))
+
     def _paper_cost(self, reel, paper_value, gsm_value):
-        """The reel's cost, else the cost of the same paper in another reel width"""
-        if reel.standard_price:
-            return reel.standard_price
-        same = self.company_id.carton_reel_tmpl_id.product_variant_ids.filtered(
-            lambda p: p.standard_price and {paper_value, gsm_value} <= set(
-                p.product_template_attribute_value_ids.product_attribute_value_id))
-        return same[:1].standard_price
+        """The reel's cost (or vendor price), else that of the same paper in another reel width"""
+        if reel and self._material_cost(reel):
+            return self._material_cost(reel)
+        for other in self.company_id.carton_reel_tmpl_id.product_variant_ids.filtered(
+                lambda p: {paper_value, gsm_value} <= set(p.product_template_attribute_value_ids.product_attribute_value_id)):
+            if cost := self._material_cost(other):
+                return cost
+        return 0.0
 
     def _formula(self):
         self.ensure_one()
@@ -260,7 +274,7 @@ class CartonEstimationWizard(models.TransientModel):
         for key, product in (('starch', company.carton_starch_product_id), ('ink', company.carton_ink_product_id),
                              ('wire', company.carton_wire_product_id)):
             if per100[key] and product:
-                lines.append((key, product, per100[key], product.standard_price))
+                lines.append((key, product, per100[key], self._material_cost(product)))
         gross100 = sum(qty * price for _k, _p, qty, price in lines)
         scrap_price = company.carton_scrap_product_id.lst_price
         scrap100 = result['scrap100'] * scrap_price if company.carton_scrap_product_id else 0.0
@@ -413,7 +427,7 @@ class CartonEstimationWizard(models.TransientModel):
         if not variant.active:
             variant.active = True
         if not self.env['mrp.bom'].sudo()._bom_find(variant, company_id=company.id).get(variant):
-            self._create_bom(variant, result)
+            bom = self._create_bom(variant, result)
             vals = {'weight': result['weight'], 'volume': result['volume']}
             if company.carton_code_prefix and not variant.default_code:
                 vals['default_code'] = '%s-%sP-%sX%sX%s-L%sF%s' % (
@@ -423,7 +437,12 @@ class CartonEstimationWizard(models.TransientModel):
             if 'hs_code' in variant._fields and not variant.hs_code and siblings[:1].hs_code:
                 vals['hs_code'] = siblings[:1].hs_code
             variant.write(vals)
-            variant.button_bom_cost()
+            if all(bom.bom_line_ids.product_id.mapped('standard_price')):
+                variant.button_bom_cost()
+            else:
+                # a material not bought yet (no cost): Compute Price from BoM would leave it out,
+                # the estimate's cost has it at its vendor price
+                variant.standard_price = self.unit_cost
         if created and company.carton_pricelist_id:
             pricelist = company.carton_pricelist_id.sudo()
             price = self.currency_id._convert(self.unit_price, pricelist.currency_id, company,

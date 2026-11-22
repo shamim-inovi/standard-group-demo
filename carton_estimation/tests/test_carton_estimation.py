@@ -182,6 +182,31 @@ class TestCartonEstimation(TransactionCase):
         self.assertTrue(all('42"' in name for name in bom.bom_line_ids.filtered(
             lambda l: l.product_id.product_tmpl_id == self.reel).product_id.mapped('display_name')))
 
+    def test_vendor_price_without_cost(self):
+        """Materials not bought yet (cost 0): the first vendor's price per kg, and the new carton's
+        cost is the estimate's"""
+        self.reel.product_variant_ids.standard_price = 0.0
+        self.env.company.carton_starch_product_id.standard_price = 0.0
+        vendor = self.env['res.partner'].create({'name': 'Mill'})
+        reel_unit = self.env['uom.uom'].create({
+            'name': 'Reel (500 kg)', 'relative_factor': 500, 'relative_uom_id': self.env.ref('uom.product_uom_kgm').id})
+        liner = self.reel.product_variant_ids.filtered(lambda p: {'Liner', '150', '54"'} <= set(
+            p.product_template_attribute_value_ids.mapped('name')))
+        self.env['product.supplierinfo'].create({
+            'partner_id': vendor.id, 'product_tmpl_id': self.reel.id, 'product_id': liner.id,
+            'uom_id': reel_unit.id, 'price': 45500.0})
+        self.env['product.supplierinfo'].create({
+            'partner_id': vendor.id, 'product_tmpl_id': self.env.company.carton_starch_product_id.product_tmpl_id.id,
+            'price': 80.0})
+        form = self._wizard((300, 200, 200), '3 Ply', '150', '100')
+        self.assertAlmostEqual(form.liner_price, 91.0, msg="45,500 per 500 kg reel")
+        self.assertEqual(form.fluting_price, 0.0, "no cost, no vendor")
+        self.assertIn('80.00', form.breakdown, "starch at its vendor price")
+        form.fluting_price = 70.0
+        wizard = form.save()
+        wizard.action_insert_product()
+        self.assertAlmostEqual(wizard.variant_id.standard_price, wizard.unit_cost, places=2)
+
     def test_too_wide(self):
         form = self._wizard((800, 900, 800), '3 Ply', '150', '100')
         self.assertTrue(form.error)

@@ -8,7 +8,7 @@ Odoo.sh production build.
     """,
     'author': "Shamim Hossen",
     'category': 'Hidden',
-    'version': '20.0.2.19.0',
+    'version': '20.0.2.20.0',
     'license': 'LGPL-3',
     'depends': [
         'contacts',
@@ -43,6 +43,8 @@ Odoo.sh production build.
         'data/pkg_landed_cost_data.xml',
         # Carton Box: 18 variants (ply x size x paper grade), one BoM each (per 100), pricelist
         'data/pkg_carton_data.xml',
+        # pricelists: Standard Group Price List (regular), Special Price List (5 % off)
+        'data/pkg_pricelist_data.xml',
         # the quotation's carton Estimation: the carton and reel products and attributes
         'data/pkg_carton_estimation_data.xml',
         # the procurement team (VendorBid): an officer, two managers for maker-checker

@@ -33,6 +33,9 @@ An Odoo 20 Enterprise demo for **Standard Group**, a Bangladesh corrugated carto
   `tools/gen_cartons.py`: keep both alike), price, amount; Insert into Product (only that one
   variant, with its BoM and pricelist price) or into the quotation. Configured in Sales settings
   (set by `standard_group_demo/data/pkg_carton_estimation_data.xml`). Its README.
+- Pricelists: Standard Group Price List (regular, fixed carton prices) and Special Price List
+  (5 % off it), finished goods only. Raw materials are not sold and have no loaded cost (0 until
+  their first receipt; the Estimation then uses the vendor price).
 - `requirements.txt`: pydantic, email-validator (Odoo.sh installs them).
 
 ## Environments

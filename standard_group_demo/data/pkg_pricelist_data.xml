@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Two pricelists, for the finished goods only (raw materials are not sold):
+         - Standard Group Price List (data/pkg_carton_data.xml): the regular price, a fixed price
+           per carton variant (the Estimation adds the new ones);
+         - Special Price List: 5 % off the regular price, for the key accounts (set it on the
+           customer, Sales & Purchase tab). Based on the regular list, it follows its prices. -->
+    <record id="pkg_pricelist_special" model="product.pricelist">
+        <field name="name">Special Price List</field>
+        <field name="currency_id" ref="base.BDT"/>
+        <field name="sequence">2</field>
+    </record>
+
+    <!-- noupdate: a module update keeps the discount set since -->
+    <data noupdate="1">
+        <record id="pkg_pricelist_special_item" model="product.pricelist.item">
+            <field name="pricelist_id" ref="pkg_pricelist_special"/>
+            <field name="applied_on">2_product_category</field>
+            <field name="categ_id" ref="pkg_categ_finished_goods"/>
+            <field name="base">pricelist</field>
+            <field name="base_pricelist_id" ref="pkg_pricelist"/>
+            <field name="compute_price">discount</field>
+            <field name="price_discount">5</field>
+        </record>
+    </data>
+</odoo>

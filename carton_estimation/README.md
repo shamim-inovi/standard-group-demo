@@ -18,8 +18,8 @@ The **Estimation** button on a quotation (draft or sent) estimates a corrugated 
    - the cost and price per carton;
    - the estimated amount.
 3. **Insert into Product**: the carton variant is created when it is new. It gets its BoM (for 100
-   cartons), weight, internal reference, HS code and Cost (Compute Price from BoM). It also gets a
-   fixed price on the carton pricelist.
+   cartons), weight, internal reference, HS code and Cost (Compute Price from BoM; the estimate's
+   cost while the materials have no cost yet). It also gets a fixed price on the carton pricelist.
 4. **Insert into Sale Order Line**: the same, then a quotation line with the quantity and the
    estimated price.
 
@@ -47,6 +47,8 @@ alike. For 3 ply 300x200x200 L150/F100 it gives liner 14.20, fluting 6.86, starc
 - **Cost**:
   - Σ materials x their cost. The paper is the reel's cost (paper type + GSM + reel width), and
     the paper prices can be edited in the wizard.
+  - A material not bought yet has no cost: its first vendor's price is used instead (by
+    sequence, the local vendors first), per kg in the company currency.
   - Then minus the scrap's value: trim and slots x the scrap's Sales Price. This is the
     by-product's cost share, as in the BoM.
 - **Price**: cost x (1 + markup). The markup is on the cost: 50 % is 33.3 % of the price.
