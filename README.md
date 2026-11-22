@@ -85,17 +85,16 @@ valuation, and the reel product is **valued by lot**:
 - the vendor bill goes to the stock valuation account, the customer invoice posts the cost of
   goods sold
 
-The cost per kg in the variant matrix is only the **starting cost**: it values the opening reels
-(which have no purchase behind them), then FIFO takes over.
+The cost per kg in the variant matrix is only the **starting cost** (used by the Estimation and
+the first BoM costs): every reel in stock comes from a purchase, valued at its PO price (FIFO).
 
 ### What else is loaded
 
-- **Opening stock:** 13 reels (365 to 780 kg each, 7,198 kg in total, BDT 609,398) of Liner 150 48",
-  Liner 200 48", Fluting 120 48", Fluting 100 42" and Liner 150 54".
-  Length = weight / (GSM x deckle width).
-- **No purchase order:** purchases are made live from the UI.
-
-The opening stock is loaded once (`noupdate`): upgrading the module never resets it.
+- **No opening stock and no purchase order:** every reel is bought live from the UI (or from
+  Inventory > Replenishment), so each one has its PO, receipt, lot and bill. The 13 opening reels
+  of earlier versions (no purchase behind them) are counted to 0 by the 20.0.2.19.0 update; their
+  lots stay, with their history.
+- A reel's length = weight / (GSM x deckle width).
 
 ### Live demo (10 minutes)
 
@@ -113,8 +112,8 @@ The opening stock is loaded once (`noupdate`): upgrading the module never resets
 6. **Manufacturing order** consuming paper: on the component line, pick the **reel (lot)**
    actually loaded on the corrugator and its weight used.
 7. On the reel's lot, **Traceability**: the receipt it came from and the MO that consumed it.
-8. **Valuation**: the new reels are valued at **91 BDT/kg** (the PO price), the opening reels at
-   92; the product cost is now the FIFO blend (Inventory > Reporting > Valuation).
+8. **Valuation**: the reels are valued at **91 BDT/kg**, their PO price (Inventory > Reporting >
+   Valuation).
 
 ## Other raw materials
 
@@ -179,8 +178,8 @@ the nightly scheduler to order it):
 | Flexo Ink - Black | 60 | 200 | Teesta | drum 20 kg |
 | Stitching Wire | 50 | 250 | Teesta | coil 25 kg |
 
-Max - min is at least the mills' minimum of 10 reels. With the opening stock, ordering all of
-them gives 3 RFQs: Shitalakshya (6 liner lines), Rupsha (7 fluting lines), Teesta (starch, ink, wire).
+Max - min is at least the mills' minimum of 10 reels. With no stock, ordering all of them gives 3
+RFQs: Shitalakshya (6 liner lines), Rupsha (6 fluting lines), Teesta (starch, ink, wire).
 To buy abroad instead, change the rule's vendor, or make the PO to the foreign supplier.
 
 ## Transport: landed cost
@@ -241,8 +240,8 @@ recyclers at 25 BDT/kg), the trim plus the slots: e.g. 3.31 kg per 100 cartons o
 (4 to 8 %), so the scrap enters stock at what it sells for and the carton is costed net of it
 (*Material cost* above is net). The module turns the By-Products setting on.
 
-The opening reels are mostly 48": only *Liner 150 54"* and *Fluting 100 42"* match a BoM. Buy the
-54" / 42" reels in the demo before the first MO, or change the reel on the MO's component line.
+There is no stock: buy the reels of the BoM (54" for 300x200x200 and 400x300x300, 42" for
+500x400x400) and the starch, ink and wire before the first MO.
 
 **Sale price per variant** comes from the **Standard Group Price List** (about 1.5 x material
 cost at the opening paper costs). A pricelist, because attribute extra prices only add up while
@@ -271,5 +270,3 @@ Odoo creates the accounts after the module data loads, so set these by hand:
 - carton costs, **after** the starch, ink and wire have a cost (first receipt): Inventory >
   Products > Product Variants, filter *Carton Box*, select all > Actions > *Compute Price from
   BoM* (an estimate from the BoM; the first MO's FIFO cost replaces it)
-- the opening entry for the reels (Dr 115100 / Cr 300100, BDT 609,398) from the Accounting
-  dashboard, *Review Chart of Accounts*

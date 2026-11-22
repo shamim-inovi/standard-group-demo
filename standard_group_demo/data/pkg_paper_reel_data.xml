@@ -216,9 +216,9 @@
         }]"/>
     </function>
 
-    <!-- Picture and STARTING cost per kg (BDT) of each variant. The cost is not maintained: it
-         only values the opening stock (copied on each opening reel), then FIFO computes it from
-         the receipts. Liner costs more than fluting, a heavier GSM slightly more per kg; the
+    <!-- Picture and STARTING cost per kg (BDT) of each variant. The cost is not maintained: the
+         Estimation and the first BoM costs use it, then FIFO computes it from the receipts (no
+         opening stock: every reel is bought). Liner costs more than fluting, a heavier GSM slightly more per kg; the
          deckle (reel width) does not change the price per kg. -->
     <record id="pkg_reel_liner_150_42" model="product.product">
         <field name="standard_price">92.00</field>
