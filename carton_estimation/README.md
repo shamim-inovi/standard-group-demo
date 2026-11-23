@@ -1,6 +1,6 @@
 # Carton Estimation (`carton_estimation`)
 
-The **Estimation** button on a quotation (draft or sent) estimates a corrugated carton (RSC).
+The **Estimation** button on a quotation (draft or sent) or a lead / opportunity estimates a corrugated carton (RSC).
 
 1. **Input**: size L x W x H (mm, inside), ply, liner GSM, fluting GSM, reel width, quantity and
    markup on cost %.
@@ -24,6 +24,10 @@ The **Estimation** button on a quotation (draft or sent) estimates a corrugated 
    material and the scrap at the same operation as there.
 4. **Insert into Sale Order Line**: the same, then a quotation line with the quantity and the
    estimated price.
+5. **From a lead** (CRM, the lead's **Estimation** button): **Create Quotation** makes the lead's
+   quotation (as Odoo's New Quotation: its customer, created from the lead's contact when missing,
+   salesperson, team, tags) with the carton line, and opens it. The lead's Expected Revenue, when
+   not set yet, becomes the estimated amount.
 
 ## The formula (as Odoo's "Compute Price from BoM")
 

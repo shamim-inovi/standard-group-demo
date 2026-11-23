@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="crm_lead_view_form_carton_estimation" model="ir.ui.view">
+        <field name="name">crm.lead.form.carton.estimation</field>
+        <field name="model">crm.lead</field>
+        <field name="inherit_id" ref="crm.crm_lead_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header/button[@name='action_set_won_rainbowman']" position="before">
+                <button name="action_open_carton_estimation" type="object" string="Estimation"
+                        invisible="not active"
+                        help="Estimate a carton from its size, ply and paper, and make the lead's quotation"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

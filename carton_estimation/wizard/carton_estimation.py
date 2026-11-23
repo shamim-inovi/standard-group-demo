@@ -26,6 +26,7 @@ class CartonEstimationWizard(models.TransientModel):
     _description = "Carton Estimation"
 
     order_id = fields.Many2one('sale.order', string="Quotation")
+    lead_id = fields.Many2one('crm.lead', string="Lead / Opportunity")
     company_id = fields.Many2one('res.company', default=lambda self: self.env.company, required=True)
     currency_id = fields.Many2one(related='company_id.currency_id')
     length = fields.Integer(string="Length (mm)", required=True)
@@ -512,6 +513,33 @@ class CartonEstimationWizard(models.TransientModel):
             'type': 'ir.actions.client',
             'tag': 'display_notification',
             'params': {'type': 'success', 'message': message, 'next': {'type': 'ir.actions.act_window_close'}},
+        }
+
+    def action_create_quotation(self):
+        """From a lead: a new quotation of the lead (its customer, created from the lead's contact
+        when missing) with the carton at the estimated price; the lead's Expected Revenue, when
+        not set, becomes the estimated amount"""
+        lead = self.lead_id
+        if not lead:
+            raise UserError(self.env._("Open the Estimation from a lead to make its quotation."))
+        if not lead.partner_id:
+            lead._handle_partner_assignment(create_missing=True)
+        if not lead.partner_id:
+            raise UserError(self.env._("Set the lead's customer (or its contact name / company) first."))
+        order = self.env['sale.order'].with_context(lead._prepare_opportunity_quotation_context()).create({})
+        self.order_id = order
+        self.action_insert_order_line()
+        if not lead.expected_revenue:
+            lead.expected_revenue = self.currency_id._convert(
+                self.amount, lead.company_currency or self.currency_id, lead.company_id or self.company_id,
+                fields.Date.context_today(self))
+        return {
+            'type': 'ir.actions.act_window',
+            'res_model': 'sale.order',
+            'view_mode': 'form',
+            'views': [(False, 'form')],
+            'res_id': order.id,
+            'target': 'current',
         }
 
     def action_insert_order_line(self):

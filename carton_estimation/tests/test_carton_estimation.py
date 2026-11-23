@@ -73,8 +73,8 @@ class TestCartonEstimation(TransactionCase):
         cls.value = staticmethod(value)
         cls.order = cls.env['sale.order'].create({'partner_id': cls.env['res.partner'].create({'name': 'Apex'}).id})
 
-    def _wizard(self, size, ply, liner, fluting, quantity=1000):
-        action = self.order.action_open_carton_estimation()
+    def _wizard(self, size, ply, liner, fluting, quantity=1000, record=None):
+        action = (record or self.order).action_open_carton_estimation()
         form = Form(self.env['carton.estimation.wizard'].with_context(action['context']))
         form.length, form.width, form.height = size
         form.ply_value_id = self.value(self.ply, ply)
@@ -223,6 +223,27 @@ class TestCartonEstimation(TransactionCase):
         self.env['carton.estimation.wizard'].get_views([(False, 'form')])
         self.env['res.config.settings'].get_views([(False, 'form')])
         self.env['sale.order'].get_views([(False, 'form')])
+        self.env['crm.lead'].get_views([(False, 'form')])
+
+    def test_from_lead(self):
+        """From a lead: its quotation with the carton; the customer made from the lead's contact,
+        the Expected Revenue the estimated amount"""
+        lead = self.env['crm.lead'].create({'name': 'Boxes for Apex Foods', 'type': 'opportunity',
+                                            'contact_name': 'Rahim Uddin', 'partner_name': 'Apex Foods', 'email_from': 'buy@apexfoods.example.com'})
+        wizard = self._wizard((300, 200, 200), '3 Ply', '150', '100', quantity=2000, record=lead).save()
+        self.assertEqual(wizard.lead_id, lead)
+        action = wizard.action_create_quotation()
+        order = self.env['sale.order'].browse(action['res_id'])
+        self.assertEqual(order.opportunity_id, lead)
+        self.assertEqual(order.partner_id, lead.partner_id)
+        self.assertEqual(lead.partner_id.name, 'Rahim Uddin')
+        self.assertEqual(order.order_line.product_uom_qty, 2000)
+        self.assertAlmostEqual(order.order_line.price_unit, wizard.unit_price, places=2)
+        self.assertAlmostEqual(lead.expected_revenue, wizard.amount, places=2)
+        # a second estimate: another quotation, the Expected Revenue kept
+        self._wizard((300, 200, 200), '3 Ply', '200', '120', record=lead).save().action_create_quotation()
+        self.assertEqual(len(lead.order_ids), 2)
+        self.assertAlmostEqual(lead.expected_revenue, wizard.amount, places=2)
 
     def test_operations_copied(self):
         """A new carton's BoM gets the operations of another carton's BoM, each material at its
