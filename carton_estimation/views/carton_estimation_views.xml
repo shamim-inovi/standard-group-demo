@@ -1,0 +1,157 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Saved estimations: internal, for the sales team (cost, markup, breakdown) -->
+    <record id="carton_estimation_view_list" model="ir.ui.view">
+        <field name="name">carton.estimation.list</field>
+        <field name="model">carton.estimation</field>
+        <field name="arch" type="xml">
+            <list create="false">
+                <field name="name"/>
+                <field name="create_date" string="Date" widget="date"/>
+                <field name="partner_id"/>
+                <field name="lead_id" optional="show"/>
+                <field name="order_id" optional="show"/>
+                <field name="size"/>
+                <field name="ply_value_id"/>
+                <field name="liner_gsm_value_id" optional="show"/>
+                <field name="fluting_gsm_value_id" optional="show"/>
+                <field name="quantity"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="sale_currency_id" column_invisible="1"/>
+                <field name="unit_cost" optional="show"/>
+                <field name="unit_price"/>
+                <field name="unit_price_sale" optional="show"/>
+                <field name="amount" sum="Total" optional="show"/>
+                <field name="user_id" widget="many2one_avatar_user" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="carton_estimation_view_form" model="ir.ui.view">
+        <field name="name">carton.estimation.form</field>
+        <field name="model">carton.estimation</field>
+        <field name="arch" type="xml">
+            <form create="false" edit="false">
+                <header>
+                    <button name="action_send_to_customer" type="object" string="Send to Customer"
+                            class="btn-primary" invisible="not lead_id"
+                            help="Email the customer of the lead the price, weight and drawing (not the cost)"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="name"/></h1>
+                    </div>
+                    <field name="currency_id" invisible="1"/>
+                    <field name="sale_currency_id" invisible="1"/>
+                    <field name="foreign_currency" invisible="1"/>
+                    <group>
+                        <group string="Carton">
+                            <field name="partner_id"/>
+                            <field name="lead_id"/>
+                            <field name="order_id"/>
+                            <field name="variant_id"/>
+                            <field name="size"/>
+                            <field name="ply_value_id" options="{'no_open': True}"/>
+                            <field name="liner_gsm_value_id" options="{'no_open': True}"/>
+                            <field name="fluting_gsm_value_id" options="{'no_open': True}"/>
+                            <field name="deckle_value_id" options="{'no_open': True}"/>
+                            <field name="quantity"/>
+                            <field name="margin_percent"/>
+                            <field name="exchange_rate" invisible="not foreign_currency"/>
+                            <field name="liner_price" widget="monetary" options="{'currency_field': 'currency_id'}"/>
+                            <field name="fluting_price" widget="monetary" options="{'currency_field': 'currency_id'}"/>
+                            <field name="user_id"/>
+                            <field name="create_date" string="Date"/>
+                        </group>
+                        <group string="Drawing">
+                            <field name="drawing" widget="image" nolabel="1" colspan="2"/>
+                        </group>
+                    </group>
+                    <group>
+                        <group string="Board">
+                            <field name="blank_size"/>
+                            <field name="blank_area"/>
+                            <field name="cut_summary"/>
+                            <field name="board_area"/>
+                            <field name="board_gsm"/>
+                            <field name="weight"/>
+                            <field name="total_weight"/>
+                        </group>
+                        <group string="Estimate">
+                            <field name="material_cost"/>
+                            <field name="scrap_credit"/>
+                            <field name="unit_cost"/>
+                            <field name="unit_price" class="fw-bold"/>
+                            <field name="amount" class="fw-bold"/>
+                            <field name="unit_price_sale" class="fw-bold" invisible="not foreign_currency"/>
+                            <field name="amount_sale" class="fw-bold" invisible="not foreign_currency"/>
+                        </group>
+                    </group>
+                    <field name="breakdown" nolabel="1"/>
+                    <separator string="Reel Widths: the least scrap first" invisible="not deckle_comparison"/>
+                    <field name="deckle_comparison" nolabel="1" invisible="not deckle_comparison"/>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="carton_estimation_view_search" model="ir.ui.view">
+        <field name="name">carton.estimation.search</field>
+        <field name="model">carton.estimation</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="partner_id"/>
+                <field name="lead_id"/>
+                <field name="order_id"/>
+                <field name="size"/>
+                <filter name="my" string="My Estimations" domain="[('user_id', '=', uid)]"/>
+                <group>
+                    <filter name="group_partner" string="Customer" context="{'group_by': 'partner_id'}"/>
+                    <filter name="group_user" string="Estimated By" context="{'group_by': 'user_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="carton_estimation_action" model="ir.actions.act_window">
+        <field name="name">Carton Estimations</field>
+        <field name="res_model">carton.estimation</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No carton estimation yet</p>
+            <p>The Estimation button of a lead or a quotation saves them here (Save, Insert, Send).</p>
+        </field>
+    </record>
+
+    <menuitem id="carton_estimation_menu" action="carton_estimation_action"
+              parent="sale.sale_order_menu" sequence="30" groups="sales_team.group_sale_salesman"/>
+
+    <!-- smart buttons -->
+    <record id="crm_lead_view_form_carton_estimations" model="ir.ui.view">
+        <field name="name">crm.lead.form.carton.estimations</field>
+        <field name="model">crm.lead</field>
+        <field name="inherit_id" ref="crm.crm_lead_view_form"/>
+        <field name="arch" type="xml">
+            <div name="button_box" position="inside">
+                <button name="action_view_carton_estimations" type="object" class="oe_stat_button" icon="calculate"
+                        invisible="not carton_estimation_count" groups="sales_team.group_sale_salesman">
+                    <field name="carton_estimation_count" widget="statinfo" string="Estimations"/>
+                </button>
+            </div>
+        </field>
+    </record>
+    <record id="view_order_form_carton_estimations" model="ir.ui.view">
+        <field name="name">sale.order.form.carton.estimations</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_form"/>
+        <field name="arch" type="xml">
+            <div name="button_box" position="inside">
+                <button name="action_view_carton_estimations" type="object" class="oe_stat_button" icon="calculate"
+                        invisible="not carton_estimation_count">
+                    <field name="carton_estimation_count" widget="statinfo" string="Estimations"/>
+                </button>
+            </div>
+        </field>
+    </record>
+</odoo>

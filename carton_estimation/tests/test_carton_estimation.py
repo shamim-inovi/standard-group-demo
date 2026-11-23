@@ -258,6 +258,51 @@ class TestCartonEstimation(TransactionCase):
         self.assertAlmostEqual(order.order_line.price_unit, wizard.unit_price_sale, places=2,
                                msg="the quotation's price at the user's rate")
 
+    def test_saved_and_sent(self):
+        """Saved for the sales team (inputs, results, drawing); the lead's customer gets the price,
+        the weight and the drawing by email, not the cost"""
+        lead = self.env['crm.lead'].create({'name': 'Boxes', 'type': 'opportunity', 'contact_name': 'Rahim Uddin',
+                                            'partner_name': 'Apex Foods', 'email_from': 'rahim@apexfoods.example.com'})
+        wizard = self._wizard((300, 200, 200), '3 Ply', '150', '100', quantity=2000, record=lead).save()
+        wizard.action_save()
+        estimation = wizard.estimation_id
+        self.assertTrue(estimation.name.startswith('EST/'))
+        self.assertEqual(estimation.lead_id, lead)
+        self.assertEqual((estimation.length, estimation.quantity), (300, 2000))
+        self.assertAlmostEqual(estimation.unit_cost, wizard.unit_cost, places=2)
+        self.assertAlmostEqual(estimation.unit_price, wizard.unit_price, places=2)
+        self.assertIn('<table', estimation.breakdown)
+        self.assertTrue(estimation.drawing)
+        self.assertEqual(lead.carton_estimation_count, 1)
+        # saved again from the same Estimation: the same one, updated
+        wizard.margin_percent = 40.0
+        wizard.action_save()
+        self.assertEqual(lead.carton_estimation_count, 1)
+        self.assertEqual(estimation.margin_percent, 40.0)
+
+        action = wizard.action_send_to_customer()
+        composer = self.env['mail.compose.message'].browse(action['res_id'])
+        self.assertEqual(composer.model, 'crm.lead')
+        self.assertEqual(composer.partner_ids, lead.partner_id)
+        body = str(composer.body)
+        self.assertIn('Price per piece', body)
+        self.assertIn('2,000', body)
+        self.assertIn('%.3f kg' % estimation.weight, body)
+        self.assertIn('/web/image/', body, "the drawing in the email")
+        self.assertNotIn('Cost', body)
+        self.assertNotIn('%.2f' % estimation.unit_cost, body)
+        self.assertEqual(composer.attachment_ids.mimetype, 'image/png')
+        composer._action_send_mail()
+        message = lead.message_ids[:1]
+        self.assertIn('Price per piece', str(message.body))
+        self.assertEqual(message.attachment_ids, composer.attachment_ids)
+
+        # Insert into Product: saved too, with the carton
+        other = self._wizard((400, 300, 300), '3 Ply', '150', '100', record=lead).save()
+        other.action_insert_product()
+        self.assertEqual(lead.carton_estimation_count, 2)
+        self.assertEqual(other.estimation_id.variant_id, other._find_variant())
+
     def test_scrap_worth_more(self):
         """A wrong scrap price (worth more than the materials): a warning, no crash"""
         self.env.company.carton_scrap_product_id.lst_price = 5000.0
@@ -283,6 +328,7 @@ class TestCartonEstimation(TransactionCase):
         self.env['res.config.settings'].get_views([(False, 'form')])
         self.env['sale.order'].get_views([(False, 'form')])
         self.env['crm.lead'].get_views([(False, 'form')])
+        self.env['carton.estimation'].get_views([(False, 'form'), (False, 'list'), (False, 'search')])
 
     def test_from_lead(self):
         """From a lead: its quotation with the carton; the customer made from the lead's contact,

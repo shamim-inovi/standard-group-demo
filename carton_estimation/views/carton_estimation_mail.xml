@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- The customer's summary of an estimation, the body of the lead's email: the price and
+         the weight only (never the cost, the markup or the breakdown), with the drawing -->
+    <template id="carton_estimation_customer_summary">
+        <div style="font-family: Arial, sans-serif; font-size: 14px; color: #222;">
+            <p>Dear <t t-out="customer_name or 'Sir / Madam'"/>,</p>
+            <p>Thank you for your enquiry. Please find our offer for your carton below.</p>
+            <table style="border-collapse: collapse; margin: 12px 0; min-width: 360px;">
+                <tr>
+                    <td style="padding: 6px 12px; border: 1px solid #ddd; background: #f6f6f6;">Carton</td>
+                    <td style="padding: 6px 12px; border: 1px solid #ddd;"><t t-out="description"/></td>
+                </tr>
+                <tr>
+                    <td style="padding: 6px 12px; border: 1px solid #ddd; background: #f6f6f6;">Quantity</td>
+                    <td style="padding: 6px 12px; border: 1px solid #ddd;"><t t-out="quantity"/> pcs</td>
+                </tr>
+                <tr>
+                    <td style="padding: 6px 12px; border: 1px solid #ddd; background: #f6f6f6;">Price per piece</td>
+                    <td style="padding: 6px 12px; border: 1px solid #ddd;"><strong t-out="price"/></td>
+                </tr>
+                <tr>
+                    <td style="padding: 6px 12px; border: 1px solid #ddd; background: #f6f6f6;">Total price</td>
+                    <td style="padding: 6px 12px; border: 1px solid #ddd;"><strong t-out="amount"/></td>
+                </tr>
+                <tr>
+                    <td style="padding: 6px 12px; border: 1px solid #ddd; background: #f6f6f6;">Weight per piece</td>
+                    <td style="padding: 6px 12px; border: 1px solid #ddd;"><t t-out="weight"/> kg</td>
+                </tr>
+                <tr>
+                    <td style="padding: 6px 12px; border: 1px solid #ddd; background: #f6f6f6;">Total weight</td>
+                    <td style="padding: 6px 12px; border: 1px solid #ddd;"><t t-out="total_weight"/> kg</td>
+                </tr>
+            </table>
+            <t t-if="image_url">
+                <p style="margin-bottom: 4px;">The carton and its blank (drawing, attached as well):</p>
+                <p><img t-att-src="image_url" alt="Carton drawing" style="max-width: 420px; width: 100%; border: 1px solid #eee;"/></p>
+            </t>
+            <p>We will be glad to send you a formal quotation or to adjust the specification.</p>
+            <p>Best regards,<br/>
+                <t t-out="user.name"/><br/>
+                <t t-out="company.name"/></p>
+        </div>
+    </template>
+</odoo>

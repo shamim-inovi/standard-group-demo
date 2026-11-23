@@ -8,6 +8,7 @@ from odoo.fields import Command
 from odoo.tools import float_round, format_amount
 
 from ..models import carton_drawing, carton_formula
+from ..models.carton_estimation import ESTIMATION_FIELDS
 
 SIZE_RE = re.compile(r'(\d+)\s*[xX×*]\s*(\d+)\s*[xX×*]\s*(\d+)')
 GRADE_RE = re.compile(r'L\s*(\d+)\s*/\s*F\s*(\d+)', re.I)
@@ -27,6 +28,7 @@ class CartonEstimationWizard(models.TransientModel):
 
     order_id = fields.Many2one('sale.order', string="Quotation")
     lead_id = fields.Many2one('crm.lead', string="Lead / Opportunity")
+    estimation_id = fields.Many2one('carton.estimation', string="Saved Estimation", readonly=True)
     company_id = fields.Many2one('res.company', default=lambda self: self.env.company, required=True)
     currency_id = fields.Many2one(related='company_id.currency_id')
     # the currency the carton is sold in (the quotation's, else the carton pricelist's: USD for
@@ -613,8 +615,45 @@ class CartonEstimationWizard(models.TransientModel):
             if other.operation_id:
                 byproduct.operation_id = operations[other.operation_id]
 
+    def _save_estimation(self):
+        """Keep this estimation (its inputs and results) for the sales team: the saved one of this
+        Estimation is updated, else a new one"""
+        self.ensure_one()
+        if self.error:
+            raise UserError(self.error)
+        if not self.deckle:
+            raise UserError(self.env._("Give the carton's size, ply and paper first."))
+        vals = {}
+        for fname in ESTIMATION_FIELDS:
+            value = self[fname]
+            vals[fname] = value.id if isinstance(value, models.BaseModel) else value
+        vals['variant_id'] = self._find_variant().id  # the one just inserted too
+        vals['drawing'] = carton_drawing.drawing_png(self.length, self.width, self.height)
+        if self.estimation_id:
+            self.estimation_id.write(vals)
+        else:
+            self.estimation_id = self.env['carton.estimation'].create(vals)
+        return self.estimation_id
+
+    def _reopen(self):
+        return {'type': 'ir.actions.act_window', 'res_model': self._name, 'res_id': self.id,
+                'view_mode': 'form', 'views': [(False, 'form')], 'target': 'new', 'name': self.env._("Carton Estimation")}
+
+    def action_save(self):
+        estimation = self._save_estimation()
+        return {
+            'type': 'ir.actions.client',
+            'tag': 'display_notification',
+            'params': {'type': 'success', 'message': self.env._("Estimation saved: %s", estimation.name),
+                       'next': self._reopen()},
+        }
+
+    def action_send_to_customer(self):
+        return self._save_estimation().action_send_to_customer()
+
     def action_insert_product(self):
         variant, created = self._ensure_product()
+        self._save_estimation()
         message = (self.env._("Carton created, with its BoM: %s", variant.display_name) if created
                    else self.env._("The carton exists already: %s", variant.display_name))
         return {
@@ -636,7 +675,7 @@ class CartonEstimationWizard(models.TransientModel):
             raise UserError(self.env._("Set the lead's customer (or its contact name / company) first."))
         order = self.env['sale.order'].with_context(lead._prepare_opportunity_quotation_context()).create({})
         self.order_id = order
-        self.action_insert_order_line()
+        self.action_insert_order_line()  # saves the estimation, with the quotation
         if not lead.expected_revenue:
             lead.expected_revenue = self.currency_id._convert(
                 self.amount, lead.company_currency or self.currency_id, lead.company_id or self.company_id,
@@ -664,4 +703,5 @@ class CartonEstimationWizard(models.TransientModel):
             'product_uom_qty': self.quantity,
         })
         line.price_unit = price
+        self._save_estimation()
         return {'type': 'ir.actions.act_window_close'}

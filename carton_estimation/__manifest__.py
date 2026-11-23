@@ -10,14 +10,17 @@ the quotation; from a lead, make the lead's quotation with it.
     """,
     'author': "Shamim Hossen",
     'category': 'Sales/Sales',
-    'version': '20.0.1.9.0',
+    'version': '20.0.1.10.0',
     'license': 'LGPL-3',
     'depends': ['sale', 'mrp_account', 'sale_crm'],
     'data': [
         'security/ir.access.csv',
+        'data/ir_sequence_data.xml',
         'wizard/carton_estimation_views.xml',
         'views/sale_order_views.xml',
         'views/crm_lead_views.xml',
+        'views/carton_estimation_views.xml',
+        'views/carton_estimation_mail.xml',
         'views/res_config_settings_views.xml',
     ],
 }

@@ -42,6 +42,20 @@ The **Estimation** button on a quotation (draft or sent) or a lead / opportunity
    salesperson, team, tags) with the carton line, and opens it. The lead's Expected Revenue, when
    not set yet, becomes the estimated amount.
 
+## Saved estimations and the customer's summary
+
+- **Save** (and every Insert, Create Quotation or Send) keeps the estimation for the sales team:
+  `carton.estimation`, `EST/00001`, with the inputs, the results, the cost breakdown, the reel
+  widths compared and the drawing. Sales > Orders > Carton Estimations, and the **Estimations**
+  smart button of the lead and the quotation. Saving again from the same Estimation updates it.
+  Sales users read and create them, Sales managers delete them.
+- **Send to Customer** (from a lead, or the saved estimation's form): the lead's email composer,
+  a message in its chatter to its customer (created from the lead's contact when missing), with
+  only the carton's description, quantity, price per piece, total price, weight per piece, total
+  weight and the drawing (in the body and attached). Never the cost, the markup or the breakdown.
+  The prices in the sale currency (USD for deemed export). Body:
+  `views/carton_estimation_mail.xml`, editable in the composer before sending.
+
 ## The formula (as Odoo's "Compute Price from BoM")
 
 This is the formula that made the demo cartons' BoMs (`tools/gen_cartons.py`). The two must stay

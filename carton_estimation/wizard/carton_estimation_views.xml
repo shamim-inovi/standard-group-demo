@@ -7,6 +7,7 @@
             <form string="Carton Estimation">
                 <field name="order_id" invisible="1"/>
                 <field name="lead_id" invisible="1"/>
+                <field name="estimation_id" invisible="1"/>
                 <field name="company_id" invisible="1"/>
                 <field name="currency_id" invisible="1"/>
                 <field name="ply_attribute_id" invisible="1"/>
@@ -101,6 +102,12 @@
                             class="btn-primary" invisible="not lead_id or order_id or not deckle" data-hotkey="q"/>
                     <button name="action_insert_product" type="object" string="Insert into Product"
                             class="btn-secondary" invisible="not deckle" data-hotkey="w"/>
+                    <button name="action_save" type="object" string="Save" class="btn-secondary"
+                            invisible="not deckle" data-hotkey="s"
+                            help="Keep this estimation for the sales team (Sales > Orders > Carton Estimations)"/>
+                    <button name="action_send_to_customer" type="object" string="Send to Customer"
+                            class="btn-secondary" invisible="not lead_id or not deckle" data-hotkey="e"
+                            help="Save, then email the lead's customer the price, the weight and the drawing (not the cost)"/>
                     <button string="Close" special="cancel" data-hotkey="x"/>
                 </footer>
             </form>
