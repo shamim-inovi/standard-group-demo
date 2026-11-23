@@ -225,6 +225,7 @@ w('''<?xml version="1.0" encoding="utf-8"?>
     <record id="pkg_attribute_ply" model="product.attribute">
         <field name="name">Ply</field>
         <field name="create_variant">always</field>
+        <field name="display_single_value" eval="True"/>
         <field name="sequence">40</field>
     </record>
 ''')
@@ -239,6 +240,7 @@ w('''
     <record id="pkg_attribute_carton_size" model="product.attribute">
         <field name="name">Size (L x W x H)</field>
         <field name="create_variant">always</field>
+        <field name="display_single_value" eval="True"/>
         <field name="sequence">50</field>
     </record>
 ''')
@@ -253,6 +255,7 @@ w('''
     <record id="pkg_attribute_paper_grade" model="product.attribute">
         <field name="name">Paper Grade</field>
         <field name="create_variant">always</field>
+        <field name="display_single_value" eval="True"/>
         <field name="sequence">60</field>
     </record>
 ''')

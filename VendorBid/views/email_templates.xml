@@ -192,6 +192,51 @@
         </field>
     </record>
 
+    <record id="email_template_requisition_withdrawn_invited" model="mail.template">
+        <field name="name">Requisition Withdrawn, to the Invited Vendor</field>
+        <field name="model_id" ref="model_supplies_rfp"/>
+        <field name="subject">Requisition {{ object.rfp_number }} withdrawn</field>
+        <field name="body_html" type="html">
+            <h3>Dear <t t-out="ctx.get('supplier_name') or 'Supplier'"/>,</h3>
+            <p>
+                Purchase Requisition <strong t-out="object.rfp_number"/>, announced to you on
+                <t t-out="object.date_approve" t-options="{'widget': 'date'}"/>, has been withdrawn:
+                please do not send a quotation for it.
+            </p>
+            <p>We look forward to your quotations for our next requisitions.</p>
+            <p>Regards</p>
+            <p>
+                <t t-out="ctx.get('company_name') or not_available"/>
+            </p>
+        </field>
+    </record>
+
+    <record id="email_template_quotation_not_selected" model="mail.template">
+        <field name="name">Quotation Not Selected, to the Vendor</field>
+        <field name="model_id" ref="purchase.model_purchase_order"/>
+        <field name="subject">Requisition {{ ctx.get('rfp_number') }}: your quotation {{ object.name }} was not selected</field>
+        <field name="body_html" type="html">
+            <h3>Dear <t t-out="object.partner_id.commercial_partner_id.name"/>,</h3>
+            <p>
+                Thank you for your quotation <strong t-out="object.name"/> for Purchase Requisition
+                <strong t-out="ctx.get('rfp_number') or not_available"/>.
+            </p>
+            <p>
+                We are sorry to inform you that we are not going with your offer this time: the
+                requisition has been awarded to another vendor and your quotation is closed. No
+                further action is needed from you.
+            </p>
+            <p>
+                We value your participation and look forward to your quotations for our next
+                requisitions.
+            </p>
+            <p>Regards</p>
+            <p>
+                <t t-out="ctx.get('company_name') or not_available"/>
+            </p>
+        </field>
+    </record>
+
     <record id="email_template_model_supplies_rfp_recommended" model="mail.template">
         <field name="name">Requisition Recommended Procurement Manager Notification</field>
         <field name="model_id" ref="model_supplies_rfp"/>

@@ -129,6 +129,12 @@ Open points and ideas:
   managers handle notifications in Odoo (`notification_type` inbox, standard_group_demo 20.0.2.25.0).
 - Quotation currency (VendorBid 20.0.1.22.0): the vendor's own currency (dropdown on the portal),
   compared in BDT at today's rate (CS, quotation list, system score).
+- Carton variant names show every attribute, single values too (3 Ply, size, grade):
+  `product.attribute.display_single_value` (standard_group_demo 20.0.2.29.0, `models/product.py`);
+  Odoo otherwise hides an attribute with only one value on the product.
+- Vendors told not to wait (VendorBid 20.0.1.23.0): a deleted requisition emails the invited
+  vendors too (not only those who quoted); an accepted quotation emails the other vendors
+  "not selected this time".
 - CS AI summary (VendorBid 20.0.1.20.0): requisition button "AI Summary" asks Odoo AI
   (`ai.session._get_direct_response`, IAP credits) for a short analysis of the CS data, stored in
   `supplies.rfp.cs_ai_summary` (editable "AI Summary" tab) and printed on the CS. Soft dependency:

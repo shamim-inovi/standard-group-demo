@@ -1,5 +1,6 @@
 from odoo import Command, models, fields, api, _
 from odoo.exceptions import UserError, ValidationError
+from ..utils.mail_utils import get_smtp_server_email
 
 
 class PurchaseOrder(models.Model):
@@ -174,6 +175,7 @@ class PurchaseOrder(models.Model):
             ('rfp_id', '=', self.rfp_id.id),
             ('id', '!=', self.id),
         ])
+        other_rfqs._notify_not_selected()
         other_rfqs.button_cancel()
         return {
             'type': 'ir.actions.act_window',
@@ -182,6 +184,21 @@ class PurchaseOrder(models.Model):
             'res_id': self.rfp_id.id,
             'target': 'current',
         }
+
+    def _notify_not_selected(self):
+        """Another quotation of the requisition was accepted: tell these vendors, so they do not
+        wait for an answer"""
+        template = self.env.ref('VendorBid.email_template_quotation_not_selected', raise_if_not_found=False)
+        if not template:
+            return
+        for quotation in self.sudo().filtered(lambda q: q.state != 'cancel' and q.partner_id.email):
+            template.with_context(
+                rfp_number=quotation.rfp_id.rfp_number,
+                company_name=self.env.company.name,
+            ).send_mail(quotation.id, email_values={
+                'email_from': get_smtp_server_email(self.env),
+                'email_to': quotation.partner_id.email,
+            })
 
     @api.constrains('recommended')
     def _check_recommended(self):

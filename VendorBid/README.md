@@ -30,6 +30,11 @@
 >   currency, a "Grand total in BDT" row and the rate, ranks L1/L2 and the lowest unit prices
 >   in BDT; the requisition's quotation list has a company-currency total; the system score
 >   converts the prices. Accepting a quotation sets the requisition's currency.
+> - **Vendors told not to wait** (20.0.1.23.0): deleting an announced (approved onward)
+>   requisition emails the vendors who quoted (quotation cancelled) and the invited ones who did
+>   not (withdrawn, do not quote); accepting a quotation emails the vendors of the others
+>   (*not selected this time*). Templates `email_template_requisition_withdrawn_invited`,
+>   `email_template_quotation_not_selected`.
 > - Routes: `type='json'` -> `'jsonrpc'`; the OTP routes are `readonly=False` (`auth='none'` routes
 >   are read-only by default). QWeb `t-esc` -> `t-out`, `get_param` -> `get_str`.
 > - Python libraries: `pydantic`, `email-validator` (in the repository's `requirements.txt`).

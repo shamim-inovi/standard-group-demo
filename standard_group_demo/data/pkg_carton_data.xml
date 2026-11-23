@@ -68,6 +68,7 @@
     <record id="pkg_attribute_ply" model="product.attribute">
         <field name="name">Ply</field>
         <field name="create_variant">always</field>
+        <field name="display_single_value" eval="True"/>
         <field name="sequence">40</field>
     </record>
     <record id="pkg_attribute_ply_3" model="product.attribute.value">
@@ -89,6 +90,7 @@
     <record id="pkg_attribute_carton_size" model="product.attribute">
         <field name="name">Size (L x W x H)</field>
         <field name="create_variant">always</field>
+        <field name="display_single_value" eval="True"/>
         <field name="sequence">50</field>
     </record>
     <record id="pkg_attribute_carton_size_s" model="product.attribute.value">
@@ -110,6 +112,7 @@
     <record id="pkg_attribute_paper_grade" model="product.attribute">
         <field name="name">Paper Grade</field>
         <field name="create_variant">always</field>
+        <field name="display_single_value" eval="True"/>
         <field name="sequence">60</field>
     </record>
     <record id="pkg_attribute_paper_grade_std" model="product.attribute.value">

@@ -231,9 +231,33 @@ class SuppliesRfp(models.Model):
                     'model': False,
                     'res_id': False,
                 })
+        self._notify_invited_vendors_withdrawn(quotations)
         quotations.filtered(lambda q: q.state != 'cancel').button_cancel()
         quotations.unlink()
         return super().unlink()
+
+    def _notify_invited_vendors_withdrawn(self, quotations):
+        """The vendors told of an approved requisition who sent no quotation: it is withdrawn,
+        no need to quote (those who quoted get the email of their cancelled quotation)"""
+        template = self.env.ref('VendorBid.email_template_requisition_withdrawn_invited', raise_if_not_found=False)
+        if not template:
+            return
+        quoted = quotations.partner_id.commercial_partner_id
+        for rfp in self.sudo().filtered(lambda r: r.state in ('approved', 'closed', 'recommendation')):
+            for supplier in get_supplier_users(self.env, rfp.product_category_id):
+                commercial = supplier.partner_id.commercial_partner_id
+                if commercial in quoted or not (supplier.email or supplier.login):
+                    continue
+                template.sudo().with_context(
+                    supplier_name=commercial.name,
+                    company_name=self.env.company.name,
+                ).send_mail(rfp.id, email_values={
+                    'email_from': get_smtp_server_email(self.env),
+                    'email_to': supplier.email or supplier.login,
+                    # not linked to the requisition, which is deleted
+                    'model': False,
+                    'res_id': False,
+                })
 
     @api.model_create_multi
     def create(self, vals_list):
