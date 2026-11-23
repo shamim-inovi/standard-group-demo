@@ -125,6 +125,10 @@ class TestCartonEstimation(TransactionCase):
         self.assertEqual(self.order.order_line.product_uom_qty, 500)
         self.assertAlmostEqual(self.order.order_line.price_unit, wizard.unit_price, places=2)
         self.assertEqual(new.default_code, 'FG-CTN-3P-600X500X400-L200F120')
+        self.assertTrue(new.image_variant_1920, "its drawing as its image")
+        image = self.env['ir.attachment'].sudo().search([
+            ('res_model', '=', 'product.product'), ('res_id', '=', new.id), ('res_field', '=', 'image_variant_1920')])
+        self.assertEqual(image.mimetype, 'image/png')
         self.assertAlmostEqual(new.weight, wizard.weight, places=2)  # weight precision: 2 decimals by default
         bom = self.env['mrp.bom']._bom_find(new)[new]
         self.assertEqual(bom.product_qty, 100)
@@ -253,6 +257,14 @@ class TestCartonEstimation(TransactionCase):
         wizard.action_insert_order_line()
         self.assertAlmostEqual(order.order_line.price_unit, wizard.unit_price_sale, places=2,
                                msg="the quotation's price at the user's rate")
+
+    def test_scrap_worth_more(self):
+        """A wrong scrap price (worth more than the materials): a warning, no crash"""
+        self.env.company.carton_scrap_product_id.lst_price = 5000.0
+        form = self._wizard((300, 200, 200), '3 Ply', '150', '100')
+        self.assertIn('scrap is worth', form.error)
+        with self.assertRaises(UserError):
+            form.save().action_insert_product()
 
     def test_too_wide(self):
         form = self._wizard((800, 900, 800), '3 Ply', '150', '100')

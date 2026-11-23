@@ -10,7 +10,7 @@ the quotation; from a lead, make the lead's quotation with it.
     """,
     'author': "Shamim Hossen",
     'category': 'Sales/Sales',
-    'version': '20.0.1.8.0',
+    'version': '20.0.1.9.0',
     'license': 'LGPL-3',
     'depends': ['sale', 'mrp_account', 'sale_crm'],
     'data': [

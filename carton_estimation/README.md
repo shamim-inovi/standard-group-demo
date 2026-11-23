@@ -23,7 +23,8 @@ The **Estimation** button on a quotation (draft or sent) or a lead / opportunity
    - the cost and price per carton;
    - the estimated amount.
 3. **Insert into Product**: the carton variant is created when it is new. It gets its BoM (for 100
-   cartons), weight, internal reference, HS code and Cost (Compute Price from BoM; the estimate's
+   cartons), weight, internal reference, HS code, its drawing as its image (PNG; a variant with
+   an image of its own keeps it) and Cost (Compute Price from BoM; the estimate's
    cost while the materials have no cost yet). It also gets a fixed price on the carton pricelist.
    The BoM gets the operations of another carton's BoM (work centers and times per 100), each
    material and the scrap at the same operation as there.

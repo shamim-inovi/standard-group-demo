@@ -349,6 +349,13 @@ class CartonEstimationWizard(models.TransientModel):
                 'variant_id': wizard._find_variant(),
             })
             wizard._compare_deckles(estimate)
+            if estimate['cost_share'] >= 100:
+                wizard.error = self.env._(
+                    "The scrap is worth as much as the materials or more (%(scrap)s a carton): check the Sales Price "
+                    "of %(product)s (per kg) and the paper prices.",
+                    scrap=format_amount(self.env, result['scrap100'] * estimate['scrap_price'] / 100,
+                                        wizard.currency_id),
+                    product=wizard.company_id.carton_scrap_product_id.display_name)
 
     def _sale_price(self, price):
         """A carton's price in the sale currency (0 without a rate), rounded as a price"""
@@ -377,6 +384,9 @@ class CartonEstimationWizard(models.TransientModel):
         scrap100 = result['scrap100'] * scrap_price if company.carton_scrap_product_id else 0.0
         # as Odoo's BoM cost: the by-product's cost share (its resale value) comes off the material cost
         cost_share = float_round(100 * scrap100 / gross100, precision_digits=2) if gross100 else 0.0
+        # Odoo refuses a by-product cost share over 100 %: the scrap would be worth more than the
+        # materials (a wrong scrap or paper price), told by _compute_estimate
+        cost_share = min(cost_share, 100.0)
         cost = gross100 / 100 * (1 - cost_share / 100)
         price_digits = self.env['decimal.precision'].precision_get('Product Price')
         return {
@@ -523,6 +533,9 @@ class CartonEstimationWizard(models.TransientModel):
         variant = variant.sudo()
         if not variant.active:
             variant.active = True
+        if not variant.image_variant_1920:
+            # its drawing to scale, the box and its blank (an image of its own is kept)
+            variant.image_variant_1920 = carton_drawing.drawing_png(self.length, self.width, self.height)
         if not self.env['mrp.bom'].sudo()._bom_find(variant, company_id=company.id).get(variant):
             bom = self._create_bom(variant, result)
             vals = {'weight': result['weight'], 'volume': result['volume']}
