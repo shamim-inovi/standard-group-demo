@@ -207,6 +207,48 @@ class TestCartonEstimation(TransactionCase):
         wizard.action_insert_product()
         self.assertAlmostEqual(wizard.variant_id.standard_price, wizard.unit_cost, places=2)
 
+    def test_exchange_rate(self):
+        """Prices in a foreign currency (USD for deemed export): Odoo's latest rate by default,
+        editable; the vendor prices in it and the price in it follow the rate"""
+        company = self.env.company
+        foreign = self.env['res.currency'].create({'name': 'XFC', 'symbol': 'X', 'rounding': 0.01})
+        self.pricelist.currency_id = foreign
+        Rate = self.env['res.currency.rate']
+        Rate.search([('currency_id', '=', company.currency_id.id)]).unlink()
+        order = self.env['sale.order'].create({'partner_id': self.order.partner_id.id, 'pricelist_id': self.pricelist.id})
+        self.assertEqual(order.currency_id, foreign)
+        # no rate: the user gives it
+        form = self._wizard((300, 200, 200), '3 Ply', '150', '100', record=order)
+        self.assertTrue(form.foreign_currency)
+        self.assertEqual(form.exchange_rate, 0.0)
+        self.assertIn('No XFC rate', form.rate_note)
+        self.assertFalse(form.unit_price_sale)
+        with self.assertRaises(UserError):
+            form.save().action_insert_order_line()
+        # Odoo's latest rate (not today's): 1 XFC = 100 company units
+        Rate.create({'currency_id': foreign.id, 'company_id': company.id, 'name': '2026-01-01', 'rate': 0.01})
+        form = self._wizard((300, 200, 200), '3 Ply', '150', '100', record=order)
+        self.assertAlmostEqual(form.exchange_rate, 100.0)
+        self.assertIn('latest rate', form.rate_note)
+        self.assertAlmostEqual(form.unit_price_sale, round(form.unit_price / 100, 2))
+        # a vendor price in XFC: at the rate
+        liner = self.reel.product_variant_ids.filtered(lambda p: {'Liner', '150'} <= set(
+            p.product_template_attribute_value_ids.mapped('name')))
+        liner.standard_price = 0.0
+        self.env['product.supplierinfo'].create({
+            'partner_id': self.env['res.partner'].create({'name': 'Huaxin'}).id, 'product_tmpl_id': self.reel.id,
+            'product_id': liner[0].id, 'price': 0.8, 'currency_id': foreign.id})
+        form = self._wizard((300, 200, 200), '3 Ply', '150', '100', record=order)
+        self.assertAlmostEqual(form.liner_price, 80.0)
+        # the user's rate: 1 XFC = 120
+        form.exchange_rate = 120.0
+        self.assertAlmostEqual(form.liner_price, 96.0, msg="the vendor price at the new rate")
+        self.assertAlmostEqual(form.unit_price_sale, round(form.unit_price / 120, 2))
+        wizard = form.save()
+        wizard.action_insert_order_line()
+        self.assertAlmostEqual(order.order_line.price_unit, wizard.unit_price_sale, places=2,
+                               msg="the quotation's price at the user's rate")
+
     def test_too_wide(self):
         form = self._wizard((800, 900, 800), '3 Ply', '150', '100')
         self.assertTrue(form.error)

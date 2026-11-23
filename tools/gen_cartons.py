@@ -30,6 +30,7 @@ TAKE_UP = 1.45        # fluting paper per m2 of board (the waves)
 STARCH_KG_M2 = 0.010  # per glue line
 COSTS = {'starch': 75, 'ink': 480, 'wire': 165}
 MARGIN = 1.5
+USD_RATE = 122        # BDT per USD (standard_group_demo/hooks.py): the carton prices are in USD (deemed export)
 SCRAP_PRICE = 25      # BDT per kg of waste kraft (paper trim sold to recyclers)
 SCRAP_CODE = 'FG-SCRAP-PAPER'
 DECKLES = [('42"', 1067, 42), ('48"', 1219, 48), ('54"', 1372, 54)]  # name, width mm, xml id
@@ -348,12 +349,13 @@ for v in variants:
 ''' % (v['id'], v['code'], v['img'], v['weight'], v['volume'], HS_CODE))
 
 w('''
-    <!-- Sale price per variant (BDT per carton). noupdate: the opening prices only, a module
-         update keeps the prices changed since (Action > Update Sales Price, sale_price_margin). -->
+    <!-- Sale price per variant, in USD per carton: the cartons are sold as deemed export (local
+         back-to-back LC, in USD). The BDT price at USD_RATE. noupdate: the opening prices only, a
+         module update keeps the prices changed since (Action > Update Sales Price, sale_price_margin). -->
     <data noupdate="1">
     <record id="pkg_pricelist" model="product.pricelist">
         <field name="name">Standard Group Price List</field>
-        <field name="currency_id" ref="base.BDT"/>
+        <field name="currency_id" ref="base.USD"/>
         <field name="sequence">1</field>
     </record>
 ''')
@@ -364,9 +366,9 @@ for v in variants:
         <field name="product_tmpl_id" ref="pkg_product_carton"/>
         <field name="product_id" ref="%s"/>
         <field name="compute_price">fixed</field>
-        <field name="fixed_price">%d</field>
+        <field name="fixed_price">%.2f</field>
     </record>
-''' % (v['id'][len('pkg_'):], v['id'], v['price']))
+''' % (v['id'][len('pkg_'):], v['id'], v['price'] / USD_RATE))
 w('''    </data>
 ''')
 

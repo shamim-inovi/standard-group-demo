@@ -24,7 +24,14 @@ The **Estimation** button on a quotation (draft or sent) or a lead / opportunity
    material and the scrap at the same operation as there.
 4. **Insert into Sale Order Line**: the same, then a quotation line with the quantity and the
    estimated price.
-5. **From a lead** (CRM, the lead's **Estimation** button): **Create Quotation** makes the lead's
+5. **Exchange rate**: when the carton is sold in another currency than the company's (the
+   quotation's, else the carton pricelist's: USD for deemed export), the Estimation shows the
+   rate (company currency per unit, e.g. BDT per USD): Odoo's latest rate (Accounting >
+   Configuration > Currencies; the note says when it is not today's), editable for this estimate.
+   No rate in Odoo: a warning, the user gives it. The vendor prices in that currency (the
+   imported reels) and the price in it (shown under the BDT price, put on the pricelist and the
+   quotation) follow the rate as it is changed.
+6. **From a lead** (CRM, the lead's **Estimation** button): **Create Quotation** makes the lead's
    quotation (as Odoo's New Quotation: its customer, created from the lead's contact when missing,
    salesperson, team, tags) with the carton line, and opens it. The lead's Expected Revenue, when
    not set yet, becomes the estimated amount.

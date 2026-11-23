@@ -4,10 +4,11 @@
          - Standard Group Price List (data/pkg_carton_data.xml): the regular price, a fixed price
            per carton variant (the Estimation adds the new ones);
          - Special Price List: 5 % off the regular price, for the key accounts (set it on the
-           customer, Sales & Purchase tab). Based on the regular list, it follows its prices. -->
+           customer, Sales & Purchase tab). Based on the regular list, it follows its prices.
+         Both in USD: the cartons are sold as deemed export (local back-to-back LC, in USD). -->
     <record id="pkg_pricelist_special" model="product.pricelist">
         <field name="name">Special Price List</field>
-        <field name="currency_id" ref="base.BDT"/>
+        <field name="currency_id" ref="base.USD"/>
         <field name="sequence">2</field>
     </record>
 

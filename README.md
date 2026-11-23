@@ -211,10 +211,10 @@ The Ply (3, 5, 7) and Size (300x200x200, 400x300x300, 500x400x400 mm) values sta
 (flutes vertical in the box), at least 30 mm is trimmed off the edges: 2 blanks across, trim
 267 mm = 25.0 % (48": 2 across, 34.4 %; 54": 3 across, 12.5 %, the Estimation compares them).
 
-| Variant | Liner (kg/100) | Fluting (kg/100) | Starch (kg/100) | Carton (kg) | Scrap (kg/carton) | Material cost (BDT/carton) | Price (BDT/carton) |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 3 Ply 300x200x200 Standard (L150/F100) | 16.57 | 8.01 | 1.10 | 0.190 | 0.070 | 20.74 | 31 |
-| 3 Ply 300x200x200 Heavy (L200/F120) | 22.09 | 9.61 | 1.10 | 0.242 | 0.089 | 27.72 | 42 |
+| Variant | Liner (kg/100) | Fluting (kg/100) | Starch (kg/100) | Carton (kg) | Scrap (kg/carton) | Material cost (BDT/carton) | Price (BDT/carton) | Price (USD/carton) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 3 Ply 300x200x200 Standard (L150/F100) | 16.57 | 8.01 | 1.10 | 0.190 | 0.070 | 20.74 | 31 | 0.25 |
+| 3 Ply 300x200x200 Heavy (L200/F120) | 22.09 | 9.61 | 1.10 | 0.242 | 0.089 | 27.72 | 42 | 0.34 |
 
 Materials are in **kg per 100 cartons**; *Carton* is the finished carton's weight
 (the variant's Weight); *Scrap* is the edge trim plus the slots cut out, per carton; cost and price
@@ -275,7 +275,9 @@ There is no stock: buy the reels of the BoM (Liner 150, Liner 200, Fluting 100 a
 starch, ink and wire before the first MO.
 
 **Sale price per variant** comes from the **Standard Group Price List** (about 1.5 x material
-cost at the mills' paper prices). The **Special Price List** gives 5 % off it, for key accounts:
+cost at the mills' paper prices), **in USD**: the cartons are sold as deemed export (local
+back-to-back LC, in USD), the BDT price at 122 BDT/USD (update 20.0.2.30.0 converted the
+prices, the Estimation's too). The **Special Price List** (USD too) gives 5 % off it, for key accounts:
 set it on the customer (*Sales & Purchase* tab). Both are for the finished goods only: raw
 materials are not sold, and the 20.0.2.20.0 update removes any pricelist rule of theirs. A pricelist, because attribute extra prices only add up while
 a carton's price multiplies (size x ply x grade). The module turns the Pricelists feature on.

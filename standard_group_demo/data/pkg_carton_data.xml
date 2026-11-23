@@ -198,12 +198,13 @@
         <field name="hs_code">4819.10.00</field>
     </record>
 
-    <!-- Sale price per variant (BDT per carton). noupdate: the opening prices only, a module
-         update keeps the prices changed since (Action > Update Sales Price, sale_price_margin). -->
+    <!-- Sale price per variant, in USD per carton: the cartons are sold as deemed export (local
+         back-to-back LC, in USD). The BDT price at USD_RATE. noupdate: the opening prices only, a
+         module update keeps the prices changed since (Action > Update Sales Price, sale_price_margin). -->
     <data noupdate="1">
     <record id="pkg_pricelist" model="product.pricelist">
         <field name="name">Standard Group Price List</field>
-        <field name="currency_id" ref="base.BDT"/>
+        <field name="currency_id" ref="base.USD"/>
         <field name="sequence">1</field>
     </record>
     <record id="pkg_pricelist_item_carton_3p_s_std" model="product.pricelist.item">
@@ -212,7 +213,7 @@
         <field name="product_tmpl_id" ref="pkg_product_carton"/>
         <field name="product_id" ref="pkg_carton_3p_s_std"/>
         <field name="compute_price">fixed</field>
-        <field name="fixed_price">31</field>
+        <field name="fixed_price">0.25</field>
     </record>
     <record id="pkg_pricelist_item_carton_3p_s_hvy" model="product.pricelist.item">
         <field name="pricelist_id" ref="pkg_pricelist"/>
@@ -220,7 +221,7 @@
         <field name="product_tmpl_id" ref="pkg_product_carton"/>
         <field name="product_id" ref="pkg_carton_3p_s_hvy"/>
         <field name="compute_price">fixed</field>
-        <field name="fixed_price">42</field>
+        <field name="fixed_price">0.34</field>
     </record>
     </data>
 

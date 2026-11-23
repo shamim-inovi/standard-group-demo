@@ -32,6 +32,17 @@
                         <field name="suggested_deckle_id" invisible="not suggested_deckle_id"/>
                         <field name="quantity"/>
                         <field name="margin_percent"/>
+                        <field name="sale_currency_id" invisible="1"/>
+                        <field name="foreign_currency" invisible="1"/>
+                        <label for="exchange_rate" invisible="not foreign_currency"/>
+                        <div class="o_row" invisible="not foreign_currency">
+                            <field name="exchange_rate" nolabel="1" class="oe_inline"/>
+                            <span><field name="currency_id" nolabel="1" readonly="1" options="{'no_open': True}"/>
+                                per <field name="sale_currency_id" nolabel="1" readonly="1" options="{'no_open': True}"/></span>
+                        </div>
+                        <div colspan="2" class="text-muted small" invisible="not foreign_currency or not rate_note or not exchange_rate">
+                            <field name="rate_note" nolabel="1"/>
+                        </div>
                     </group>
                     <group string="Paper Cost" invisible="not deckle">
                         <field name="liner_price" widget="monetary" options="{'currency_field': 'currency_id'}"/>
@@ -42,6 +53,9 @@
                         </div>
                     </group>
                 </group>
+                <div class="alert alert-warning" role="alert" invisible="not foreign_currency or exchange_rate">
+                    <field name="rate_note" nolabel="1"/>
+                </div>
                 <div class="alert alert-warning" role="alert" invisible="not error">
                     <field name="error" nolabel="1"/>
                 </div>
@@ -67,6 +81,8 @@
                         <field name="unit_cost"/>
                         <field name="unit_price" class="fw-bold"/>
                         <field name="amount" class="fw-bold fs-5"/>
+                        <field name="unit_price_sale" class="fw-bold" invisible="not foreign_currency or not exchange_rate"/>
+                        <field name="amount_sale" class="fw-bold fs-5" invisible="not foreign_currency or not exchange_rate"/>
                     </group>
                 </group>
                 <field name="breakdown" nolabel="1" invisible="not deckle"/>

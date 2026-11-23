@@ -29,6 +29,18 @@ class CartonEstimationWizard(models.TransientModel):
     lead_id = fields.Many2one('crm.lead', string="Lead / Opportunity")
     company_id = fields.Many2one('res.company', default=lambda self: self.env.company, required=True)
     currency_id = fields.Many2one(related='company_id.currency_id')
+    # the currency the carton is sold in (the quotation's, else the carton pricelist's: USD for
+    # deemed export) and its rate, in company currency per unit: Odoo's (Accounting > Currencies)
+    # by default, editable for this estimate
+    sale_currency_id = fields.Many2one('res.currency', string="Sale Currency", compute='_compute_sale_currency')
+    foreign_currency = fields.Boolean(compute='_compute_sale_currency')
+    exchange_rate = fields.Float(string="Exchange Rate", compute='_compute_exchange_rate', store=True,
+                                 readonly=False, digits=(16, 4),
+                                 help="Company currency per unit of the sale currency (e.g. BDT per USD): "
+                                      "Odoo's latest rate (Accounting > Configuration > Currencies) by default. "
+                                      "Change it for this estimate: the vendor prices in that currency and the "
+                                      "price in it follow.")
+    rate_note = fields.Char(compute='_compute_exchange_rate', store=True)
     length = fields.Integer(string="Length (mm)", required=True)
     width = fields.Integer(string="Width (mm)", required=True)
     height = fields.Integer(string="Height (mm)", required=True)
@@ -87,6 +99,10 @@ class CartonEstimationWizard(models.TransientModel):
     unit_cost = fields.Monetary(string="Cost per Carton", compute='_compute_estimate', currency_field='currency_id')
     unit_price = fields.Monetary(string="Price per Carton", compute='_compute_estimate', currency_field='currency_id')
     amount = fields.Monetary(string="Estimated Amount", compute='_compute_estimate', currency_field='currency_id')
+    unit_price_sale = fields.Monetary(string="Price per Carton ", compute='_compute_estimate',
+                                      currency_field='sale_currency_id', help="In the sale currency, at the rate")
+    amount_sale = fields.Monetary(string="Estimated Amount ", compute='_compute_estimate',
+                                  currency_field='sale_currency_id', help="In the sale currency, at the rate")
     breakdown = fields.Html(compute='_compute_estimate', sanitize=False)
     deckle_comparison = fields.Html(compute='_compute_estimate', sanitize=False)
     deckle_note = fields.Char(compute='_compute_estimate')
@@ -157,6 +173,63 @@ class CartonEstimationWizard(models.TransientModel):
                 wizard[fname] = gsm.filtered(lambda v: company.carton_reel_tmpl_id.product_variant_ids.filtered(
                     lambda p: {paper, v} <= set(p.product_template_attribute_value_ids.product_attribute_value_id)))
 
+    @api.depends('order_id', 'lead_id', 'company_id')
+    def _compute_sale_currency(self):
+        for wizard in self:
+            company = wizard.company_id
+            wizard.sale_currency_id = (wizard.order_id.currency_id or company.carton_pricelist_id.currency_id
+                                       or company.currency_id)
+            wizard.foreign_currency = wizard.sale_currency_id != company.currency_id
+
+    @api.depends('order_id', 'lead_id', 'company_id')
+    def _compute_exchange_rate(self):
+        today = fields.Date.context_today(self)
+        for wizard in self:
+            company, currency = wizard.company_id, wizard.sale_currency_id
+            if currency == company.currency_id:
+                wizard.exchange_rate, wizard.rate_note = 1.0, False
+                continue
+            Rate = self.env['res.currency.rate'].sudo()
+            domain = [('name', '<=', today), ('company_id', 'in', (company.id, False))]
+            latest = [Rate.search(domain + [('currency_id', '=', c.id)], order='name desc', limit=1)
+                      for c in (currency, company.currency_id)]
+            # a currency without a rate is the reference one (rate 1): the company's, usually
+            if not latest[0] and not latest[1]:
+                wizard.exchange_rate = 0.0
+                wizard.rate_note = self.env._(
+                    "No %(currency)s rate in Odoo: give the rate (%(company)s per %(currency)s), or add it in "
+                    "Accounting > Configuration > Currencies.", currency=currency.name,
+                    company=company.currency_id.name)
+                continue
+            wizard.exchange_rate = currency._get_conversion_rate(currency, company.currency_id, company, today)
+            date = max(r.name for r in latest if r)
+            wizard.rate_note = (
+                self.env._("Odoo's rate of today") if date == today else
+                self.env._("Odoo's latest rate, of %(date)s (none today): change it if needed",
+                           date=fields.Date.to_string(date)))
+
+    def _to_company(self, amount, currency):
+        """An amount in `currency` in the company's: at the estimate's rate for the sale currency"""
+        company = self.company_id
+        if currency == company.currency_id:
+            return amount
+        if currency == self.sale_currency_id and self.exchange_rate:
+            return amount * self.exchange_rate
+        return currency._convert(amount, company.currency_id, company, fields.Date.context_today(self))
+
+    def _from_company(self, amount, currency):
+        """An amount of the company's currency in `currency`: at the estimate's rate for the sale
+        currency"""
+        company = self.company_id
+        if currency == company.currency_id:
+            return amount
+        if currency == self.sale_currency_id:
+            if not self.exchange_rate:
+                raise UserError(self.env._("Give the exchange rate (%(company)s per %(currency)s).",
+                                           company=company.currency_id.name, currency=currency.name))
+            return amount / self.exchange_rate
+        return company.currency_id._convert(amount, currency, company, fields.Date.context_today(self))
+
     def _reel(self, paper_value, gsm_value, deckle_value):
         company = self.company_id
         if not (paper_value and gsm_value and deckle_value):
@@ -174,9 +247,7 @@ class CartonEstimationWizard(models.TransientModel):
         seller = product._get_filtered_sellers(quantity=None)[:1]
         if not seller:
             return 0.0
-        company = self.company_id
-        return seller.currency_id._convert(
-            seller.price_discounted, company.currency_id, company, fields.Date.context_today(self))
+        return self._to_company(seller.price_discounted, seller.currency_id)
 
     def _paper_cost(self, reel, paper_value, gsm_value):
         """The reel's cost (or vendor price), else that of the same paper in another reel width"""
@@ -199,7 +270,7 @@ class CartonEstimationWizard(models.TransientModel):
             deckle=self.deckle_value_id)
 
     @api.depends('length', 'width', 'height', 'ply_value_id', 'liner_gsm_value_id', 'fluting_gsm_value_id',
-                 'deckle_value_id')
+                 'deckle_value_id', 'exchange_rate')
     def _compute_paper_prices(self):
         company = self.env.company
         for wizard in self:
@@ -214,12 +285,13 @@ class CartonEstimationWizard(models.TransientModel):
                 wizard[fname] = wizard._paper_cost(wizard._reel(paper, gsm, result['deckle']), paper, gsm)
 
     @api.depends('length', 'width', 'height', 'ply_value_id', 'liner_gsm_value_id', 'fluting_gsm_value_id',
-                 'deckle_value_id', 'quantity', 'margin_percent', 'liner_price', 'fluting_price')
+                 'deckle_value_id', 'quantity', 'margin_percent', 'liner_price', 'fluting_price', 'exchange_rate')
     def _compute_estimate(self):
         empty = {
             'error': False, 'deckle': False, 'ups': 0, 'trim_percent': 0, 'blank_size': False, 'blank_area': 0,
             'board_area': 0, 'board_gsm': 0, 'weight': 0, 'total_weight': 0, 'material_cost': 0,
             'scrap_credit': 0, 'unit_cost': 0, 'unit_price': 0, 'amount': 0, 'breakdown': False,
+            'unit_price_sale': 0, 'amount_sale': 0,
             'variant_id': False, 'liner_reel_id': False, 'fluting_reel_id': False,
             'deckle_comparison': False, 'deckle_note': False, 'cut_summary': False,
         }
@@ -254,12 +326,21 @@ class CartonEstimationWizard(models.TransientModel):
                 'unit_cost': estimate['cost'],
                 'unit_price': estimate['price'],
                 'amount': estimate['price'] * wizard.quantity,
+                'unit_price_sale': wizard._sale_price(estimate['price']),
+                'amount_sale': wizard._sale_price(estimate['price']) * wizard.quantity,
                 'breakdown': wizard._breakdown_html(estimate),
                 'liner_reel_id': estimate['liner_reel'],
                 'fluting_reel_id': estimate['fluting_reel'],
                 'variant_id': wizard._find_variant(),
             })
             wizard._compare_deckles(estimate)
+
+    def _sale_price(self, price):
+        """A carton's price in the sale currency (0 without a rate), rounded as a price"""
+        if self.foreign_currency and not self.exchange_rate:
+            return 0.0
+        digits = self.env['decimal.precision'].precision_get('Product Price')
+        return float_round(self._from_company(price, self.sale_currency_id), precision_digits=digits)
 
     def _estimate(self, result):
         """The materials per 100 cartons with their cost, and the cost and price of a carton"""
@@ -446,8 +527,7 @@ class CartonEstimationWizard(models.TransientModel):
                 variant.standard_price = self.unit_cost
         if created and company.carton_pricelist_id:
             pricelist = company.carton_pricelist_id.sudo()
-            price = self.currency_id._convert(self.unit_price, pricelist.currency_id, company,
-                                              fields.Date.context_today(self))
+            price = self._from_company(self.unit_price, pricelist.currency_id)
             pricelist.item_ids = [Command.create({
                 'applied_on': '0_product_variant',
                 'product_tmpl_id': variant.product_tmpl_id.id,
@@ -549,8 +629,7 @@ class CartonEstimationWizard(models.TransientModel):
             raise UserError(self.env._("Only a quotation can get new lines."))
         variant, _created = self._ensure_product()
         order = self.order_id
-        price = self.currency_id._convert(self.unit_price, order.currency_id, order.company_id,
-                                          order.date_order or fields.Date.context_today(self))
+        price = self._from_company(self.unit_price, order.currency_id)
         line = self.env['sale.order.line'].create({
             'order_id': order.id,
             'product_id': variant.id,

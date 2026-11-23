@@ -30,14 +30,14 @@ An Odoo 20 Enterprise demo for **Standard Group**, a Bangladesh corrugated carto
   (`lst_price`, per variant in Odoo 20) = cost x (1 + margin %, 1-100), 0 without a cost. The
   carton prices of `standard_group_demo` are `noupdate` pricelist rules (a module update keeps
   the prices set since).
-- `carton_estimation/`: quotation and CRM lead "Estimation" button (the lead's makes its quotation; depends on `sale_crm`): carton L x W x H, ply, liner/fluting GSM,
+- `carton_estimation/`: quotation and CRM lead "Estimation" button (the lead's makes its quotation; depends on `sale_crm`; an editable exchange rate, Odoo's latest by default, for a sale in USD): carton L x W x H, ply, liner/fluting GSM,
   quantity, markup on cost -> blank, reel width (the least scrap suggested, the user can choose another;
   all widths compared), weight, materials, cost (the BoM formula of
   `tools/gen_cartons.py`: keep both alike), price, amount; Insert into Product (only that one
   variant, with its BoM and pricelist price) or into the quotation. Configured in Sales settings
   (set by `standard_group_demo/data/pkg_carton_estimation_data.xml`). Its README.
-- Pricelists: Standard Group Price List (regular, fixed carton prices) and Special Price List
-  (5 % off it), finished goods only. Raw materials are not sold. No product has a loaded cost: a raw material
+- Pricelists, in USD (deemed export, standard_group_demo 20.0.2.30.0): Standard Group Price List
+  (regular, fixed carton prices) and Special Price List (5 % off it), finished goods only. Raw materials are not sold. No product has a loaded cost: a raw material
   or carton with no stock has cost 0 (migration 20.0.2.21.0) until its first receipt or MO; the
   Estimation then uses the vendor price.
 - `requirements.txt`: pydantic, email-validator (Odoo.sh installs them).
