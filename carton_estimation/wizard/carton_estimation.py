@@ -7,7 +7,7 @@ from odoo.exceptions import UserError, ValidationError
 from odoo.fields import Command
 from odoo.tools import float_round, format_amount
 
-from ..models import carton_formula
+from ..models import carton_drawing, carton_formula
 
 SIZE_RE = re.compile(r'(\d+)\s*[xX×*]\s*(\d+)\s*[xX×*]\s*(\d+)')
 GRADE_RE = re.compile(r'L\s*(\d+)\s*/\s*F\s*(\d+)', re.I)
@@ -41,6 +41,7 @@ class CartonEstimationWizard(models.TransientModel):
                                       "Change it for this estimate: the vendor prices in that currency and the "
                                       "price in it follow.")
     rate_note = fields.Char(compute='_compute_exchange_rate', store=True)
+    rate_unit = fields.Char(compute='_compute_sale_currency')
     length = fields.Integer(string="Length (mm)", required=True)
     width = fields.Integer(string="Width (mm)", required=True)
     height = fields.Integer(string="Height (mm)", required=True)
@@ -104,6 +105,8 @@ class CartonEstimationWizard(models.TransientModel):
     amount_sale = fields.Monetary(string="Estimated Amount ", compute='_compute_estimate',
                                   currency_field='sale_currency_id', help="In the sale currency, at the rate")
     breakdown = fields.Html(compute='_compute_estimate', sanitize=False)
+    drawing = fields.Html(string="Drawing", compute='_compute_drawing', sanitize=False,
+                          help="The carton and its blank, to scale")
     deckle_comparison = fields.Html(compute='_compute_estimate', sanitize=False)
     deckle_note = fields.Char(compute='_compute_estimate')
     variant_id = fields.Many2one('product.product', string="Existing Carton", compute='_compute_estimate',
@@ -180,6 +183,7 @@ class CartonEstimationWizard(models.TransientModel):
             wizard.sale_currency_id = (wizard.order_id.currency_id or company.carton_pricelist_id.currency_id
                                        or company.currency_id)
             wizard.foreign_currency = wizard.sale_currency_id != company.currency_id
+            wizard.rate_unit = '%s per %s' % (company.currency_id.name, wizard.sale_currency_id.name)
 
     @api.depends('order_id', 'lead_id', 'company_id')
     def _compute_exchange_rate(self):
@@ -229,6 +233,17 @@ class CartonEstimationWizard(models.TransientModel):
                                            company=company.currency_id.name, currency=currency.name))
             return amount / self.exchange_rate
         return company.currency_id._convert(amount, currency, company, fields.Date.context_today(self))
+
+    @api.depends('length', 'width', 'height', 'ply_value_id', 'liner_gsm_value_id', 'fluting_gsm_value_id')
+    def _compute_drawing(self):
+        for wizard in self:
+            caption = ' · '.join(filter(None, [
+                '%s x %s x %s mm' % (wizard.length, wizard.width, wizard.height),
+                wizard.ply_value_id.name,
+                wizard.liner_gsm_value_id and wizard.fluting_gsm_value_id and 'L%s/F%s' % (
+                    wizard.liner_gsm_value_id.name, wizard.fluting_gsm_value_id.name),
+            ]))
+            wizard.drawing = carton_drawing.drawing_html(wizard.length, wizard.width, wizard.height, caption)
 
     def _reel(self, paper_value, gsm_value, deckle_value):
         company = self.company_id

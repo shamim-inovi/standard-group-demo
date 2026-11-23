@@ -35,22 +35,28 @@
                         <field name="sale_currency_id" invisible="1"/>
                         <field name="foreign_currency" invisible="1"/>
                         <label for="exchange_rate" invisible="not foreign_currency"/>
-                        <div class="o_row" invisible="not foreign_currency">
-                            <field name="exchange_rate" nolabel="1" class="oe_inline"/>
-                            <span><field name="currency_id" nolabel="1" readonly="1" options="{'no_open': True}"/>
-                                per <field name="sale_currency_id" nolabel="1" readonly="1" options="{'no_open': True}"/></span>
+                        <div class="d-flex align-items-baseline gap-2" invisible="not foreign_currency">
+                            <field name="exchange_rate" nolabel="1" class="oe_inline" style="max-width: 8rem"/>
+                            <span class="text-nowrap"><field name="rate_unit" nolabel="1"/></span>
                         </div>
                         <div colspan="2" class="text-muted small" invisible="not foreign_currency or not rate_note or not exchange_rate">
                             <field name="rate_note" nolabel="1"/>
                         </div>
                     </group>
-                    <group string="Paper Cost" invisible="not deckle">
-                        <field name="liner_price" widget="monetary" options="{'currency_field': 'currency_id'}"/>
-                        <field name="fluting_price" widget="monetary" options="{'currency_field': 'currency_id'}"/>
+                    <group string="Paper Cost" invisible="not deckle and not drawing">
+                        <field name="liner_price" widget="monetary" options="{'currency_field': 'currency_id'}"
+                               invisible="not deckle"/>
+                        <field name="fluting_price" widget="monetary" options="{'currency_field': 'currency_id'}"
+                               invisible="not deckle"/>
+                        <div colspan="2" class="text-muted small" invisible="not deckle">
+                            Per kg: the reel's cost, else (not bought yet) its first vendor's price, in
+                            the vendor's currency at the rate. Change it for this estimate if needed.
+                        </div>
                         <field name="variant_id" invisible="not variant_id" readonly="1"/>
-                        <div colspan="2" class="text-muted small" invisible="variant_id">
+                        <div colspan="2" class="text-muted small" invisible="variant_id or not deckle">
                             A new carton: Insert creates its variant, its BoM and its price.
                         </div>
+                        <field name="drawing" nolabel="1" colspan="2" readonly="1" invisible="not drawing"/>
                     </group>
                 </group>
                 <div class="alert alert-warning" role="alert" invisible="not foreign_currency or exchange_rate">

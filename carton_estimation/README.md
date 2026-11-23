@@ -5,6 +5,11 @@ The **Estimation** button on a quotation (draft or sent) or a lead / opportunity
 1. **Input**: size L x W x H (mm, inside), ply, liner GSM, fluting GSM, reel width, quantity and
    markup on cost %.
 2. **Live result**:
+   - a drawing to scale (`models/carton_drawing.py`, SVG): the closed carton (L, W, H) and its
+     blank, flat (joint, L, W, L, W panels, flaps, creases, slots, the blank size);
+   - the paper cost per kg, liner and fluting: the reel's cost, else (not bought yet) its first
+     vendor's price (Purchase tab: the importers, USD per ton) per kg at the exchange rate;
+     editable for the estimate;
    - the blank;
    - the reel width and the edge trim;
    - the reel widths compared: blanks across, edge trim, scrap per 100 and cost per carton, the

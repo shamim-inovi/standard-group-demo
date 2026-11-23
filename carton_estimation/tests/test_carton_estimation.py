@@ -101,6 +101,11 @@ class TestCartonEstimation(TransactionCase):
         self.assertAlmostEqual(form.amount, form.unit_price * 1000, places=2)
         self.assertEqual(form.variant_id, self.carton.product_variant_ids.filtered(
             lambda p: '3 Ply' in p.product_template_attribute_value_ids.mapped('name')))
+        # the drawing, to scale: the box and its blank
+        self.assertIn('<svg', form.drawing)
+        self.assertIn('Blank 1035 x 400 mm', form.drawing)
+        self.assertIn('L 300', form.drawing)
+        self.assertIn('3 Ply', form.drawing)
         # an edited paper price
         form.liner_price = 100.0
         self.assertGreater(form.material_cost, gross)
