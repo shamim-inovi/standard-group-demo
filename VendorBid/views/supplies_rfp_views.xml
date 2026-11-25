@@ -267,6 +267,8 @@
                 <field name="amount_total_cc" string="Total (company currency)" widget="monetary"
                        options="{'currency_field': 'company_currency_id'}" readonly="1" sum="Total"/>
                 <field name="incoterm_id" string="Incoterm" readonly="1" options="{'no_open': True}"/>
+                <field name="payment_term_id" string="Payment Terms" readonly="1" options="{'no_open': True}" optional="show"/>
+                <field name="lc_type" readonly="1" optional="show"/>
                 <field name="date_planned" string="Delivery" readonly="1" options="{'show_time': false}"/>
                 <field name="warrenty_period" string="Warranty (months)" readonly="1"/>
                 <field name="system_score" string="System score" readonly="1"/>

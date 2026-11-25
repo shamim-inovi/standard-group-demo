@@ -926,6 +926,28 @@
                                         <div class="form-text" t-if="rfp.incoterm_id">We prefer <t t-out="rfp.incoterm_id.code"/>; quote another one if you need to.</div>
                                     </div>
                                     <div class="col-md-6">
+                                        <label class="form-label fw-bold" for="vendorbid_payment_term">Payment terms</label>
+                                        <select class="form-select" id="vendorbid_payment_term" name="payment_term_id">
+                                            <option value="">Other: write them in the terms and conditions</option>
+                                            <option t-foreach="quote_payment_terms" t-as="term" t-att-value="term.id"
+                                                    t-att-selected="term == quote_payment_term" t-out="term.name"/>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-bold" for="vendorbid_lc_type">LC</label>
+                                        <div class="input-group">
+                                            <select class="form-select" id="vendorbid_lc_type" name="lc_type">
+                                                <option value="">No LC / other</option>
+                                                <option value="sight">LC at sight</option>
+                                                <option value="usance">Usance LC (deferred)</option>
+                                            </select>
+                                            <input type="number" class="form-control" name="lc_tenor_days" min="0" step="1"
+                                                   placeholder="Usance days" aria-label="Usance tenor (days)"/>
+                                            <span class="input-group-text">days</span>
+                                        </div>
+                                        <div class="form-text">The tenor counts for a usance LC only.</div>
+                                    </div>
+                                    <div class="col-md-6">
                                         <label class="form-label fw-bold" for="warrenty_period">Warranty</label>
                                         <div class="input-group">
                                             <input type="number" class="form-control" id="warrenty_period" name="warrenty_period"
@@ -936,7 +958,7 @@
                                     <div class="col-12">
                                         <label class="form-label fw-bold" for="notes">Terms and conditions</label>
                                         <textarea class="form-control" id="notes" name="notes" rows="3" required="required"
-                                                  placeholder="Payment terms, validity of the offer, what the price includes..."/>
+                                                  placeholder="Other payment terms, validity of the offer, what the price includes..."/>
                                     </div>
                                 </div>
                             </div>
@@ -1265,6 +1287,12 @@
                                 <p t-if="rfq.incoterm_id" class="mb-2">
                                     <span class="text-muted">Incoterm:</span>
                                     <strong t-out="rfq.incoterm_id.code"/> (<t t-out="rfq.incoterm_id.name"/>)
+                                </p>
+                                <p t-if="rfq.payment_term_id" class="mb-2">
+                                    <span class="text-muted">Payment terms:</span> <strong t-out="rfq.payment_term_id.name"/>
+                                </p>
+                                <p t-if="rfq.lc_type" class="mb-2">
+                                    <span class="text-muted">LC:</span> <strong t-out="rfq._lc_label()"/>
                                 </p>
                                 <div t-if="rfq.note" t-field="rfq.note"/>
                                 <p t-else="" class="text-muted mb-0">No terms given.</p>

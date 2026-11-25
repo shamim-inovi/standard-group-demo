@@ -573,7 +573,7 @@ class SuppliesRfp(models.Model):
                 f"tax {money(order.amount_tax, v['currency'])}, delivery charge {money(v['delivery'], v['currency'])}, grand total "
                 f"{money(v['grand_total'], v['currency'])} ({money(v['grand_total_cc'])}); delivery date {fields.Datetime.context_timestamp(self, order.date_planned).date() if order.date_planned else '-'}; "
                 f"Incoterm {order.incoterm_id.code or '-'}; "
-                f"warranty {order.warrenty_period or 0} months; payment terms {order.payment_term_id.name or '-'}; "
+                f"warranty {order.warrenty_period or 0} months; payment terms {order.payment_term_id.name or '-'}; LC {order._lc_label() or '-'}; "
                 f"system score {order.system_score:.1f}; evaluation score {order.score or '-'}; status {status}."
             )
         lines += ["", "Items (quantity, then unit price per vendor in the order above):"]

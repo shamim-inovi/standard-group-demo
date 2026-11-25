@@ -9,6 +9,10 @@
                 <xpath expr="//field[@name='partner_id']" position="before">
                     <field name="rfp_id" invisible="not rfp_id" readonly="1"/>
                 </xpath>
+                <xpath expr="//field[@name='payment_term_id']" position="after">
+                    <field name="lc_type"/>
+                    <field name="lc_tenor_days" invisible="lc_type != 'usance'"/>
+                </xpath>
                 <xpath expr="//field[@name='order_line']/list/field[@name='price_unit']" position="after">
                     <field name="delivery_charge" column_invisible="not parent.rfp_id"/>
                 </xpath>

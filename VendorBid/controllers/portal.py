@@ -121,6 +121,12 @@ class SuppliesPortal(CustomerPortal):
             }
         )
 
+    def _quote_payment_terms(self, rfp):
+        """The payment terms a vendor can pick on a quotation: the company's"""
+        company = request.env.company
+        return request.env['account.payment.term'].sudo().search(
+            [('company_id', 'in', (False, company.id))], order='sequence, id')
+
     def _supplies_rfp_unavailable(self, rfp_number):
         """A requisition the vendor can no longer quote for: say so (with its quotations), or a 404
         when it does not exist or was never for this vendor"""
@@ -201,6 +207,16 @@ class SuppliesPortal(CustomerPortal):
                 incoterm = request.env['account.incoterms'].sudo().browse(data.pop('incoterm_id', 0)).exists()
                 if incoterm:
                     data['incoterm_id'] = incoterm.id
+                # payment terms among those offered (else the vendor's default, from Odoo; anything
+                # else goes in the terms and conditions), the LC type and a usance LC's tenor
+                term_id = data.pop('payment_term_id', None)
+                term = self._quote_payment_terms(rfp).filtered(lambda t: t.id == term_id)
+                if term:
+                    data['payment_term_id'] = term.id
+                if data.get('lc_type') not in ('sight', 'usance'):
+                    data.pop('lc_type', None)
+                if data.get('lc_type') != 'usance':
+                    data.pop('lc_tenor_days', None)
                 rfq = request.env['purchase.order'].sudo().create(data)
                 for line in order_line:
                     line['order_id'] = rfq.id
@@ -242,6 +258,9 @@ class SuppliesPortal(CustomerPortal):
             request.env.user.partner_id)
         page_contexts.setdefault('quote_currencies', currencies)
         page_contexts.setdefault('quote_currency', default_currency)
+        page_contexts['quote_payment_terms'] = self._quote_payment_terms(rfp)
+        page_contexts['quote_payment_term'] = request.env.user.partner_id.commercial_partner_id.sudo().with_company(
+            request.env.company).property_supplier_payment_term_id
         page_contexts['quote_incoterms'] = request.env['account.incoterms'].sudo().search([])
         # preselected: the requisition's preferred one, else the vendor's usual one
         page_contexts['quote_incoterm'] = rfp.incoterm_id or \

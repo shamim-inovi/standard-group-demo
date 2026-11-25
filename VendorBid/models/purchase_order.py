@@ -74,6 +74,9 @@ class PurchaseOrder(models.Model):
 
     rfp_id = fields.Many2one('supplies.rfp', string='Requisition', index=True, copy=False)
     warrenty_period = fields.Integer(string='Warrenty Period (in months)')
+    # how the vendor wants to be paid by LC (with the payment terms), picked on the portal
+    lc_type = fields.Selection([('sight', 'LC at sight'), ('usance', 'Usance LC (deferred)')], string='LC Type')
+    lc_tenor_days = fields.Integer(string='LC Tenor (days)', help="Days of a usance LC")
     score = fields.Float(string='Score', default=0)
     system_score = fields.Float(string='System Score', compute='_compute_system_score')
     recommended = fields.Boolean(string='Recommended', default=False)
@@ -150,6 +153,13 @@ class PurchaseOrder(models.Model):
     def _compute_last_changed_status_date(self):
         for rfq in self:
             rfq.last_changed_status_date = fields.Date.today()
+
+    def _lc_label(self):
+        """The LC payment as text: 'LC at sight', 'Usance LC, 90 days', or ''"""
+        self.ensure_one()
+        if self.lc_type == 'usance':
+            return self.env._("Usance LC, %s days", self.lc_tenor_days) if self.lc_tenor_days else self.env._("Usance LC")
+        return dict(self._fields['lc_type']._description_selection(self.env)).get(self.lc_type, '')
 
     def action_accept(self):
         # maker-checker: not by who raised the requisition

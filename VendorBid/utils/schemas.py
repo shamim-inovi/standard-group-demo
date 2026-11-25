@@ -341,6 +341,15 @@ class PurchaseOrderSchema(BaseModel):
     currency_id: Optional[int] = None
     # the vendor's Incoterm (FOB, CFR...), picked on the portal (checked by the controller)
     incoterm_id: Optional[int] = None
+    # payment terms and LC type picked on the portal (checked by the controller); '' = not given
+    payment_term_id: Optional[int] = None
+    lc_type: Optional[str] = None
+    lc_tenor_days: Optional[int] = None
+
+    @field_validator('payment_term_id', 'lc_tenor_days', 'incoterm_id', mode='before')
+    @classmethod
+    def empty_to_none(cls, value):
+        return None if value in ('', None) else value
     order_line: List[PurchaseOrderLineSchema]
 
     @model_validator(mode='before')

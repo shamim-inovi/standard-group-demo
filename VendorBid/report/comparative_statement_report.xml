@@ -230,6 +230,11 @@
                                     t-out="v['order'].payment_term_id.name or '-'"/>
                             </tr>
                             <tr>
+                                <td colspan="4" class="text-end">LC</td>
+                                <td t-foreach="vendors" t-as="v" colspan="2" class="text-center"
+                                    t-out="v['order']._lc_label() or '-'"/>
+                            </tr>
+                            <tr>
                                 <td colspan="4" class="text-end">System score</td>
                                 <td t-foreach="vendors" t-as="v" colspan="2" class="text-center"
                                     t-out="v['order'].system_score" t-options="{'widget': 'float', 'precision': 1}"/>
