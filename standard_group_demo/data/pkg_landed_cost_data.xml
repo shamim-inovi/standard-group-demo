@@ -5,13 +5,19 @@
          pick the receipt(s). Split by quantity: our raw materials are all stocked in kg, so this
          spreads the transport per kg received.
 
-         Accounts: the Services category's expense account (610010 Expense Clearing Account on
+         Accounts: the default expense account (610010 Expense Clearing Account on
          the Bangladesh chart). The bill debits it, the landed cost credits it back and debits
          the stock account (115100), so the clearing account nets to zero. -->
+    <!-- All the landed cost services in one category. No accounts of its own: like the other
+         categories here, they come from the company defaults. -->
+    <record id="pkg_categ_landed_costs" model="product.category">
+        <field name="name">Landed Costs</field>
+    </record>
+
     <record id="pkg_product_inbound_transport" model="product.template">
         <field name="name">Inbound Transport</field>
         <field name="default_code">LC-TRANSPORT</field>
-        <field name="categ_id" ref="product.product_category_services"/>
+        <field name="categ_id" ref="pkg_categ_landed_costs"/>
         <field name="type">service</field>
         <field name="sale_ok" eval="False"/>
         <field name="purchase_ok" eval="True"/>
@@ -22,12 +28,12 @@
 
     <!-- Imports: what the buyer pays on top of the supplier's price, by Incoterm.
          FOB: Sea Freight, Marine Insurance, C&amp;F Clearing. CFR: Marine Insurance, C&amp;F
-         Clearing (the supplier pays the freight to Chattogram). CIF: C&amp;F Clearing. Billed by the shipping line / the insurer, then "Create Landed
+         Clearing (the supplier pays the freight to Chattogram). CIF: C&amp;F Clearing. Import Duty with every Incoterm. Billed by the shipping line / the insurer, then "Create Landed
          Costs" on the bill, like the transport. -->
     <record id="pkg_product_sea_freight" model="product.template">
         <field name="name">Sea Freight</field>
         <field name="default_code">LC-FREIGHT</field>
-        <field name="categ_id" ref="product.product_category_services"/>
+        <field name="categ_id" ref="pkg_categ_landed_costs"/>
         <field name="type">service</field>
         <field name="sale_ok" eval="False"/>
         <field name="purchase_ok" eval="True"/>
@@ -40,7 +46,7 @@
     <record id="pkg_product_marine_insurance" model="product.template">
         <field name="name">Marine Insurance</field>
         <field name="default_code">LC-INSURANCE</field>
-        <field name="categ_id" ref="product.product_category_services"/>
+        <field name="categ_id" ref="pkg_categ_landed_costs"/>
         <field name="type">service</field>
         <field name="sale_ok" eval="False"/>
         <field name="purchase_ok" eval="True"/>
@@ -53,7 +59,7 @@
     <record id="pkg_product_cnf_clearing" model="product.template">
         <field name="name">C&amp;F Clearing</field>
         <field name="default_code">LC-CNF</field>
-        <field name="categ_id" ref="product.product_category_services"/>
+        <field name="categ_id" ref="pkg_categ_landed_costs"/>
         <field name="type">service</field>
         <field name="sale_ok" eval="False"/>
         <field name="purchase_ok" eval="True"/>
@@ -61,6 +67,19 @@
         <!-- per kg received: the C&F agent's bill (port charges, handling, agency fee) is per shipment -->
         <field name="split_method_landed_cost">by_quantity</field>
         <field name="description_purchase">C&amp;F agent: customs clearing and port charges at Chattogram (FOB, CFR and CIF imports)</field>
+    </record>
+
+    <record id="pkg_product_import_duty" model="product.template">
+        <field name="name">Import Duty</field>
+        <field name="default_code">LC-DUTY</field>
+        <field name="categ_id" ref="pkg_categ_landed_costs"/>
+        <field name="type">service</field>
+        <field name="sale_ok" eval="False"/>
+        <field name="purchase_ok" eval="True"/>
+        <field name="landed_cost_ok" eval="True"/>
+        <!-- customs duty is a percentage of the goods' assessable value: split by their cost -->
+        <field name="split_method_landed_cost">by_current_cost_price</field>
+        <field name="description_purchase">Customs duty paid at Chattogram on the import shipment (every Incoterm)</field>
     </record>
 
     <!-- The transporter's rate: per truck trip (1 unit = 1 trip), booked the day before. -->
