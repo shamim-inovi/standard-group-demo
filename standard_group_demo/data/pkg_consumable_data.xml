@@ -12,6 +12,7 @@
     <record id="pkg_product_starch" model="product.template" context="{'default_uom_id': ref('uom.product_uom_kgm')}">
         <field name="name">Corrugation Starch</field>
         <field name="default_code">RM-STARCH</field>
+        <field name="hs_code">1108.12.00</field>
         <field name="categ_id" ref="pkg_categ_raw_materials"/>
         <field name="type">consu</field>
         <field name="is_storable" eval="True"/>
@@ -26,6 +27,7 @@
     <record id="pkg_product_ink_black" model="product.template" context="{'default_uom_id': ref('uom.product_uom_kgm')}">
         <field name="name">Flexo Ink - Black</field>
         <field name="default_code">RM-INK-BLK</field>
+        <field name="hs_code">3215.11.00</field>
         <field name="categ_id" ref="pkg_categ_raw_materials"/>
         <field name="type">consu</field>
         <field name="is_storable" eval="True"/>
@@ -40,6 +42,7 @@
     <record id="pkg_product_stitching_wire" model="product.template" context="{'default_uom_id': ref('uom.product_uom_kgm')}">
         <field name="name">Stitching Wire</field>
         <field name="default_code">RM-WIRE</field>
+        <field name="hs_code">7217.20.00</field>
         <field name="categ_id" ref="pkg_categ_raw_materials"/>
         <field name="type">consu</field>
         <field name="is_storable" eval="True"/>

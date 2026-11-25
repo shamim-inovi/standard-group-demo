@@ -1,14 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
     <!-- Standard Group's bond license (fictitious number), 1 July 2026 to 30 June 2027: kraft
-         liner and fluting medium in kg, corn starch in tonnes (bought in kg, converted). Every
+         liner and fluting medium in kg, corn starch in tonnes (bought in kg, converted), flexo
+         ink and stitching wire in kg: one item per HS code. Every
          receipt of these products against a PO is deducted (standardmh_bond_license). Created
          once: the users manage it (state, adjustments). -->
-    <!-- an XML id for the starch's variant (a product.template record otherwise) -->
+    <!-- XML ids for the variants of the consumables (product.template records otherwise) -->
     <function model="ir.model.data" name="_update_xmlids">
         <value model="base" eval="[{
             'xml_id': 'standard_group_demo.pkg_product_starch_variant',
             'record': obj().env.ref('standard_group_demo.pkg_product_starch').product_variant_id,
+            'noupdate': False,
+        }, {
+            'xml_id': 'standard_group_demo.pkg_product_ink_black_variant',
+            'record': obj().env.ref('standard_group_demo.pkg_product_ink_black').product_variant_id,
+            'noupdate': False,
+        }, {
+            'xml_id': 'standard_group_demo.pkg_product_stitching_wire_variant',
+            'record': obj().env.ref('standard_group_demo.pkg_product_stitching_wire').product_variant_id,
             'noupdate': False,
         }]"/>
     </function>
@@ -36,7 +45,7 @@
             <field name="license_id" ref="pkg_bond_license_2026"/>
             <field name="sequence">2</field>
             <field name="name">Fluting Medium Paper</field>
-            <field name="hs_code">4805.11.00</field>
+            <field name="hs_code">4805.19.00</field>
             <field name="product_ids" eval="[Command.set([ref('pkg_reel_fluting_100_42'), ref('pkg_reel_fluting_100_48'),
                 ref('pkg_reel_fluting_100_54'), ref('pkg_reel_fluting_120_42'), ref('pkg_reel_fluting_120_48'),
                 ref('pkg_reel_fluting_120_54')])]"/>
@@ -52,7 +61,31 @@
             <field name="uom_id" ref="uom.product_uom_ton"/>
             <field name="permitted_qty">40</field>
         </record>
+        <record id="pkg_bond_line_ink" model="bond.license.line">
+            <field name="license_id" ref="pkg_bond_license_2026"/>
+            <field name="sequence">4</field>
+            <field name="name">Flexo Printing Ink</field>
+            <field name="hs_code">3215.11.00</field>
+            <field name="product_ids" eval="[Command.set([ref('pkg_product_ink_black_variant')])]"/>
+            <field name="uom_id" ref="uom.product_uom_kgm"/>
+            <field name="permitted_qty">6000</field>
+        </record>
+        <record id="pkg_bond_line_wire" model="bond.license.line">
+            <field name="license_id" ref="pkg_bond_license_2026"/>
+            <field name="sequence">5</field>
+            <field name="name">Galvanized Stitching Wire</field>
+            <field name="hs_code">7217.20.00</field>
+            <field name="product_ids" eval="[Command.set([ref('pkg_product_stitching_wire_variant')])]"/>
+            <field name="uom_id" ref="uom.product_uom_kgm"/>
+            <field name="permitted_qty">8000</field>
+        </record>
     </data>
+
+    <!-- the fluting's HS code was 4805.11.00 (semi-chemical): 4805.19.00, where not changed by hand -->
+    <function model="bond.license.line" name="write">
+        <value model="bond.license.line" search="[('id', '=', ref('pkg_bond_line_fluting')), ('hs_code', '=', '4805.11.00')]"/>
+        <value eval="{'hs_code': '4805.19.00'}"/>
+    </function>
 
     <!-- no opening balance: nothing bought on this license before Odoo (removed where it was
          loaded) -->
