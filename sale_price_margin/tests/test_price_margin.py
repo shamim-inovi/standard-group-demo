@@ -42,8 +42,11 @@ class TestPriceMargin(TransactionCase):
         self.assertAlmostEqual(self.template.list_price, 28.0, msg="the template's Sales Price stays")
         self.assertEqual(self.no_cost.lst_price, 0.0, "no cost: Sales Price 0")
         # the variant's Sales Price is what a quotation charges (no pricelist rule)
+        pricelist = self.env['product.pricelist'].create(
+            {'name': 'Company currency', 'currency_id': self.env.company.currency_id.id})
         order = self.env['sale.order'].create({
             'partner_id': self.env['res.partner'].create({'name': 'Apex'}).id,
+            'pricelist_id': pricelist.id,
             'order_line': [Command.create({'product_id': self.v5.id})],
         })
         self.assertAlmostEqual(order.order_line.price_unit, 60.0)

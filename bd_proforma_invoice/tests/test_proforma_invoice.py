@@ -60,6 +60,7 @@ class TestProformaInvoice(TransactionCase):
             'name': 'Export Carton',
             'type': 'consu',
             'list_price': 1.25,
+            'taxes_id': [Command.clear()],  # not the company's default VAT
         }).product_variant_id
         cls.carton.hs_code = '481910'
         cls.pricelist = cls.env['product.pricelist'].create({'name': 'USD', 'currency_id': cls.usd.id})

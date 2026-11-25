@@ -51,7 +51,9 @@ class TestCartonEstimation(TransactionCase):
             return cls.env['product.product'].create({'name': name, 'type': 'consu', 'uom_id': kg.id,
                                                       'standard_price': cost, 'list_price': price})
 
-        cls.pricelist = cls.env['product.pricelist'].create({'name': 'Carton Prices', 'currency_id': cls.env.company.currency_id.id})
+        # first (the default one of new customers), in the company's currency, whatever the database has
+        cls.pricelist = cls.env['product.pricelist'].create({'name': 'Carton Prices', 'sequence': -1,
+                                                             'currency_id': cls.env.company.currency_id.id})
         cls.env.company.write({
             'carton_tmpl_id': cls.carton.id,
             'carton_ply_attribute_id': cls.ply.id,
@@ -71,7 +73,8 @@ class TestCartonEstimation(TransactionCase):
             'carton_margin': 50.0,
         })
         cls.value = staticmethod(value)
-        cls.order = cls.env['sale.order'].create({'partner_id': cls.env['res.partner'].create({'name': 'Apex'}).id})
+        cls.order = cls.env['sale.order'].create({'partner_id': cls.env['res.partner'].create({'name': 'Apex'}).id,
+                                                  'pricelist_id': cls.pricelist.id})
 
     def _wizard(self, size, ply, liner, fluting, quantity=1000, record=None):
         action = (record or self.order).action_open_carton_estimation()
