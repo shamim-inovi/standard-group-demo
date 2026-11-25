@@ -52,23 +52,12 @@
             <field name="uom_id" ref="uom.product_uom_ton"/>
             <field name="permitted_qty">40</field>
         </record>
-        <!-- used from 1 July until the go-live, before Odoo deducted the receipts -->
-        <record id="pkg_bond_opening_liner" model="bond.license.deduction">
-            <field name="line_id" ref="pkg_bond_line_liner"/>
-            <field name="type">opening</field>
-            <field name="date">2026-07-01</field>
-            <field name="qty">185000</field>
-            <field name="reason">Used before going live (July to November 2026)</field>
-        </record>
-        <record id="pkg_bond_opening_fluting" model="bond.license.deduction">
-            <field name="line_id" ref="pkg_bond_line_fluting"/>
-            <field name="type">opening</field>
-            <field name="date">2026-07-01</field>
-            <field name="qty">142000</field>
-            <field name="reason">Used before going live (July to November 2026)</field>
-        </record>
-
     </data>
+
+    <!-- no opening balance: nothing bought on this license before Odoo (removed where it was
+         loaded) -->
+    <delete model="bond.license.deduction" id="pkg_bond_opening_liner"/>
+    <delete model="bond.license.deduction" id="pkg_bond_opening_fluting"/>
 
     <!-- the procurement team: the managers manage the licenses, the officer reads them (added
          on every update: the groups exist already, a noupdate record would be skipped) -->

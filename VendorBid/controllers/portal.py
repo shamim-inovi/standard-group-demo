@@ -121,6 +121,21 @@ class SuppliesPortal(CustomerPortal):
             }
         )
 
+    def _supplies_rfp_unavailable(self, rfp_number):
+        """A requisition the vendor can no longer quote for: say so (with its quotations), or a 404
+        when it does not exist or was never for this vendor"""
+        rfp = request.env['supplies.rfp'].sudo().search([('rfp_number', '=', rfp_number)], limit=1)
+        partner = request.env.user.partner_id.commercial_partner_id
+        quotations = rfp.rfq_ids.filtered(lambda q: q.partner_id.commercial_partner_id == partner)
+        domain = [d for d in utils.get_rfp_general_search_domain(request.env) if d[0] != 'state']
+        if not rfp or not (quotations or rfp.filtered_domain(domain)):
+            return request.not_found()
+        return request.render('VendorBid.portal_supplies_rfp_unavailable', {
+            'rfp': rfp,
+            'quotations': quotations,
+            'page_name': 'rfp_view',
+        })
+
     @http.route('/my/supplies/<string:rfp_number>', auth='user', website=True)
     def supplies_portal_rfp(self, rfp_number, **kw):
         """
@@ -146,6 +161,9 @@ class SuppliesPortal(CustomerPortal):
         all_rfps = request.env['supplies.rfp'].sudo().search(search_domain)
         search_domain.append(('rfp_number', '=', rfp_number))
         rfp = request.env['supplies.rfp'].sudo().search(search_domain, limit=1)
+        if not rfp:
+            # no longer open for quotations (closed, accepted, deleted), or not for this vendor
+            return self._supplies_rfp_unavailable(rfp_number)
         rfp_index = all_rfps.ids.index(rfp.id)
         prev_record = all_rfps[rfp_index - 1].rfp_number if rfp_index > 0 else False
         next_record = all_rfps[rfp_index + 1].rfp_number if rfp_index < len(all_rfps) - 1 else False
