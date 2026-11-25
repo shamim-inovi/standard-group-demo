@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Goods Receipt Note: a receipt's Print button (stock.picking.do_print_picking) -->
+    <record id="action_report_grn" model="ir.actions.report">
+        <field name="name">Goods Receipt Note</field>
+        <field name="model">stock.picking</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">standard_group_demo.report_grn</field>
+        <field name="print_report_name">'GRN - %s' % object.name</field>
+        <field name="binding_model_id" ref="stock.model_stock_picking"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <template id="report_grn_document">
+        <t t-call="web.external_layout">
+            <t t-set="o" t-value="o.with_context(lang=o.company_id.partner_id.lang)"/>
+            <t t-set="po" t-value="o.purchase_id"/>
+            <t t-set="vendor" t-value="o.partner_id.commercial_partner_id or po.partner_id"/>
+            <t t-set="lines" t-value="o._grn_lines()"/>
+            <div class="page">
+                <div class="d-flex justify-content-between align-items-end mb-3">
+                    <div>
+                        <h2 class="mb-0">Goods Receipt Note</h2>
+                        <div class="fs-5"><span t-out="o.name"/>
+                            <span t-if="o.state != 'done'" class="text-danger"> (not received yet)</span>
+                        </div>
+                    </div>
+                    <div t-if="o.name" t-out="o.name" t-options="{'widget': 'barcode', 'width': 600, 'height': 100, 'img_style': 'width:240px;height:40px'}"/>
+                </div>
+
+                <div class="row mb-3" style="font-size: 0.95em;">
+                    <div class="col-6">
+                        <div class="border rounded p-2 h-100">
+                            <div class="text-muted small text-uppercase">Supplier</div>
+                            <strong t-out="vendor.name"/>
+                            <div t-out="vendor" t-options="{'widget': 'contact', 'fields': ['address', 'phone'], 'no_marker': True}"/>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="border rounded p-2 h-100">
+                            <div class="row"><div class="col-5 text-muted">GRN No.</div><div class="col-7 fw-bold" t-out="o.name"/></div>
+                            <div class="row"><div class="col-5 text-muted">Received on</div>
+                                <div class="col-7"><span t-if="o.date_done" t-out="o.date_done" t-options="{'widget': 'date'}"/>
+                                    <span t-else="" t-out="o.scheduled_date" t-options="{'widget': 'date'}"/></div></div>
+                            <div t-if="po" class="row"><div class="col-5 text-muted">Purchase Order</div>
+                                <div class="col-7"><span t-out="po.name"/> of <span t-out="po.date_approve or po.date_order" t-options="{'widget': 'date'}"/></div></div>
+                            <div t-if="po.partner_ref" class="row"><div class="col-5 text-muted">Supplier Ref.</div><div class="col-7" t-out="po.partner_ref"/></div>
+                            <div t-if="po.incoterm_id" class="row"><div class="col-5 text-muted">Incoterm</div><div class="col-7" t-out="po.incoterm_id.code"/></div>
+                            <div class="row"><div class="col-5 text-muted">Received at</div>
+                                <div class="col-7"><t t-out="o.picking_type_id.warehouse_id.name"/> / <t t-out="o.location_dest_id.display_name"/></div></div>
+                            <div t-if="o._grn_bond_licenses()" class="row"><div class="col-5 text-muted">Bond License</div>
+                                <div class="col-7" t-out="', '.join(o._grn_bond_licenses().mapped('name'))"/></div>
+                        </div>
+                    </div>
+                </div>
+
+                <table class="table table-sm o_main_table">
+                    <thead>
+                        <tr>
+                            <th class="text-center" style="width: 4%;">#</th>
+                            <th>Product</th>
+                            <th>HS Code</th>
+                            <th>Lot / Reel No.</th>
+                            <th class="text-end">Ordered</th>
+                            <th class="text-end">Received</th>
+                            <th style="width: 14%;">Remarks</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr t-foreach="lines" t-as="line">
+                            <td class="text-center" t-out="line_index + 1"/>
+                            <td>
+                                <strong t-out="line['product'].with_context(display_default_code=False).display_name"/>
+                                <div t-if="line['product'].default_code" class="text-muted small" t-out="line['product'].default_code"/>
+                                <div t-if="line['description']" class="text-muted small" t-out="line['description']"/>
+                            </td>
+                            <td t-out="line['hs_code']"/>
+                            <td>
+                                <div t-foreach="line['lots']" t-as="lot">
+                                    <span t-out="lot[0]"/>
+                                    <span t-if="len(line['lots']) &gt; 1" class="text-muted small">(<t t-out="lot[1]"/>)</span>
+                                </div>
+                            </td>
+                            <td class="text-end text-nowrap" t-out="line['ordered']"/>
+                            <td class="text-end text-nowrap fw-bold" t-out="line['received']"/>
+                            <td/>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <div t-if="o.note" class="mt-2">
+                    <div class="text-muted small text-uppercase">Note</div>
+                    <div t-out="o.note"/>
+                </div>
+
+                <p class="mt-3 small text-muted">
+                    Received the goods above in good order and condition, except as noted in the remarks.
+                </p>
+
+                <div class="row mt-5 pt-4 text-center" style="page-break-inside: avoid;">
+                    <div class="col-3"><div class="border-top border-dark mx-2 pt-1">Received by (Store)</div></div>
+                    <div class="col-3"><div class="border-top border-dark mx-2 pt-1">Checked by (QC)</div></div>
+                    <div class="col-3"><div class="border-top border-dark mx-2 pt-1">Commercial / Bond</div></div>
+                    <div class="col-3"><div class="border-top border-dark mx-2 pt-1">Approved by</div></div>
+                </div>
+            </div>
+        </t>
+    </template>
+
+    <template id="report_grn">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="standard_group_demo.report_grn_document" t-lang="o.company_id.partner_id.lang"/>
+            </t>
+        </t>
+    </template>
+</odoo>
