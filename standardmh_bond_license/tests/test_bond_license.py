@@ -155,6 +155,27 @@ class TestBondLicense(TransactionCase):
         self.assertFalse(later.line_ids.filtered(lambda l: l.name == 'Kraft liner').deduction_ids)
         self.assertIn('ends first', picking.message_ids[0].body)
 
+    def test_catch_up_receipts(self):
+        """Receipts done before the license was active: deducted by Catch Up, once"""
+        self.license.action_reset_draft()
+        po = self._po(self.liner, 300)
+        picking = self._receive(po.picking_ids)
+        returned = picking._create_return()
+        returned.move_ids.product_uom_qty = 50
+        self._receive(returned, 50)
+        free = self._po(self.free, 10)
+        self._receive(free.picking_ids)
+        self.assertFalse(self.liner_item.deduction_ids)
+        self.license.action_activate()
+        result = self.license.action_catch_up_receipts()
+        self.assertEqual(result['params']['type'], 'success')
+        self.assertEqual(sorted(self.liner_item.deduction_ids.mapped('qty')), [-50, 300])
+        self.assertEqual(self.liner_item.used_qty, 250)
+        self.assertIn('Caught up 2', self.license.message_ids[0].body)
+        again = self.license.action_catch_up_receipts()
+        self.assertEqual(again['params']['type'], 'info', "nothing twice")
+        self.assertEqual(len(self.liner_item.deduction_ids), 2)
+
     # ---- B. PO confirmation ---------------------------------------------------------------
 
     def test_confirm_warn(self):

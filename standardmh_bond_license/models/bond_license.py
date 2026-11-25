@@ -92,6 +92,50 @@ class BondLicense(models.Model):
                     "This license overlaps %(others)s for some products: receipts are deducted from "
                     "the license that ends first.", others=", ".join(others.mapped('name'))))
 
+    # ---- catch up -----------------------------------------------------------------------
+
+    def _moves_to_catch_up(self):
+        """Done PO receipts and vendor returns of the license's products and period, not
+        deducted yet (received before the license was in Odoo or active)"""
+        self.ensure_one()
+        products = self.line_ids.product_ids
+        if not products:
+            return self.env['stock.move']
+        start = fields.Datetime.to_datetime(self.date_start)
+        end = fields.Datetime.to_datetime(self.date_end) + timedelta(days=1)
+        moves = self.env['stock.move'].sudo().search([
+            ('state', '=', 'done'),
+            ('product_id', 'in', products.ids),
+            ('company_id', '=', self.company_id.id),
+            ('date', '>=', start), ('date', '<', end),
+            '|', ('purchase_line_id', '!=', False), ('origin_returned_move_id.purchase_line_id', '!=', False),
+        ])
+        deducted = self.env['bond.license.deduction'].sudo().search([('move_id', 'in', moves.ids)]).move_id
+        # receipts before their returns: a return goes back to its receipt's item
+        return (moves - deducted).sorted(lambda m: (m.date, m.id))
+
+    def action_catch_up_receipts(self):
+        """Deduct the receipts (and vendor returns) done in the license's period that are not
+        deducted yet: once per move"""
+        self.ensure_one()
+        if self.state not in ('active', 'expired'):
+            raise UserError(self.env._("Activate the license first."))
+        moves = self._moves_to_catch_up()
+        moves._bond_deduct()
+        added = self.deduction_ids.filtered(lambda d: d.move_id in moves)
+        if added:
+            self.message_post(body=self.env._(
+                "Caught up %(count)s receipt(s) and return(s) done before: %(pickings)s.",
+                count=len(added), pickings=", ".join(sorted(set(added.picking_id.mapped('name'))))))
+        message = (self.env._("%s receipt(s) and return(s) deducted.", len(added)) if added
+                   else self.env._("Nothing to catch up: every receipt of the period is deducted."))
+        return {
+            'type': 'ir.actions.client',
+            'tag': 'display_notification',
+            'params': {'type': 'success' if added else 'info', 'message': message,
+                       'next': {'type': 'ir.actions.client', 'tag': 'soft_reload'}},
+        }
+
     # ---- smart buttons ------------------------------------------------------------------
 
     def action_view_deductions(self):

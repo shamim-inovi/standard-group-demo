@@ -26,6 +26,9 @@
                     <button name="%(action_bond_adjustment_wizard)d" type="action" string="Opening / Adjustment"
                             invisible="state not in ('active', 'expired')" groups="standardmh_bond_license.group_bond_manager"
                             context="{'default_license_id': id}"/>
+                    <button name="action_catch_up_receipts" type="object" string="Catch Up Receipts"
+                            invisible="state not in ('active', 'expired')" groups="standardmh_bond_license.group_bond_manager"
+                            help="Deduct the receipts of the license's period done before it was in Odoo (once per receipt)"/>
                     <button name="action_print_statement" type="object" string="Balance Statement" icon="print"
                             invisible="state == 'draft'"/>
                     <button name="action_close" type="object" string="Close"
