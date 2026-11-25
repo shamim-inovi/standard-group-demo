@@ -859,7 +859,7 @@
                                                     <img t-if="line.product_id.image_128" t-att-src="image_data_uri(line.product_id.image_128)"
                                                          class="rounded border" alt="Product image" width="40" height="40"/>
                                                     <div>
-                                                        <div class="fw-bold" t-out="line.product_id.name"/>
+                                                        <div class="fw-bold" t-out="line.product_id.with_context(display_default_code=False).display_name"/>
                                                         <div t-if="line.description" class="small text-muted" t-out="line.description"/>
                                                     </div>
                                                 </div>
@@ -1017,7 +1017,7 @@
                                                     <div t-else="" class="text-muted">No image</div>
                                                 </td>
                                                 <td>
-                                                    <span t-field="line.product_id.name"/>
+                                                    <span t-out="line.product_id.with_context(display_default_code=False).display_name"/>
                                                 </td>
                                                 <td>
                                                     <small t-field="line.description"/>
@@ -1209,7 +1209,7 @@
                                             <img t-if="line.product_id.image_128" t-att-src="image_data_uri(line.product_id.image_128)"
                                                  class="rounded border" alt="Product image" width="40" height="40"/>
                                             <div>
-                                                <div class="fw-bold" t-out="line.product_id.name"/>
+                                                <div class="fw-bold" t-out="line.product_id.with_context(display_default_code=False).display_name"/>
                                                 <div t-if="line.name and line.name != line.product_id.display_name" class="small text-muted" t-out="line.name"/>
                                             </div>
                                         </div>
