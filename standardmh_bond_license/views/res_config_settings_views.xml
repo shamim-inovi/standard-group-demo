@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form_bond" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.bond.license</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="stock.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//app[@name='stock']" position="inside">
+                <block title="Bond License" name="bond_license_setting_container"
+                       groups="standardmh_bond_license.group_bond_manager">
+                    <setting id="bond_limit_action" string="Bond limit action"
+                             help="When a purchase order goes over a license's remaining balance on confirmation">
+                        <field name="bond_limit_action" widget="radio"/>
+                    </setting>
+                    <setting id="bond_responsible" string="Bond responsible"
+                             help="Gets the activities: low balance, expiry, receipt without license">
+                        <field name="bond_responsible_id" options="{'no_create': True}"/>
+                    </setting>
+                </block>
+            </xpath>
+        </field>
+    </record>
+</odoo>

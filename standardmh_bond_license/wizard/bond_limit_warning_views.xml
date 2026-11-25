@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_bond_limit_warning_wizard_form" model="ir.ui.view">
+        <field name="name">bond.limit.warning.wizard.form</field>
+        <field name="model">bond.limit.warning.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Bond License Limit">
+                <div class="alert alert-warning" role="alert">
+                    This purchase goes over the remaining balance of a bond license (with the purchases
+                    confirmed and not received yet). Confirm it anyway? Your confirmation is logged on the order.
+                </div>
+                <field name="order_ids" invisible="1"/>
+                <field name="line_ids" readonly="1">
+                    <list>
+                        <field name="order_id" column_invisible="len(parent.order_ids) &lt;= 1"/>
+                        <field name="license_id"/>
+                        <field name="item_id"/>
+                        <field name="permitted_qty"/>
+                        <field name="used_qty"/>
+                        <field name="committed_qty"/>
+                        <field name="order_qty"/>
+                        <field name="shortfall_qty" decoration-danger="1"/>
+                        <field name="uom_id"/>
+                    </list>
+                </field>
+                <footer>
+                    <button name="action_confirm" type="object" string="Confirm Anyway" class="btn-primary" data-hotkey="q"/>
+                    <button string="Cancel" special="cancel" data-hotkey="x"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

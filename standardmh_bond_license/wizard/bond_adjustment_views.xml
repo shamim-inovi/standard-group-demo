@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_bond_adjustment_wizard_form" model="ir.ui.view">
+        <field name="name">bond.adjustment.wizard.form</field>
+        <field name="model">bond.adjustment.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Opening / Adjustment">
+                <group>
+                    <group>
+                        <field name="license_id" readonly="1"/>
+                        <field name="line_id" options="{'no_create': True, 'no_open': True}"/>
+                        <field name="type" widget="radio"/>
+                    </group>
+                    <group>
+                        <field name="date"/>
+                        <label for="qty"/>
+                        <div class="o_row"><field name="qty"/><field name="uom_id"/></div>
+                    </group>
+                </group>
+                <field name="reason" required="type == 'adjustment'"
+                       placeholder="Why: e.g. quantity used before going live, customs audit correction..."/>
+                <footer>
+                    <button name="action_apply" type="object" string="Apply" class="btn-primary" data-hotkey="q"/>
+                    <button string="Cancel" special="cancel" data-hotkey="x"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_bond_adjustment_wizard" model="ir.actions.act_window">
+        <field name="name">Opening / Adjustment</field>
+        <field name="res_model">bond.adjustment.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+</odoo>

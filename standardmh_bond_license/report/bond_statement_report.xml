@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_report_bond_statement" model="ir.actions.report">
+        <field name="name">Bond License Balance Statement</field>
+        <field name="model">bond.license</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">standardmh_bond_license.report_bond_statement</field>
+        <field name="print_report_name">'Bond Balance Statement - %s' % object.name</field>
+        <field name="binding_model_id" ref="model_bond_license"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <template id="report_bond_statement">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="license">
+                <t t-set="statement" t-value="statements[license.id]"/>
+                <t t-call="web.external_layout">
+                    <div class="page">
+                        <h3>Bond License Balance Statement</h3>
+                        <div class="row mb-3">
+                            <div class="col-6">
+                                <strong>License:</strong> <span t-out="license.name"/><br/>
+                                <strong>Valid:</strong> <span t-field="license.date_start"/> to <span t-field="license.date_end"/><br/>
+                                <strong>Status:</strong> <span t-field="license.state"/>
+                            </div>
+                            <div class="col-6 text-end">
+                                <strong>Period:</strong> <span t-out="statement['date_from']" t-options="{'widget': 'date'}"/>
+                                to <span t-out="statement['date_to']" t-options="{'widget': 'date'}"/>
+                            </div>
+                        </div>
+
+                        <h5>Balance per item (at the end of the period)</h5>
+                        <table class="table table-sm o_main_table mb-4">
+                            <thead>
+                                <tr>
+                                    <th>Item</th>
+                                    <th>HS Code</th>
+                                    <th class="text-end">Permitted</th>
+                                    <th class="text-end">Used before</th>
+                                    <th class="text-end">In period</th>
+                                    <th class="text-end">Used</th>
+                                    <th class="text-end">Remaining</th>
+                                    <th>Unit</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="statement['items']" t-as="item">
+                                    <td t-out="item['line'].name"/>
+                                    <td t-out="item['line'].hs_code or ''"/>
+                                    <td class="text-end" t-out="item['line'].permitted_qty" t-options="{'widget': 'float', 'precision': 2}"/>
+                                    <td class="text-end" t-out="item['before']" t-options="{'widget': 'float', 'precision': 2}"/>
+                                    <td class="text-end" t-out="item['period_qty']" t-options="{'widget': 'float', 'precision': 2}"/>
+                                    <td class="text-end" t-out="item['used']" t-options="{'widget': 'float', 'precision': 2}"/>
+                                    <td t-attf-class="text-end fw-bold {{'text-danger' if item['remaining'] &lt; 0 else ''}}"
+                                        t-out="item['remaining']" t-options="{'widget': 'float', 'precision': 2}"/>
+                                    <td t-out="item['line'].uom_id.name"/>
+                                </tr>
+                            </tbody>
+                        </table>
+
+                        <t t-foreach="statement['items']" t-as="item">
+                            <t t-if="item['deductions']">
+                                <h6 class="mt-3"><span t-out="item['line'].name"/>: movements in the period</h6>
+                                <table class="table table-sm">
+                                    <thead>
+                                        <tr>
+                                            <th>Date</th>
+                                            <th>Type</th>
+                                            <th>Product</th>
+                                            <th>Reference</th>
+                                            <th class="text-end">Quantity</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr t-foreach="item['deductions']" t-as="deduction">
+                                            <td><span t-field="deduction.date"/></td>
+                                            <td><span t-field="deduction.type"/></td>
+                                            <td t-out="deduction.product_id.display_name or ''"/>
+                                            <td>
+                                                <t t-out="deduction.picking_id.name or ''"/>
+                                                <t t-if="deduction.purchase_id"> / <t t-out="deduction.purchase_id.name"/></t>
+                                                <t t-if="deduction.reason"><t t-out="deduction.reason"/></t>
+                                            </td>
+                                            <td class="text-end" t-out="deduction.qty" t-options="{'widget': 'float', 'precision': 2}"/>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </t>
+                        </t>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+</odoo>

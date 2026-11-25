@@ -159,8 +159,9 @@ class PurchaseOrder(models.Model):
             'approved_supplier_id': self.partner_id.id,
             'date_accept': fields.Date.today()
         })
-        # the other quotations are cancelled below: no "what about the alternatives?" wizard
-        self.with_context(skip_alternative_check=True).button_confirm()
+        # the other quotations are cancelled below: no "what about the alternatives?" wizard; a bond
+        # license over its balance (standardmh_bond_license, Warn mode): logged on the PO, no wizard
+        self.with_context(skip_alternative_check=True, bond_limit_no_wizard=True).button_confirm()
         # updating RFP product line prices, in the accepted quotation's currency
         self.rfp_id.write({'currency_id': self.currency_id.id})
         self.rfp_id.product_line_ids.write({'currency_id': self.currency_id.id})

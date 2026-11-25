@@ -135,6 +135,11 @@ Open points and ideas:
 - Vendors told not to wait (VendorBid 20.0.1.23.0): a deleted requisition emails the invited
   vendors too (not only those who quoted); an accepted quotation emails the other vendors
   "not selected this time".
+- Bond license (`standardmh_bond_license` 20.0.1.0.0, its own README): licenses with items
+  (products, unit, permitted quantity); PO receipts deducted on `stock.move._action_done` (vendor
+  returns give back, once per move), PO confirmation checked (Warn wizard / Block, setting in
+  Inventory). VendorBid's Accept confirms with `bond_limit_no_wizard` (logged, no wizard).
+  Standard Group's license BL/CTG/2026/0457 in `standard_group_demo/data/pkg_bond_license_data.xml`.
 - CS AI summary (VendorBid 20.0.1.20.0): requisition button "AI Summary" asks Odoo AI
   (`ai.session._get_direct_response`, IAP credits) for a short analysis of the CS data, stored in
   `supplies.rfp.cs_ai_summary` (editable "AI Summary" tab) and printed on the CS. Soft dependency:

@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_bond_license_list" model="ir.ui.view">
+        <field name="name">bond.license.list</field>
+        <field name="model">bond.license</field>
+        <field name="arch" type="xml">
+            <list string="Bond Licenses" decoration-muted="state in ('expired', 'closed')" decoration-info="state == 'draft'">
+                <field name="name"/>
+                <field name="date_start"/>
+                <field name="date_end"/>
+                <field name="company_id" groups="base.group_multi_company" optional="show"/>
+                <field name="state" widget="badge" decoration-success="state == 'active'"
+                       decoration-info="state == 'draft'" decoration-warning="state == 'expired'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_bond_license_form" model="ir.ui.view">
+        <field name="name">bond.license.form</field>
+        <field name="model">bond.license</field>
+        <field name="arch" type="xml">
+            <form string="Bond License">
+                <header>
+                    <button name="action_activate" type="object" string="Activate" class="btn-primary"
+                            invisible="state != 'draft'" groups="standardmh_bond_license.group_bond_manager"/>
+                    <button name="%(action_bond_adjustment_wizard)d" type="action" string="Opening / Adjustment"
+                            invisible="state not in ('active', 'expired')" groups="standardmh_bond_license.group_bond_manager"
+                            context="{'default_license_id': id}"/>
+                    <button name="action_print_statement" type="object" string="Balance Statement" icon="print"
+                            invisible="state == 'draft'"/>
+                    <button name="action_close" type="object" string="Close"
+                            invisible="state not in ('active', 'expired')" groups="standardmh_bond_license.group_bond_manager"
+                            confirm="Close this license? Receipts are no longer deducted from it."/>
+                    <button name="action_reset_draft" type="object" string="Reset to Draft"
+                            invisible="state not in ('closed', 'active')" groups="standardmh_bond_license.group_bond_manager"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,active,expired,closed"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_deductions" type="object" class="oe_stat_button" icon="format_list_bulleted">
+                            <field name="deduction_count" widget="statinfo" string="Deductions"/>
+                        </button>
+                        <button name="action_view_purchases" type="object" class="oe_stat_button" icon="shopping_cart"
+                                invisible="not purchase_count">
+                            <field name="purchase_count" widget="statinfo" string="Purchases"/>
+                        </button>
+                    </div>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="e.g. BL/CTG/2026/0457" readonly="state != 'draft'"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="date_start" readonly="state in ('expired', 'closed')"/>
+                            <field name="date_end" readonly="state in ('expired', 'closed')"/>
+                        </group>
+                        <group>
+                            <field name="company_id" groups="base.group_multi_company" readonly="state != 'draft'"/>
+                            <field name="license_filename" invisible="1"/>
+                            <field name="license_file" filename="license_filename"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Licensed Items" name="items">
+                            <field name="line_ids" readonly="state in ('expired', 'closed')">
+                                <list editable="bottom" decoration-danger="remaining_qty &lt; 0"
+                                      decoration-warning="remaining_qty &gt;= 0 and remaining_pct &lt; low_balance_pct">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="name"/>
+                                    <field name="hs_code" optional="show"/>
+                                    <field name="product_ids" widget="many2many_tags" options="{'no_create': True}"/>
+                                    <field name="uom_id" options="{'no_create': True, 'no_open': True}"/>
+                                    <field name="permitted_qty"/>
+                                    <field name="used_qty"/>
+                                    <field name="committed_qty" optional="show"/>
+                                    <field name="remaining_qty"/>
+                                    <field name="remaining_pct" column_invisible="1"/>
+                                    <field name="used_pct" widget="progressbar" string="Used"/>
+                                    <field name="low_balance_pct" optional="hide"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Notes" name="notes">
+                            <field name="notes" placeholder="Conditions of the license, bonded warehouse, renewal..."/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_bond_license_search" model="ir.ui.view">
+        <field name="name">bond.license.search</field>
+        <field name="model">bond.license</field>
+        <field name="arch" type="xml">
+            <search string="Bond Licenses">
+                <field name="name"/>
+                <field name="line_ids" string="Product" filter_domain="[('line_ids.product_ids', 'ilike', self)]"/>
+                <filter string="Active" name="active_licenses" domain="[('state', '=', 'active')]"/>
+                <filter string="Draft" name="draft" domain="[('state', '=', 'draft')]"/>
+                <filter string="Expired or Closed" name="ended" domain="[('state', 'in', ('expired', 'closed'))]"/>
+                <group>
+                    <filter string="Status" name="group_state" context="{'group_by': 'state'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_bond_license" model="ir.actions.act_window">
+        <field name="name">Bond Licenses</field>
+        <field name="res_model">bond.license</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_active_licenses': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Add a bond license</p>
+            <p>Its items and permitted quantities: every receipt of their products is deducted.</p>
+        </field>
+    </record>
+</odoo>

@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Standard Group's bond license (fictitious number), 1 July 2026 to 30 June 2027: kraft
+         liner and fluting medium in kg, corn starch in tonnes (bought in kg, converted). Every
+         receipt of these products against a PO is deducted (standardmh_bond_license). Created
+         once: the users manage it (state, adjustments). -->
+    <!-- an XML id for the starch's variant (a product.template record otherwise) -->
+    <function model="ir.model.data" name="_update_xmlids">
+        <value model="base" eval="[{
+            'xml_id': 'standard_group_demo.pkg_product_starch_variant',
+            'record': obj().env.ref('standard_group_demo.pkg_product_starch').product_variant_id,
+            'noupdate': False,
+        }]"/>
+    </function>
+
+    <data noupdate="1">
+        <record id="pkg_bond_license_2026" model="bond.license">
+            <field name="name">BL/CTG/2026/0457</field>
+            <field name="date_start">2026-07-01</field>
+            <field name="date_end">2027-06-30</field>
+            <field name="state">active</field>
+            <field name="notes">Bonded warehouse: WH/Stock (Savar). Issued by the Customs Bond Commissionerate, Chattogram.</field>
+        </record>
+        <record id="pkg_bond_line_liner" model="bond.license.line">
+            <field name="license_id" ref="pkg_bond_license_2026"/>
+            <field name="sequence">1</field>
+            <field name="name">Kraft Liner Paper</field>
+            <field name="hs_code">4804.11.00</field>
+            <field name="product_ids" eval="[Command.set([ref('pkg_reel_liner_150_42'), ref('pkg_reel_liner_150_48'),
+                ref('pkg_reel_liner_150_54'), ref('pkg_reel_liner_200_42'), ref('pkg_reel_liner_200_48'),
+                ref('pkg_reel_liner_200_54')])]"/>
+            <field name="uom_id" ref="uom.product_uom_kgm"/>
+            <field name="permitted_qty">600000</field>
+        </record>
+        <record id="pkg_bond_line_fluting" model="bond.license.line">
+            <field name="license_id" ref="pkg_bond_license_2026"/>
+            <field name="sequence">2</field>
+            <field name="name">Fluting Medium Paper</field>
+            <field name="hs_code">4805.11.00</field>
+            <field name="product_ids" eval="[Command.set([ref('pkg_reel_fluting_100_42'), ref('pkg_reel_fluting_100_48'),
+                ref('pkg_reel_fluting_100_54'), ref('pkg_reel_fluting_120_42'), ref('pkg_reel_fluting_120_48'),
+                ref('pkg_reel_fluting_120_54')])]"/>
+            <field name="uom_id" ref="uom.product_uom_kgm"/>
+            <field name="permitted_qty">450000</field>
+        </record>
+        <record id="pkg_bond_line_starch" model="bond.license.line">
+            <field name="license_id" ref="pkg_bond_license_2026"/>
+            <field name="sequence">3</field>
+            <field name="name">Corn Starch</field>
+            <field name="hs_code">1108.12.00</field>
+            <field name="product_ids" eval="[Command.set([ref('pkg_product_starch_variant')])]"/>
+            <field name="uom_id" ref="uom.product_uom_ton"/>
+            <field name="permitted_qty">40</field>
+        </record>
+        <!-- used from 1 July until the go-live, before Odoo deducted the receipts -->
+        <record id="pkg_bond_opening_liner" model="bond.license.deduction">
+            <field name="line_id" ref="pkg_bond_line_liner"/>
+            <field name="type">opening</field>
+            <field name="date">2026-07-01</field>
+            <field name="qty">185000</field>
+            <field name="reason">Used before going live (July to November 2026)</field>
+        </record>
+        <record id="pkg_bond_opening_fluting" model="bond.license.deduction">
+            <field name="line_id" ref="pkg_bond_line_fluting"/>
+            <field name="type">opening</field>
+            <field name="date">2026-07-01</field>
+            <field name="qty">142000</field>
+            <field name="reason">Used before going live (July to November 2026)</field>
+        </record>
+
+    </data>
+
+    <!-- the procurement team: the managers manage the licenses, the officer reads them (added
+         on every update: the groups exist already, a noupdate record would be skipped) -->
+    <record id="standardmh_bond_license.group_bond_manager" model="res.groups">
+        <field name="user_ids" eval="[(4, ref('pkg_user_procurement_head')), (4, ref('pkg_user_procurement_manager'))]"/>
+    </record>
+    <record id="standardmh_bond_license.group_bond_user" model="res.groups">
+        <field name="user_ids" eval="[(4, ref('pkg_user_procurement_officer'))]"/>
+    </record>
+</odoo>

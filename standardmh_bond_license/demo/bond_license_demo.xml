@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- One active bond license with three items: kraft liner and fluting medium in kg, corn
+         starch licensed in tonnes (bought in kg: converted). -->
+    <record id="demo_product_kraft_liner" model="product.product" context="{'default_uom_id': ref('uom.product_uom_kgm')}">
+        <field name="name">Kraft Liner Paper</field>
+        <field name="default_code">BL-LINER</field>
+        <field name="is_storable" eval="True"/>
+        <field name="purchase_ok" eval="True"/>
+        <field name="standard_price">92</field>
+    </record>
+    <record id="demo_product_fluting_medium" model="product.product" context="{'default_uom_id': ref('uom.product_uom_kgm')}">
+        <field name="name">Fluting Medium Paper</field>
+        <field name="default_code">BL-MEDIUM</field>
+        <field name="is_storable" eval="True"/>
+        <field name="purchase_ok" eval="True"/>
+        <field name="standard_price">70</field>
+    </record>
+    <record id="demo_product_corn_starch" model="product.product" context="{'default_uom_id': ref('uom.product_uom_kgm')}">
+        <field name="name">Corn Starch</field>
+        <field name="default_code">BL-STARCH</field>
+        <field name="is_storable" eval="True"/>
+        <field name="purchase_ok" eval="True"/>
+        <field name="standard_price">75</field>
+    </record>
+
+    <record id="demo_bond_license" model="bond.license">
+        <field name="name">BL/CTG/DEMO/0001</field>
+        <field name="date_start" eval="(DateTime.today() - relativedelta(months=3)).strftime('%Y-%m-01')"/>
+        <field name="date_end" eval="(DateTime.today() + relativedelta(months=9)).strftime('%Y-%m-01')"/>
+        <field name="notes">Demo bond license: bonded warehouse of the main company.</field>
+    </record>
+    <record id="demo_bond_line_liner" model="bond.license.line">
+        <field name="license_id" ref="demo_bond_license"/>
+        <field name="sequence">1</field>
+        <field name="name">Kraft Liner Paper</field>
+        <field name="hs_code">4804.11.00</field>
+        <field name="product_ids" eval="[Command.set([ref('demo_product_kraft_liner')])]"/>
+        <field name="uom_id" ref="uom.product_uom_kgm"/>
+        <field name="permitted_qty">200000</field>
+    </record>
+    <record id="demo_bond_line_medium" model="bond.license.line">
+        <field name="license_id" ref="demo_bond_license"/>
+        <field name="sequence">2</field>
+        <field name="name">Fluting Medium Paper</field>
+        <field name="hs_code">4805.11.00</field>
+        <field name="product_ids" eval="[Command.set([ref('demo_product_fluting_medium')])]"/>
+        <field name="uom_id" ref="uom.product_uom_kgm"/>
+        <field name="permitted_qty">150000</field>
+    </record>
+    <record id="demo_bond_line_starch" model="bond.license.line">
+        <field name="license_id" ref="demo_bond_license"/>
+        <field name="sequence">3</field>
+        <field name="name">Corn Starch</field>
+        <field name="hs_code">1108.12.00</field>
+        <field name="product_ids" eval="[Command.set([ref('demo_product_corn_starch')])]"/>
+        <field name="uom_id" ref="uom.product_uom_ton"/>
+        <field name="permitted_qty">20</field>
+    </record>
+    <function model="bond.license" name="action_activate" eval="[[ref('demo_bond_license')]]"/>
+    <!-- already used before going live -->
+    <record id="demo_bond_opening_liner" model="bond.license.deduction">
+        <field name="line_id" ref="demo_bond_line_liner"/>
+        <field name="type">opening</field>
+        <field name="date" eval="(DateTime.today() - relativedelta(months=3)).strftime('%Y-%m-01')"/>
+        <field name="qty">45000</field>
+        <field name="reason">Used before going live</field>
+    </record>
+</odoo>

@@ -1,0 +1,14 @@
+id,name,model_id,group_id/id,operation,domain
+access_bond_license_user,bond.license user,bond.license,group_bond_user,r,
+access_bond_license_manager,bond.license manager,bond.license,group_bond_manager,crud,
+bond_license_company_rule,bond.license multi-company,bond.license,,crud,"[('company_id', 'in', company_ids)]"
+access_bond_license_line_user,bond.license.line user,bond.license.line,group_bond_user,r,
+access_bond_license_line_manager,bond.license.line manager,bond.license.line,group_bond_manager,crud,
+bond_license_line_company_rule,bond.license.line multi-company,bond.license.line,,crud,"[('company_id', 'in', company_ids)]"
+access_bond_deduction_user,bond.license.deduction user,bond.license.deduction,group_bond_user,r,
+access_bond_deduction_manager,bond.license.deduction manager: opening and adjustments,bond.license.deduction,group_bond_manager,cud,"[('type', 'in', ('opening', 'adjustment'))]"
+bond_deduction_company_rule,bond.license.deduction multi-company,bond.license.deduction,,crud,"[('company_id', 'in', company_ids)]"
+access_bond_limit_warning_wizard,bond.limit.warning.wizard,bond.limit.warning.wizard,purchase.group_purchase_user,crud,
+access_bond_limit_warning_line,bond.limit.warning.line,bond.limit.warning.line,purchase.group_purchase_user,crud,
+access_bond_adjustment_wizard,bond.adjustment.wizard,bond.adjustment.wizard,group_bond_manager,crud,
+access_bond_statement_wizard,bond.statement.wizard,bond.statement.wizard,group_bond_user,crud,

@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_bond_deduction_list" model="ir.ui.view">
+        <field name="name">bond.license.deduction.list</field>
+        <field name="model">bond.license.deduction</field>
+        <field name="arch" type="xml">
+            <list string="Deduction Ledger" create="0" edit="0" decoration-success="qty &lt; 0">
+                <field name="date"/>
+                <field name="license_id"/>
+                <field name="line_id"/>
+                <field name="type" widget="badge" decoration-info="type == 'opening'" decoration-warning="type == 'adjustment'"
+                       decoration-success="type == 'return'"/>
+                <field name="product_id" optional="show"/>
+                <field name="qty_product_uom" optional="hide"/>
+                <field name="product_uom_id" optional="hide"/>
+                <field name="qty" sum="Total"/>
+                <field name="uom_id"/>
+                <field name="picking_id" optional="show"/>
+                <field name="purchase_id" optional="show"/>
+                <field name="reason" optional="hide"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_bond_deduction_form" model="ir.ui.view">
+        <field name="name">bond.license.deduction.form</field>
+        <field name="model">bond.license.deduction</field>
+        <field name="arch" type="xml">
+            <form string="Deduction" create="0" edit="0">
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="license_id"/>
+                            <field name="line_id"/>
+                            <field name="type"/>
+                            <field name="date"/>
+                        </group>
+                        <group>
+                            <label for="qty"/>
+                            <div class="o_row"><field name="qty"/><field name="uom_id"/></div>
+                            <field name="product_id"/>
+                            <label for="qty_product_uom" invisible="not product_id"/>
+                            <div class="o_row" invisible="not product_id">
+                                <field name="qty_product_uom"/><field name="product_uom_id"/>
+                            </div>
+                        </group>
+                        <group>
+                            <field name="picking_id"/>
+                            <field name="purchase_id"/>
+                            <field name="move_id" groups="base.group_no_one"/>
+                        </group>
+                    </group>
+                    <field name="reason" placeholder="Reason" invisible="not reason"/>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_bond_deduction_search" model="ir.ui.view">
+        <field name="name">bond.license.deduction.search</field>
+        <field name="model">bond.license.deduction</field>
+        <field name="arch" type="xml">
+            <search string="Deduction Ledger">
+                <field name="license_id"/>
+                <field name="line_id"/>
+                <field name="product_id"/>
+                <field name="purchase_id"/>
+                <field name="picking_id"/>
+                <filter string="Receipts" name="receipts" domain="[('type', '=', 'receipt')]"/>
+                <filter string="Vendor Returns" name="returns" domain="[('type', '=', 'return')]"/>
+                <filter string="Opening and Adjustments" name="manual" domain="[('type', 'in', ('opening', 'adjustment'))]"/>
+                <separator/>
+                <filter string="Date" name="date" date="date"/>
+                <group>
+                    <filter string="License" name="group_license" context="{'group_by': 'license_id'}"/>
+                    <filter string="Item" name="group_line" context="{'group_by': 'line_id'}"/>
+                    <filter string="Type" name="group_type" context="{'group_by': 'type'}"/>
+                    <filter string="Month" name="group_month" context="{'group_by': 'date:month'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="view_bond_deduction_pivot" model="ir.ui.view">
+        <field name="name">bond.license.deduction.pivot</field>
+        <field name="model">bond.license.deduction</field>
+        <field name="arch" type="xml">
+            <pivot string="Deductions">
+                <field name="license_id" type="row"/>
+                <field name="line_id" type="row"/>
+                <field name="date" interval="month" type="col"/>
+                <field name="qty" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="view_bond_deduction_graph" model="ir.ui.view">
+        <field name="name">bond.license.deduction.graph</field>
+        <field name="model">bond.license.deduction</field>
+        <field name="arch" type="xml">
+            <graph string="Deductions" type="bar" stacked="1">
+                <field name="date" interval="month"/>
+                <field name="line_id"/>
+                <field name="qty" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="action_bond_deduction" model="ir.actions.act_window">
+        <field name="name">Deduction Ledger</field>
+        <field name="res_model">bond.license.deduction</field>
+        <field name="view_mode">list,pivot,graph,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_empty_folder">No deduction yet</p>
+            <p>Receipts of licensed products against a purchase order are deducted here.</p>
+        </field>
+    </record>
+</odoo>

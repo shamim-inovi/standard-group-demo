@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <menuitem id="menu_bond_license_root" name="Bond Licenses" parent="stock.menu_stock_root" sequence="5"
+              groups="standardmh_bond_license.group_bond_user"/>
+    <menuitem id="menu_bond_license" name="Licenses" parent="menu_bond_license_root" sequence="1"
+              action="action_bond_license"/>
+    <menuitem id="menu_bond_deduction" name="Deduction Ledger" parent="menu_bond_license_root" sequence="2"
+              action="action_bond_deduction"/>
+</odoo>
