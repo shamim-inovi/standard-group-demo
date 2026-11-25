@@ -220,7 +220,7 @@ w('''<?xml version="1.0" encoding="utf-8"?>
         <field name="purchase_ok" eval="False"/>
         <field name="list_price">__SCRAP_PRICE__</field>
         <field name="description_sale">Corrugated board trim and slot waste, baled, for recycling</field>
-        <field name="image_1920" type="base64" file="standard_group_demo/static/img/carton/paper_trim_waste.png"/>
+        <field name="image_1920" type="bytes" file="standard_group_demo/static/img/carton/paper_trim_waste.png"/>
     </record>
 
     <record id="pkg_attribute_ply" model="product.attribute">
@@ -287,7 +287,7 @@ w('''
         <!-- fallback only: every variant has its own price on the Standard Group Price List -->
         <field name="list_price">%d</field>
         <field name="description_sale">Corrugated carton (RSC), kraft, 1-colour black print, stitched joint</field>
-        <field name="image_1920" type="base64" file="standard_group_demo/static/img/carton/carton_3p_s_std.png"/>
+        <field name="image_1920" type="bytes" file="standard_group_demo/static/img/carton/carton_3p_s_std.png"/>
     </record>
 
     <record id="pkg_carton_line_ply" model="product.template.attribute.line">
@@ -341,7 +341,7 @@ w('''
 for v in variants:
     w('''    <record id="%s" model="product.product">
         <field name="default_code">%s</field>
-        <field name="image_variant_1920" type="base64" file="standard_group_demo/static/img/carton/%s"/>
+        <field name="image_variant_1920" type="bytes" file="standard_group_demo/static/img/carton/%s"/>
         <field name="weight">%.3f</field>
         <field name="volume">%.4f</field>
         <field name="hs_code">%s</field>

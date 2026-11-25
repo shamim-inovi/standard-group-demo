@@ -93,7 +93,7 @@
         <!-- bought by the ton (imported), stocked in kg -->
         <field name="uom_ids" eval="[Command.set([ref('uom.product_uom_ton')])]"/>
         <!-- each variant has its own picture (below); the template shows the most used one -->
-        <field name="image_1920" type="base64" file="standard_group_demo/static/img/reels/reel_liner_150_48.png"/>
+        <field name="image_1920" type="bytes" file="standard_group_demo/static/img/reels/reel_liner_150_48.png"/>
     </record>
 
     <record id="pkg_reel_line_paper_type" model="product.template.attribute.line">
@@ -221,51 +221,51 @@
          the width and the GSM do not change it). No cost: a reel's cost comes from its purchase (FIFO); until the
          first receipt it is 0 (the Estimation then uses the vendor price). -->
     <record id="pkg_reel_liner_150_42" model="product.product">
-        <field name="image_variant_1920" type="base64" file="standard_group_demo/static/img/reels/reel_liner_150_42.png"/>
+        <field name="image_variant_1920" type="bytes" file="standard_group_demo/static/img/reels/reel_liner_150_42.png"/>
         <field name="hs_code">4804.11.00</field>
     </record>
     <record id="pkg_reel_liner_150_48" model="product.product">
-        <field name="image_variant_1920" type="base64" file="standard_group_demo/static/img/reels/reel_liner_150_48.png"/>
+        <field name="image_variant_1920" type="bytes" file="standard_group_demo/static/img/reels/reel_liner_150_48.png"/>
         <field name="hs_code">4804.11.00</field>
     </record>
     <record id="pkg_reel_liner_150_54" model="product.product">
-        <field name="image_variant_1920" type="base64" file="standard_group_demo/static/img/reels/reel_liner_150_54.png"/>
+        <field name="image_variant_1920" type="bytes" file="standard_group_demo/static/img/reels/reel_liner_150_54.png"/>
         <field name="hs_code">4804.11.00</field>
     </record>
     <record id="pkg_reel_liner_200_42" model="product.product">
-        <field name="image_variant_1920" type="base64" file="standard_group_demo/static/img/reels/reel_liner_200_42.png"/>
+        <field name="image_variant_1920" type="bytes" file="standard_group_demo/static/img/reels/reel_liner_200_42.png"/>
         <field name="hs_code">4804.11.00</field>
     </record>
     <record id="pkg_reel_liner_200_48" model="product.product">
-        <field name="image_variant_1920" type="base64" file="standard_group_demo/static/img/reels/reel_liner_200_48.png"/>
+        <field name="image_variant_1920" type="bytes" file="standard_group_demo/static/img/reels/reel_liner_200_48.png"/>
         <field name="hs_code">4804.11.00</field>
     </record>
     <record id="pkg_reel_liner_200_54" model="product.product">
-        <field name="image_variant_1920" type="base64" file="standard_group_demo/static/img/reels/reel_liner_200_54.png"/>
+        <field name="image_variant_1920" type="bytes" file="standard_group_demo/static/img/reels/reel_liner_200_54.png"/>
         <field name="hs_code">4804.11.00</field>
     </record>
     <record id="pkg_reel_fluting_100_42" model="product.product">
-        <field name="image_variant_1920" type="base64" file="standard_group_demo/static/img/reels/reel_fluting_100_42.png"/>
+        <field name="image_variant_1920" type="bytes" file="standard_group_demo/static/img/reels/reel_fluting_100_42.png"/>
         <field name="hs_code">4805.19.00</field>
     </record>
     <record id="pkg_reel_fluting_100_48" model="product.product">
-        <field name="image_variant_1920" type="base64" file="standard_group_demo/static/img/reels/reel_fluting_100_48.png"/>
+        <field name="image_variant_1920" type="bytes" file="standard_group_demo/static/img/reels/reel_fluting_100_48.png"/>
         <field name="hs_code">4805.19.00</field>
     </record>
     <record id="pkg_reel_fluting_100_54" model="product.product">
-        <field name="image_variant_1920" type="base64" file="standard_group_demo/static/img/reels/reel_fluting_100_54.png"/>
+        <field name="image_variant_1920" type="bytes" file="standard_group_demo/static/img/reels/reel_fluting_100_54.png"/>
         <field name="hs_code">4805.19.00</field>
     </record>
     <record id="pkg_reel_fluting_120_42" model="product.product">
-        <field name="image_variant_1920" type="base64" file="standard_group_demo/static/img/reels/reel_fluting_120_42.png"/>
+        <field name="image_variant_1920" type="bytes" file="standard_group_demo/static/img/reels/reel_fluting_120_42.png"/>
         <field name="hs_code">4805.19.00</field>
     </record>
     <record id="pkg_reel_fluting_120_48" model="product.product">
-        <field name="image_variant_1920" type="base64" file="standard_group_demo/static/img/reels/reel_fluting_120_48.png"/>
+        <field name="image_variant_1920" type="bytes" file="standard_group_demo/static/img/reels/reel_fluting_120_48.png"/>
         <field name="hs_code">4805.19.00</field>
     </record>
     <record id="pkg_reel_fluting_120_54" model="product.product">
-        <field name="image_variant_1920" type="base64" file="standard_group_demo/static/img/reels/reel_fluting_120_54.png"/>
+        <field name="image_variant_1920" type="bytes" file="standard_group_demo/static/img/reels/reel_fluting_120_54.png"/>
         <field name="hs_code">4805.19.00</field>
     </record>
 

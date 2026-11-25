@@ -87,11 +87,6 @@
         <value eval="{'hs_code': '4805.19.00'}"/>
     </function>
 
-    <!-- no opening balance: nothing bought on this license before Odoo (removed where it was
-         loaded) -->
-    <delete model="bond.license.deduction" id="pkg_bond_opening_liner"/>
-    <delete model="bond.license.deduction" id="pkg_bond_opening_fluting"/>
-
     <!-- the procurement team: the managers manage the licenses, the officer reads them (added
          on every update: the groups exist already, a noupdate record would be skipped) -->
     <record id="standardmh_bond_license.group_bond_manager" model="res.groups">
