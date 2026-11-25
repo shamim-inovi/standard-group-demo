@@ -8,7 +8,7 @@ Odoo.sh production build.
     """,
     'author': "Shamim Hossen",
     'category': 'Hidden',
-    'version': '20.0.2.33.0',
+    'version': '20.0.2.34.0',
     'license': 'LGPL-3',
     'depends': [
         'contacts',
@@ -39,8 +39,10 @@ Odoo.sh production build.
         'data/pkg_vendor_foreign_data.xml',
         # reordering rules (min/max in kg, Buy) for every raw material
         'data/pkg_orderpoint_data.xml',
-        # Inbound Transport: a landed cost, split per kg received
+        # landed cost services (transport, sea freight, marine insurance, C&F, import duty)
         'data/pkg_landed_cost_data.xml',
+        # their vendors: shipping lines, insurers, C&F agents, transporters
+        'data/pkg_vendor_landed_cost_data.xml',
         # work centers: corrugator, printer-slotter, stitcher, bundling, each with an alternative (work orders on)
         'data/pkg_workcenter_data.xml',
         # Carton Box: 2 variants (3 ply 300x200x200, Standard and Heavy), one BoM each (per 100), pricelist

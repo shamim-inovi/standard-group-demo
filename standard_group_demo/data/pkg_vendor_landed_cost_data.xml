@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- The vendors of the landed cost services (fictitious companies), all in the vendor
+         category "Landed Costs": shipping lines (Sea Freight), insurers (Marine Insurance),
+         C&F agents (C&F Clearing, and the Import Duty they pay at customs for us) and
+         transporters (Inbound Transport). Bill them with the service, then Create Landed Costs. -->
+
+    <!-- Shipping lines: Sea Freight -->
+    <record id="pkg_vendor_patenga_sea_lines" model="res.partner">
+        <field name="name">Patenga Sea Lines Ltd</field>
+        <field name="is_company" eval="True"/>
+        <field name="supplier_rank">1</field>
+        <field name="company_category_type">Limited</field>
+        <field name="product_category_id" ref="pkg_categ_landed_costs"/>
+        <field name="street">Agrabad Commercial Area</field>
+        <field name="city">Chattogram</field>
+        <field name="zip">4100</field>
+        <field name="country_id" ref="base.bd"/>
+        <field name="email">bookings@patengasealines.example.com</field>
+        <field name="phone">+880 31 2510 640</field>
+    </record>
+    <record id="pkg_vendor_sangu_maritime" model="res.partner">
+        <field name="name">Sangu Maritime Shipping Ltd</field>
+        <field name="is_company" eval="True"/>
+        <field name="supplier_rank">1</field>
+        <field name="company_category_type">Limited</field>
+        <field name="product_category_id" ref="pkg_categ_landed_costs"/>
+        <field name="street">Sheikh Mujib Road, Agrabad</field>
+        <field name="city">Chattogram</field>
+        <field name="zip">4100</field>
+        <field name="country_id" ref="base.bd"/>
+        <field name="email">freight@sangumaritime.example.com</field>
+        <field name="phone">+880 31 2524 118</field>
+    </record>
+
+    <!-- Insurers: Marine Insurance -->
+    <record id="pkg_vendor_padma_shield_insurance" model="res.partner">
+        <field name="name">Padma Shield General Insurance Ltd</field>
+        <field name="is_company" eval="True"/>
+        <field name="supplier_rank">1</field>
+        <field name="company_category_type">Limited</field>
+        <field name="product_category_id" ref="pkg_categ_landed_costs"/>
+        <field name="street">Dilkusha Commercial Area</field>
+        <field name="city">Dhaka</field>
+        <field name="zip">1000</field>
+        <field name="country_id" ref="base.bd"/>
+        <field name="email">marine@padmashield.example.com</field>
+        <field name="phone">+880 2 9551 230</field>
+    </record>
+    <record id="pkg_vendor_surma_marine_insurance" model="res.partner">
+        <field name="name">Surma Marine &amp; General Insurance Ltd</field>
+        <field name="is_company" eval="True"/>
+        <field name="supplier_rank">1</field>
+        <field name="company_category_type">Limited</field>
+        <field name="product_category_id" ref="pkg_categ_landed_costs"/>
+        <field name="street">Kawran Bazar</field>
+        <field name="city">Dhaka</field>
+        <field name="zip">1215</field>
+        <field name="country_id" ref="base.bd"/>
+        <field name="email">cargo@surmainsurance.example.com</field>
+        <field name="phone">+880 2 8189 402</field>
+    </record>
+
+    <!-- C&F agents at Chattogram port: C&F Clearing and the Import Duty -->
+    <record id="pkg_vendor_halishahar_cnf" model="res.partner">
+        <field name="name">Halishahar C&amp;F Agency</field>
+        <field name="is_company" eval="True"/>
+        <field name="supplier_rank">1</field>
+        <field name="company_category_type">Partnership</field>
+        <field name="product_category_id" ref="pkg_categ_landed_costs"/>
+        <field name="street">Customs House Road, Bandar</field>
+        <field name="city">Chattogram</field>
+        <field name="zip">4100</field>
+        <field name="country_id" ref="base.bd"/>
+        <field name="email">clearing@halishaharcnf.example.com</field>
+        <field name="phone">+880 1819 330 512</field>
+    </record>
+    <record id="pkg_vendor_karnaphuli_clearing" model="res.partner">
+        <field name="name">Karnaphuli Clearing &amp; Forwarding Ltd</field>
+        <field name="is_company" eval="True"/>
+        <field name="supplier_rank">1</field>
+        <field name="company_category_type">Limited</field>
+        <field name="product_category_id" ref="pkg_categ_landed_costs"/>
+        <field name="street">Strand Road, Sadarghat</field>
+        <field name="city">Chattogram</field>
+        <field name="zip">4000</field>
+        <field name="country_id" ref="base.bd"/>
+        <field name="email">ops@karnaphulicnf.example.com</field>
+        <field name="phone">+880 1711 604 287</field>
+    </record>
+
+    <!-- Transporters: Inbound Transport (Meghna is in pkg_vendor_data.xml) -->
+    <record id="pkg_vendor_meghna_transport" model="res.partner">
+        <field name="supplier_rank">1</field>
+        <field name="company_category_type">Partnership</field>
+        <field name="product_category_id" ref="pkg_categ_landed_costs"/>
+    </record>
+    <record id="pkg_vendor_dhaleshwari_trucks" model="res.partner">
+        <field name="name">Dhaleshwari Truck Services</field>
+        <field name="is_company" eval="True"/>
+        <field name="supplier_rank">1</field>
+        <field name="company_category_type">Partnership</field>
+        <field name="product_category_id" ref="pkg_categ_landed_costs"/>
+        <field name="street">Dhaka-Chattogram Highway, Kanchpur</field>
+        <field name="city">Narayanganj</field>
+        <field name="zip">1430</field>
+        <field name="country_id" ref="base.bd"/>
+        <field name="email">trips@dhaleshwaritrucks.example.com</field>
+        <field name="phone">+880 1912 448 096</field>
+    </record>
+</odoo>
