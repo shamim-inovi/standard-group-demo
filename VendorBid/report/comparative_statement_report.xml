@@ -207,6 +207,11 @@
 
                             <!-- terms and evaluation -->
                             <tr>
+                                <td colspan="4" class="text-end">Incoterm</td>
+                                <td t-foreach="vendors" t-as="v" colspan="2" class="text-center"
+                                    t-out="v['order'].incoterm_id.code or '-'"/>
+                            </tr>
+                            <tr>
                                 <td colspan="4" class="text-end">Delivery date</td>
                                 <td t-foreach="vendors" t-as="v" colspan="2" class="text-center">
                                     <span t-if="v['order'].date_planned" t-out="v['order'].date_planned" t-options="{'widget': 'date'}"/>

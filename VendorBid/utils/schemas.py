@@ -339,6 +339,8 @@ class PurchaseOrderSchema(BaseModel):
     user_id: int
     # the currency the vendor quotes in (checked by the controller)
     currency_id: Optional[int] = None
+    # the vendor's Incoterm (FOB, CFR...), picked on the portal (checked by the controller)
+    incoterm_id: Optional[int] = None
     order_line: List[PurchaseOrderLineSchema]
 
     @model_validator(mode='before')

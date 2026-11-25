@@ -51,6 +51,8 @@ class SuppliesRfp(models.Model):
     rfp_number = fields.Char(string='Requisition Number', readonly=True, index=True, copy=False, default='New')
     required_date = fields.Date(string='Required Date', tracking=True,
                                 default=lambda self: fields.Date.add(fields.Date.today(), days=7))
+    # the Incoterm we would like; each vendor gives its own on the quotation (the PO's Incoterm)
+    incoterm_id = fields.Many2one('account.incoterms', string='Preferred Incoterm', tracking=True)
     approved_supplier_id = fields.Many2one('res.partner', string='Approved Supplier')
     product_line_ids = fields.One2many('supplies.rfp.product.line', 'rfp_id', string='Product Lines')
     # all the quotations of the requisition (the "Recommended" column tells which to look at)
@@ -570,6 +572,7 @@ class SuppliesRfp(models.Model):
                 f"- {v['rank']} {order.partner_id.name} ({order.name}): subtotal {money(order.amount_untaxed, v['currency'])}, "
                 f"tax {money(order.amount_tax, v['currency'])}, delivery charge {money(v['delivery'], v['currency'])}, grand total "
                 f"{money(v['grand_total'], v['currency'])} ({money(v['grand_total_cc'])}); delivery date {fields.Datetime.context_timestamp(self, order.date_planned).date() if order.date_planned else '-'}; "
+                f"Incoterm {order.incoterm_id.code or '-'}; "
                 f"warranty {order.warrenty_period or 0} months; payment terms {order.payment_term_id.name or '-'}; "
                 f"system score {order.system_score:.1f}; evaluation score {order.score or '-'}; status {status}."
             )

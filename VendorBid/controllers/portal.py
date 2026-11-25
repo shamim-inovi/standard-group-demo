@@ -179,6 +179,10 @@ class SuppliesPortal(CustomerPortal):
                 currencies, default_currency = request.env['purchase.order'].sudo()._vendor_quotation_currencies(partner_id)
                 currency = currencies.filtered(lambda c: c.id == data.get('currency_id')) or default_currency
                 data['currency_id'] = currency.id
+                # the Incoterm picked, if it exists (else the vendor's default, from Odoo)
+                incoterm = request.env['account.incoterms'].sudo().browse(data.pop('incoterm_id', 0)).exists()
+                if incoterm:
+                    data['incoterm_id'] = incoterm.id
                 rfq = request.env['purchase.order'].sudo().create(data)
                 for line in order_line:
                     line['order_id'] = rfq.id
@@ -220,6 +224,10 @@ class SuppliesPortal(CustomerPortal):
             request.env.user.partner_id)
         page_contexts.setdefault('quote_currencies', currencies)
         page_contexts.setdefault('quote_currency', default_currency)
+        page_contexts['quote_incoterms'] = request.env['account.incoterms'].sudo().search([])
+        # preselected: the requisition's preferred one, else the vendor's usual one
+        page_contexts['quote_incoterm'] = rfp.incoterm_id or \
+            request.env.user.partner_id.commercial_partner_id.sudo().purchase_incoterm_id
         return request.render(
             f'VendorBid.{template_name}',
             {

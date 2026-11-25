@@ -793,6 +793,7 @@
                                     <t t-out="rfp.product_category_id.name or 'Products'"/>
                                     · <t t-out="len(rfp.product_line_ids)"/> item(s)
                                     <t t-if="rfp.date_approve"> · published on <span t-field="rfp.date_approve"/></t>
+                                    <t t-if="rfp.incoterm_id"> · preferred Incoterm <strong t-out="rfp.incoterm_id.code"/></t>
                                 </div>
                             </div>
                             <div class="text-end">
@@ -912,6 +913,17 @@
                                         <input type="date" class="form-control" id="date_planned" name="date_planned" required="required"
                                                t-att-min="(datetime.datetime.now() + datetime.timedelta(days=1)).strftime('%Y-%m-%d')"/>
                                         <div class="form-text" t-if="rfp.required_date">Required by <span t-field="rfp.required_date"/>.</div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-bold" for="vendorbid_incoterm">Incoterm</label>
+                                        <select class="form-select" id="vendorbid_incoterm" name="incoterm_id" required="required">
+                                            <option value="" disabled="disabled" t-att-selected="not quote_incoterm">Choose the Incoterm of your price</option>
+                                            <option t-foreach="quote_incoterms" t-as="incoterm" t-att-value="incoterm.id"
+                                                    t-att-selected="incoterm == quote_incoterm">
+                                                <t t-out="incoterm.code"/> (<t t-out="incoterm.name"/>)
+                                            </option>
+                                        </select>
+                                        <div class="form-text" t-if="rfp.incoterm_id">We prefer <t t-out="rfp.incoterm_id.code"/>; quote another one if you need to.</div>
                                     </div>
                                     <div class="col-md-6">
                                         <label class="form-label fw-bold" for="warrenty_period">Warranty</label>
@@ -1224,6 +1236,10 @@
                         <div class="card h-100">
                             <div class="card-header fw-bold"><i class="oi me-2 align-middle" data-icon="contract"/>Terms and conditions</div>
                             <div class="card-body">
+                                <p t-if="rfq.incoterm_id" class="mb-2">
+                                    <span class="text-muted">Incoterm:</span>
+                                    <strong t-out="rfq.incoterm_id.code"/> (<t t-out="rfq.incoterm_id.name"/>)
+                                </p>
                                 <div t-if="rfq.note" t-field="rfq.note"/>
                                 <p t-else="" class="text-muted mb-0">No terms given.</p>
                             </div>
