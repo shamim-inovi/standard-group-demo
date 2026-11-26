@@ -31,7 +31,7 @@ An Odoo 20 Enterprise demo for **Standard Group**, a Bangladesh corrugated carto
   carton prices of `standard_group_demo` are `noupdate` pricelist rules (a module update keeps
   the prices set since).
 - `carton_estimation/`: quotation and CRM lead "Estimation" button (the lead's makes its quotation; depends on `sale_crm`; an editable exchange rate, Odoo's latest by default, for a sale in USD; estimations saved as `carton.estimation` EST/, internal; Send to Customer emails the lead price, weight and drawing only): carton L x W x H, ply, liner/fluting GSM,
-  quantity, markup on cost -> blank, reel width (the least scrap suggested, the user can choose another;
+  quantity, markup on cost (a warning lists the materials short of free stock for the quantity) -> blank, reel width (the least scrap suggested, the user can choose another;
   all widths compared), weight, materials, cost (the BoM formula of
   `tools/gen_cartons.py`: keep both alike), price, amount; Insert into Product (only that one
   variant, with its BoM and pricelist price) or into the quotation. Configured in Sales settings

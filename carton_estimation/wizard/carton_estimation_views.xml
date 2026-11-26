@@ -66,6 +66,9 @@
                 <div class="alert alert-warning" role="alert" invisible="not error">
                     <field name="error" nolabel="1"/>
                 </div>
+                <div class="alert alert-warning" role="alert" invisible="not stock_warning">
+                    <field name="stock_warning" nolabel="1"/>
+                </div>
                 <div class="alert alert-info" role="alert" invisible="not deckle_note">
                     <field name="deckle_note" nolabel="1"/>
                 </div>

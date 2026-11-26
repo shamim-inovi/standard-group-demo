@@ -111,6 +111,8 @@ class CartonEstimationWizard(models.TransientModel):
                           help="The carton and its blank, to scale")
     deckle_comparison = fields.Html(compute='_compute_estimate', sanitize=False)
     deckle_note = fields.Char(compute='_compute_estimate')
+    stock_warning = fields.Html(compute='_compute_estimate', sanitize=False,
+                                help="The materials this quantity needs that the free stock does not cover")
     variant_id = fields.Many2one('product.product', string="Existing Carton", compute='_compute_estimate',
                                  help="The carton variant of this ply, size and paper, when it exists already")
 
@@ -310,7 +312,7 @@ class CartonEstimationWizard(models.TransientModel):
             'scrap_credit': 0, 'unit_cost': 0, 'unit_price': 0, 'amount': 0, 'breakdown': False,
             'unit_price_sale': 0, 'amount_sale': 0,
             'variant_id': False, 'liner_reel_id': False, 'fluting_reel_id': False,
-            'deckle_comparison': False, 'deckle_note': False, 'cut_summary': False,
+            'deckle_comparison': False, 'deckle_note': False, 'cut_summary': False, 'stock_warning': False,
         }
         for wizard in self:
             wizard.update(empty)
@@ -349,6 +351,7 @@ class CartonEstimationWizard(models.TransientModel):
                 'liner_reel_id': estimate['liner_reel'],
                 'fluting_reel_id': estimate['fluting_reel'],
                 'variant_id': wizard._find_variant(),
+                'stock_warning': wizard._stock_warning_html(estimate),
             })
             wizard._compare_deckles(estimate)
             if estimate['cost_share'] >= 100:
@@ -404,6 +407,42 @@ class CartonEstimationWizard(models.TransientModel):
             'fluting_reel': fluting_reel,
             'result': result,
         }
+
+    def _stock_shortages(self, estimate):
+        """The materials the quantity needs beyond their free stock (on hand, not reserved):
+        [(product, needed, free, short)] in the product's unit"""
+        kg = self.env.ref('uom.product_uom_kgm')
+        needed = {}
+        for _key, product, qty100, _price in estimate['lines']:
+            if product:
+                needed[product] = needed.get(product, 0.0) + qty100 * self.quantity / 100
+        shortages = []
+        for product, qty in needed.items():
+            uom = product.uom_id
+            if uom != kg and uom._has_common_reference(kg):
+                qty = kg._compute_quantity(qty, uom, round=False)
+            free = product.free_qty
+            if uom.compare(qty, free) > 0:
+                shortages.append((product, qty, free, qty - free))
+        return shortages
+
+    def _stock_warning_html(self, estimate):
+        shortages = self._stock_shortages(estimate)
+        if not shortages:
+            return False
+        rows = Markup('').join(Markup(
+            '<tr><td>%s</td><td class="text-end">%s</td><td class="text-end">%s</td>'
+            '<td class="text-end fw-bold text-danger">%s</td><td>%s</td></tr>') % (
+            product.display_name, '%.2f' % needed, '%.2f' % free, '%.2f' % short, product.uom_id.name)
+            for product, needed, free, short in shortages)
+        return Markup(
+            '<div class="fw-bold mb-1">%s</div><table class="table table-sm mb-0"><thead><tr><th>%s</th>'
+            '<th class="text-end">%s</th><th class="text-end">%s</th><th class="text-end">%s</th><th>%s</th>'
+            '</tr></thead><tbody>%s</tbody></table>') % (
+            self.env._("Not enough raw material in stock for %s cartons: buy the shortage before production.",
+                       '{:,.0f}'.format(self.quantity)),
+            self.env._("Material"), self.env._("Needed"), self.env._("Free stock"), self.env._("Short"),
+            self.env._("Unit"), rows)
 
     def _compare_deckles(self, chosen):
         """Every reel width the blank fits in: blanks across, trim, scrap and cost, the suggested one
