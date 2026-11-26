@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="carton_estimation_offer_wizard_view_form" model="ir.ui.view">
+        <field name="name">carton.estimation.offer.wizard.form</field>
+        <field name="model">carton.estimation.offer.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Customer's Offer">
+                <field name="estimation_id" invisible="1"/>
+                <field name="currency_id" invisible="1"/>
+                <field name="company_currency_id" invisible="1"/>
+                <field name="below_cost" invisible="1"/>
+                <group>
+                    <group>
+                        <field name="our_price"/>
+                        <field name="offer_price" class="fw-bold"/>
+                        <field name="offer_date"/>
+                        <field name="note" placeholder="E.g. from their email of today"/>
+                    </group>
+                    <group>
+                        <field name="unit_cost"/>
+                        <field name="offer_markup"/>
+                    </group>
+                </group>
+                <div class="alert alert-danger" role="alert" invisible="not below_cost">
+                    The offer is below the cost per carton.
+                </div>
+                <footer>
+                    <button name="action_apply" type="object" string="Save the Offer" class="btn-primary" data-hotkey="q"/>
+                    <button string="Cancel" special="cancel" data-hotkey="x"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="carton_estimation_quote_wizard_view_form" model="ir.ui.view">
+        <field name="name">carton.estimation.quote.wizard.form</field>
+        <field name="model">carton.estimation.quote.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Create Quotation">
+                <field name="estimation_id" invisible="1"/>
+                <field name="currency_id" invisible="1"/>
+                <group>
+                    <group>
+                        <field name="price_source" widget="radio"/>
+                    </group>
+                    <group>
+                        <field name="our_price"/>
+                        <field name="margin_percent"/>
+                        <field name="offer_price" string="Customer's Offer (per carton)"/>
+                        <field name="offer_markup"/>
+                    </group>
+                </group>
+                <footer>
+                    <button name="action_create" type="object" string="Create Quotation" class="btn-primary" data-hotkey="q"/>
+                    <button string="Cancel" special="cancel" data-hotkey="x"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

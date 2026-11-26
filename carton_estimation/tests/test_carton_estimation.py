@@ -372,6 +372,35 @@ class TestCartonEstimation(TransactionCase):
         with self.assertRaises(UserError):
             estimation.action_create_quotation()
 
+    def test_customer_offer(self):
+        """The customer asks for a lower price: recorded, then the quotation at the chosen price"""
+        lead = self.env['crm.lead'].create({'name': 'Boxes', 'type': 'opportunity', 'contact_name': 'Karim Mia',
+                                            'partner_name': 'Delta Foods', 'email_from': 'karim@delta.example.com'})
+        wizard = self._wizard((350, 250, 250), '3 Ply', '150', '100', quantity=3000, record=lead).save()
+        wizard.action_save()
+        estimation = wizard.estimation_id
+        ours = estimation._customer_price()[0]
+        offer = round(ours * 0.9, 2)
+        action = estimation.action_customer_offer()
+        form = self.env['carton.estimation.offer.wizard'].with_context(action['context']).create(
+            {'offer_price': offer, 'note': 'Asked by email'})
+        self.assertAlmostEqual(form.our_price, ours, places=2)
+        self.assertLess(form.offer_markup, estimation.margin_percent)
+        form.action_apply()
+        self.assertEqual(estimation.customer_offer_price, offer)
+        self.assertIn('Asked by email', lead.message_ids[:1].body)
+        self.assertLess(estimation.offer_markup, estimation.margin_percent)
+
+        # with an offer, Create Quotation asks which price
+        action = estimation.action_create_quotation()
+        self.assertEqual(action['res_model'], 'carton.estimation.quote.wizard')
+        choice = self.env['carton.estimation.quote.wizard'].with_context(action['context']).create({})
+        self.assertEqual(choice.price_source, 'customer')
+        order = self.env['sale.order'].browse(choice.action_create()['res_id'])
+        self.assertAlmostEqual(order.order_line.price_unit, estimation._quotation_price(order.currency_id, 'customer'),
+                               places=2)
+        self.assertLess(order.order_line.price_unit, estimation._quotation_price(order.currency_id), 2)
+
     def test_operations_copied(self):
         """A new carton's BoM gets the operations of another carton's BoM, each material at its
         operation"""

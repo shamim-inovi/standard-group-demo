@@ -65,6 +65,15 @@ class CartonEstimation(models.Model):
     deckle_comparison = fields.Html(sanitize=False, readonly=True)
     drawing = fields.Image(string="Drawing", readonly=True, max_width=1024, max_height=1024)
 
+    # the customer's counter-offer (after the estimation was sent), in the currency offered
+    offer_currency_id = fields.Many2one('res.currency', compute='_compute_foreign_currency')
+    customer_offer_price = fields.Monetary(string="Customer's Offer (per carton)", currency_field='offer_currency_id',
+                                           readonly=True, copy=False)
+    customer_offer_date = fields.Date(string="Offer Date", readonly=True, copy=False)
+    customer_offer_note = fields.Char(string="Offer Note", readonly=True, copy=False)
+    offer_markup = fields.Float(string="Markup at the Offer (%)", digits=(16, 2), compute='_compute_offer_markup',
+                                help="The markup on cost the customer's price leaves")
+
     @api.model_create_multi
     def create(self, vals_list):
         for vals in vals_list:
@@ -77,6 +86,24 @@ class CartonEstimation(models.Model):
         for estimation in self:
             estimation.foreign_currency = (estimation.sale_currency_id
                                            and estimation.sale_currency_id != estimation.currency_id)
+            estimation.offer_currency_id = (estimation.sale_currency_id if estimation.foreign_currency
+                                            else estimation.currency_id)
+
+    @api.depends('customer_offer_price', 'unit_cost', 'exchange_rate')
+    def _compute_offer_markup(self):
+        for estimation in self:
+            price = estimation._to_company_price(estimation.customer_offer_price, estimation.offer_currency_id)
+            estimation.offer_markup = (100 * (price / estimation.unit_cost - 1)
+                                       if estimation.customer_offer_price and estimation.unit_cost else 0.0)
+
+    def _to_company_price(self, amount, currency):
+        """A price in `currency` in the company's: at the estimation's rate for its sale currency"""
+        self.ensure_one()
+        if not amount or currency == self.currency_id:
+            return amount
+        if currency == self.sale_currency_id and self.exchange_rate:
+            return amount * self.exchange_rate
+        return currency._convert(amount, self.currency_id, self.company_id, fields.Date.context_today(self))
 
     @api.depends('lead_id.partner_id', 'order_id.partner_id')
     def _compute_partner_id(self):
@@ -195,27 +222,64 @@ class CartonEstimation(models.Model):
             vals['exchange_rate'] = self.exchange_rate
         return self.env['carton.estimation.wizard'].with_company(self.company_id).create(vals)
 
-    def _quotation_price(self, currency):
-        """The saved price per carton in the quotation's currency: the estimate's rate for its
-        sale currency"""
+    def _quotation_price(self, currency, source='ours'):
+        """The price per carton in the quotation's currency: ours (saved) or the customer's offer
+        (`source` 'customer'), at the estimation's rate for its sale currency"""
         self.ensure_one()
+        if source == 'customer':
+            if currency == self.offer_currency_id:
+                return self.customer_offer_price
+            price = self._to_company_price(self.customer_offer_price, self.offer_currency_id)
+        else:
+            if currency == self.sale_currency_id and self.unit_price_sale:
+                return self.unit_price_sale
+            price = self.unit_price
         if currency == self.currency_id:
-            return self.unit_price
-        if currency == self.sale_currency_id and self.unit_price_sale:
-            return self.unit_price_sale
+            return price
         if currency == self.sale_currency_id and self.exchange_rate:
-            return self.unit_price / self.exchange_rate
-        return self.currency_id._convert(self.unit_price, currency, self.company_id, fields.Date.context_today(self))
+            return price / self.exchange_rate
+        return self.currency_id._convert(price, currency, self.company_id, fields.Date.context_today(self))
+
+    def action_customer_offer(self):
+        """Record the price the customer asks for (a counter-offer to the estimation sent)"""
+        self.ensure_one()
+        return {
+            'type': 'ir.actions.act_window',
+            'name': self.env._("Customer's Offer"),
+            'res_model': 'carton.estimation.offer.wizard',
+            'view_mode': 'form',
+            'target': 'new',
+            'context': {'default_estimation_id': self.id},
+        }
 
     def action_create_quotation(self):
-        """The lead's quotation with the carton at this estimation's price (the carton, with its
-        BoM, created when new); the lead's Expected Revenue, when not set, the estimated amount"""
+        """The lead's quotation with the carton: with a customer's offer, choose its price or ours
+        first"""
         self.ensure_one()
+        self._check_quotation()
+        if self.customer_offer_price:
+            return {
+                'type': 'ir.actions.act_window',
+                'name': self.env._("Create Quotation"),
+                'res_model': 'carton.estimation.quote.wizard',
+                'view_mode': 'form',
+                'target': 'new',
+                'context': {'default_estimation_id': self.id},
+            }
+        return self._create_quotation()
+
+    def _check_quotation(self):
         if self.order_id:
             raise UserError(self.env._("This estimation has its quotation already: %s.", self.order_id.name))
-        lead = self.lead_id
-        if not lead:
+        if not self.lead_id:
             raise UserError(self.env._("This estimation has no lead: open the quotation's Estimation instead."))
+
+    def _create_quotation(self, source='ours'):
+        """The lead's quotation with the carton at our price or the customer's offer (the carton,
+        with its BoM, created when new); the lead's Expected Revenue, when not set, the amount"""
+        self.ensure_one()
+        self._check_quotation()
+        lead = self.lead_id
         if not lead.partner_id:
             lead._handle_partner_assignment(create_missing=True)
         if not lead.partner_id:
@@ -227,12 +291,14 @@ class CartonEstimation(models.Model):
             'product_id': variant.id,
             'product_uom_qty': self.quantity,
         })
-        line.price_unit = self._quotation_price(order.currency_id)
+        line.price_unit = self._quotation_price(order.currency_id, source)
         self.write({'order_id': order.id, 'variant_id': variant.id})
-        order.message_post(body=self.env._("Created from the carton estimation %s.", self.name))
+        order.message_post(body=self.env._("Created from the carton estimation %s.", self.name) if source != 'customer'
+                           else self.env._("Created from the carton estimation %s, at the customer's offer.", self.name))
         if not lead.expected_revenue:
+            amount = self._to_company_price(line.price_unit, order.currency_id) * self.quantity
             lead.expected_revenue = self.currency_id._convert(
-                self.amount, lead.company_currency or self.currency_id, lead.company_id or self.company_id,
+                amount, lead.company_currency or self.currency_id, lead.company_id or self.company_id,
                 fields.Date.context_today(self))
         return {
             'type': 'ir.actions.act_window',
