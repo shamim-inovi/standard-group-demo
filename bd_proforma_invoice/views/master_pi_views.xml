@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="sale_master_pi_view_list" model="ir.ui.view">
+        <field name="name">sale.master.pi.list</field>
+        <field name="model">sale.master.pi</field>
+        <field name="arch" type="xml">
+            <list string="Master PIs">
+                <field name="pi_number"/>
+                <field name="pi_date"/>
+                <field name="partner_id"/>
+                <field name="order_count" string="Orders"/>
+                <field name="btb_lc_number" optional="show"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="amount_total" sum="Total"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="sale_master_pi_view_form" model="ir.ui.view">
+        <field name="name">sale.master.pi.form</field>
+        <field name="model">sale.master.pi</field>
+        <field name="arch" type="xml">
+            <form string="Master PI">
+                <header>
+                    <button name="action_print" type="object" string="Print PI" class="btn-primary" icon="print"/>
+                    <button name="action_record_lc" type="object" string="Record Back-to-Back LC"
+                            invisible="not order_ids"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_orders" type="object" class="oe_stat_button" icon="shopping_cart">
+                            <field name="order_count" widget="statinfo" string="Sales Orders"/>
+                        </button>
+                    </div>
+                    <div class="oe_title">
+                        <span class="text-muted">Master Proforma Invoice</span>
+                        <h1><field name="pi_number" readonly="1"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="partner_id"/>
+                            <field name="pi_date"/>
+                            <field name="currency_id" invisible="1"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                        <group>
+                            <field name="amount_total"/>
+                            <field name="btb_lc_number" invisible="not btb_lc_number"/>
+                            <field name="btb_lc_date" invisible="not btb_lc_date"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Sales Orders" name="orders">
+                            <field name="order_ids">
+                                <list>
+                                    <field name="name"/>
+                                    <field name="client_order_ref" optional="show"/>
+                                    <field name="date_order"/>
+                                    <field name="buyer_order_ref" optional="show"/>
+                                    <field name="btb_lc_number" optional="show"/>
+                                    <field name="currency_id" column_invisible="1"/>
+                                    <field name="amount_total" sum="Total"/>
+                                    <field name="state" widget="badge"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Notes" name="notes">
+                            <field name="note" placeholder="Printed under the terms (the terms come from the first order)"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="sale_master_pi_view_search" model="ir.ui.view">
+        <field name="name">sale.master.pi.search</field>
+        <field name="model">sale.master.pi</field>
+        <field name="arch" type="xml">
+            <search string="Master PIs">
+                <field name="pi_number"/>
+                <field name="partner_id"/>
+                <field name="order_ids" string="Sales Order"/>
+                <group>
+                    <filter name="group_partner" string="Customer" context="{'group_by': 'partner_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_sale_master_pi" model="ir.actions.act_window">
+        <field name="name">Master PIs</field>
+        <field name="res_model">sale.master.pi</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No Master PI yet</p>
+            <p>Select the sales orders of one customer in the list, then Actions &gt; Create Master PI.</p>
+        </field>
+    </record>
+
+    <menuitem id="menu_sale_master_pi" name="Master PIs" parent="sale.sale_order_menu"
+              action="action_sale_master_pi" sequence="25"/>
+
+    <!-- the sales orders list's Actions menu -->
+    <record id="action_server_create_master_pi" model="ir.actions.server">
+        <field name="name">Create Master PI</field>
+        <field name="model_id" ref="sale.model_sale_order"/>
+        <field name="binding_model_id" ref="sale.model_sale_order"/>
+        <field name="binding_view_types">list</field>
+        <field name="group_ids" eval="[Command.link(ref('sales_team.group_sale_salesman'))]"/>
+        <field name="state">code</field>
+        <field name="code">action = records.action_create_master_pi()</field>
+    </record>
+
+    <record id="action_server_record_btb_lc" model="ir.actions.server">
+        <field name="name">Record Back-to-Back LC</field>
+        <field name="model_id" ref="sale.model_sale_order"/>
+        <field name="binding_model_id" ref="sale.model_sale_order"/>
+        <field name="binding_view_types">list,form</field>
+        <field name="group_ids" eval="[Command.link(ref('sales_team.group_sale_salesman'))]"/>
+        <field name="state">code</field>
+        <field name="code">action = records.action_record_btb_lc()</field>
+    </record>
+</odoo>

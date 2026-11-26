@@ -1,3 +1,6 @@
 id,name,model_id,group_id/id,operation,domain
 access_lc_required_document_user,access.lc.required.document.user,lc.required.document,base.group_user,r,
 access_lc_required_document_manager,access.lc.required.document.manager,lc.required.document,sales_team.group_sale_manager,crud,
+access_sale_master_pi_user,sale.master.pi user,sale.master.pi,sales_team.group_sale_salesman,crud,
+sale_master_pi_company_rule,sale.master.pi multi-company,sale.master.pi,,crud,"[('company_id', 'in', company_ids)]"
+access_sale_btb_lc_wizard_user,sale.btb.lc.wizard user,sale.btb.lc.wizard,sales_team.group_sale_salesman,crud,

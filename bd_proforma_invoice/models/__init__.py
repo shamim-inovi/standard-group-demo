@@ -5,3 +5,4 @@ from . import res_partner_bank
 from . import account_payment_term
 from . import sale_order_line
 from . import sale_order
+from . import master_pi

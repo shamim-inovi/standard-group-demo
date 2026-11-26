@@ -18,6 +18,7 @@
                     <group>
                         <group string="Proforma Invoice" name="bd_pi">
                             <field name="pi_number" invisible="not pi_number"/>
+                            <field name="master_pi_id" invisible="not master_pi_id"/>
                             <field name="pi_date"/>
                             <field name="end_buyer_id"/>
                             <field name="buyer_order_ref"/>
@@ -30,6 +31,9 @@
                         <group string="Letter of Credit" name="bd_lc">
                             <field name="partner_commercial_id" invisible="1"/>
                             <field name="company_partner_id" invisible="1"/>
+                            <field name="btb_lc_number"/>
+                            <field name="btb_lc_date" invisible="not btb_lc_number"/>
+                            <field name="btb_lc_amount" invisible="not btb_lc_number"/>
                             <field name="lc_opening_bank_id" context="{'default_partner_id': partner_commercial_id}"/>
                             <field name="lc_advising_bank_id" context="{'default_partner_id': company_partner_id}"/>
                             <field name="lc_open_days"/>
@@ -52,6 +56,8 @@
         <field name="arch" type="xml">
             <field name="name" position="after">
                 <field name="pi_number" optional="show"/>
+                <field name="master_pi_id" optional="show"/>
+                <field name="btb_lc_number" optional="show"/>
             </field>
         </field>
     </record>
@@ -64,6 +70,8 @@
             <field name="name" position="after">
                 <field name="pi_number"/>
                 <field name="export_lc_number"/>
+                <field name="master_pi_id"/>
+                <field name="btb_lc_number"/>
             </field>
         </field>
     </record>

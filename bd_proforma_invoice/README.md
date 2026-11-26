@@ -13,6 +13,18 @@ maker (deemed exporter) selling to garment factories against a local back-to-bac
 
 Depends on `sale` and `stock_delivery`. `stock_delivery` provides the product's HS code.
 
+## Master PI and back-to-back LC (several orders)
+
+- **Sales > Orders, list, select orders > Actions > Create Master PI**: one Proforma Invoice
+  (`sale.master.pi`, numbered from the same PI sequence) for several orders of one customer, in one
+  currency. Each order links to it (`master_pi_id`, once only). The PI prints the lines under a
+  heading per order; the header joins the orders' references; the terms are the first order's,
+  with every order's export LC and UD. **Sales > Orders > Master PIs** lists them.
+- **Actions > Record Back-to-Back LC** (list or form, also a button on the Master PI): the LC the
+  customer opened (number, date, opening bank, expiry, value) written on all the selected orders
+  at once (one customer only), noted in their chatter. A warning shows when the LC value is not the
+  orders' total.
+
 ## What Odoo already has (reused, not duplicated)
 
 | Need | Existing field |
@@ -60,6 +72,8 @@ Depends on `sale` and `stock_delivery`. `stock_delivery` provides the product's 
 | `sale.order` | `lc_tolerance` | Float (%) | Quantity / value tolerance |
 | `sale.order` | `partial_delivery` | Boolean (default yes) | Partial delivery allowed |
 | `sale.order` | `lc_document_ids` | Many2many `lc.required.document` | Required documents (default: the customer's) |
+| `sale.order` | `master_pi_id` | Many2one `sale.master.pi` | The Master PI the order is merged into |
+| `sale.order` | `btb_lc_number`, `btb_lc_date`, `btb_lc_amount` | Char, Date, Monetary | The back-to-back LC received (the amount is the whole LC's) |
 | `sale.order` | `country_of_origin_id` | Many2one `res.country` (default Bangladesh) | Country of origin |
 | `lc.required.document` (new) | `name`, `sequence`, `active` | Char, Integer, Boolean | Delivery Challan, Commercial Invoice, Packing List, Truck Receipt, Acknowledgement of Receipt, Beneficiary Certificate (data, `noupdate`) |
 

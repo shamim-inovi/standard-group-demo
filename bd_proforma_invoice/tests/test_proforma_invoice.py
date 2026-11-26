@@ -1,5 +1,5 @@
 from odoo import fields
-from odoo.exceptions import ValidationError
+from odoo.exceptions import UserError, ValidationError
 from odoo.fields import Command
 from odoo.tests import TransactionCase, tagged
 
@@ -156,3 +156,58 @@ class TestProformaInvoice(TransactionCase):
         for model in ('sale.order', 'res.partner', 'res.company', 'res.partner.bank', 'account.payment.term',
                       'lc.required.document'):
             self.env[model].get_views([(False, 'form'), (False, 'list')])
+
+    # ---- Master PI and back-to-back LC ------------------------------------------------------
+
+    def test_master_pi(self):
+        """Several orders of one customer: one PI, their lines under a heading per order"""
+        first = self._order(client_order_ref='PO-A', ud_number='UD-1', ud_date=fields.Date.today())
+        second = self._order(client_order_ref='PO-B', ud_number='UD-2')
+        orders = first | second
+        action = orders.action_create_master_pi()
+        pi = self.env['sale.master.pi'].browse(action['res_id'])
+        self.assertTrue(pi.pi_number.startswith('PI/'))
+        self.assertEqual(pi.order_ids, orders)
+        self.assertEqual(orders.master_pi_id, pi)
+        self.assertEqual(pi.partner_id, self.customer)
+        self.assertAlmostEqual(pi.amount_total, first.amount_total + second.amount_total)
+        self.assertEqual(pi._get_pi_header()['your_ref'], 'PO-A, PO-B')
+        self.assertEqual([g[0].split(' ')[0] for g in pi._get_pi_line_groups()], [first.name, second.name])
+        terms = ' '.join(text for text, _items in pi._get_pi_terms())
+        self.assertIn('UD-1', terms)
+        self.assertIn('UD-2', terms)
+        html = self.env['ir.actions.report']._render_qweb_html(
+            'bd_proforma_invoice.action_report_master_pi_bd', pi.ids)[0].decode()
+        self.assertIn(pi.pi_number, html)
+        self.assertIn(first.name, html)
+        self.assertIn(second.name, html)
+        # once only
+        with self.assertRaises(UserError):
+            first.action_create_master_pi()
+
+    def test_master_pi_one_customer(self):
+        other = self.env['res.partner'].create({'name': 'Other Garments'})
+        orders = self._order() | self._order(partner_id=other.id)
+        with self.assertRaises(UserError):
+            orders.action_create_master_pi()
+        with self.assertRaises(UserError):
+            orders.action_record_btb_lc()
+
+    def test_record_btb_lc(self):
+        """One LC recorded on every selected order"""
+        orders = self._order() | self._order()
+        orders.action_create_master_pi()
+        action = orders.action_record_btb_lc()
+        wizard = self.env['sale.btb.lc.wizard'].with_context(action['context']).create({
+            'btb_lc_number': 'BTB-0042',
+            'btb_lc_date': fields.Date.today(),
+            'lc_opening_bank_id': self.customer_bank.id,
+            'btb_lc_amount': 1.0,
+        })
+        self.assertEqual(wizard.order_ids, orders)
+        self.assertTrue(wizard.amount_note)  # 1.0 is not the orders' total
+        wizard.btb_lc_amount = sum(orders.mapped('amount_total'))
+        self.assertFalse(wizard.amount_note)
+        wizard.action_apply()
+        self.assertEqual(set(orders.mapped('btb_lc_number')), {'BTB-0042'})
+        self.assertEqual(orders.master_pi_id.btb_lc_number, 'BTB-0042')

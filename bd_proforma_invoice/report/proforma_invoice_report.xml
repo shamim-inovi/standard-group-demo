@@ -35,12 +35,15 @@
         <t t-set="opening_bank" t-value="doc.lc_opening_bank_id"/>
         <t t-set="advising_bank" t-value="doc.lc_advising_bank_id"/>
         <t t-set="money" t-value="{'widget': 'float', 'precision': currency.decimal_places}"/>
+        <!-- a sales order or a Master PI (several orders): the same names, these from methods -->
+        <t t-set="refs" t-value="doc._get_pi_header()"/>
+        <t t-set="goods" t-value="doc.order_line.filtered(lambda l: not l.display_type)"/>
         <t t-call="web.basic_layout">
             <!-- every page (wkhtmltopdf footer): Odoo fills .page and .topage -->
             <div class="footer" style="font-size: 10px; color: #6c757d; border-top: 1px solid #ccc; padding-top: 3px;">
                 <table style="width: 100%;">
                     <tr>
-                        <td>Proforma Invoice <span t-out="doc.pi_number or doc.name"/> | <span t-out="company.name"/></td>
+                        <td>Proforma Invoice <span t-out="doc.pi_number or refs['our_ref']"/> | <span t-out="company.name"/></td>
                         <td style="text-align: right;">Page <span class="page"/> of <span class="topage"/></td>
                     </tr>
                 </table>
@@ -111,10 +114,10 @@
                             <table class="o_bd_pi_plain">
                                 <tr><td class="o_bd_pi_label">PI No:</td><td><strong t-out="doc.pi_number or '-'"/></td></tr>
                                 <tr><td class="o_bd_pi_label">PI Date:</td><td><span t-if="doc.pi_date" t-out="doc.pi_date" t-options="{'widget': 'date'}"/><span t-else="">-</span></td></tr>
-                                <tr><td class="o_bd_pi_label">Our Ref:</td><td t-out="doc.name"/></tr>
-                                <tr t-if="doc.client_order_ref"><td class="o_bd_pi_label">Your Ref:</td><td t-out="doc.client_order_ref"/></tr>
-                                <tr t-if="doc.end_buyer_id"><td class="o_bd_pi_label">End Buyer:</td><td t-out="doc.end_buyer_id.display_name"/></tr>
-                                <tr t-if="doc.buyer_order_ref"><td class="o_bd_pi_label">Style / Order:</td><td t-out="doc.buyer_order_ref"/></tr>
+                                <tr><td class="o_bd_pi_label">Our Ref:</td><td t-out="refs['our_ref']"/></tr>
+                                <tr t-if="refs['your_ref']"><td class="o_bd_pi_label">Your Ref:</td><td t-out="refs['your_ref']"/></tr>
+                                <tr t-if="refs['end_buyer']"><td class="o_bd_pi_label">End Buyer:</td><td t-out="refs['end_buyer']"/></tr>
+                                <tr t-if="refs['style']"><td class="o_bd_pi_label">Style / Order:</td><td t-out="refs['style']"/></tr>
                                 <tr><td class="o_bd_pi_label">Currency:</td><td t-out="currency.name"/></tr>
                             </table>
                         </td>
@@ -165,7 +168,11 @@
                     </thead>
                     <tbody>
                         <t t-set="sl" t-value="0"/>
-                        <t t-foreach="doc.order_line" t-as="line">
+                        <t t-foreach="doc._get_pi_line_groups()" t-as="group">
+                        <tr t-if="group[0]" class="o_bd_pi_section">
+                            <td colspan="7" t-out="group[0]"/>
+                        </tr>
+                        <t t-foreach="group[1]" t-as="line">
                             <tr t-if="line.display_type == 'line_section' or line.display_type == 'line_subsection'" class="o_bd_pi_section">
                                 <td colspan="7" t-out="line.name"/>
                             </tr>
@@ -186,6 +193,7 @@
                                 <td class="text-end"><span t-out="line.price_subtotal" t-options="money"/></td>
                             </tr>
                         </t>
+                        </t>
                         <t t-if="doc.amount_tax">
                             <tr>
                                 <td colspan="6" class="text-end">Subtotal</td>
@@ -199,8 +207,8 @@
                         <tr class="o_bd_pi_total">
                             <td colspan="3">Total</td>
                             <td class="text-end">
-                                <t t-set="uoms" t-value="doc.order_line.filtered(lambda l: not l.display_type).product_uom_id"/>
-                                <span t-if="len(uoms) == 1" t-out="sum(doc.order_line.filtered(lambda l: not l.display_type).mapped('product_uom_qty'))"
+                                <t t-set="uoms" t-value="goods.product_uom_id"/>
+                                <span t-if="len(uoms) == 1" t-out="sum(goods.mapped('product_uom_qty'))"
                                       t-options="{'widget': 'float', 'decimal_precision': 'Product Unit'}"/>
                             </td>
                             <td class="text-center"><t t-if="len(uoms) == 1" t-out="uoms.name"/></td>
@@ -238,6 +246,24 @@
                     </tr>
                 </table>
             </div>
+        </t>
+    </template>
+
+    <!-- a Master PI: the orders' lines under a heading per order -->
+    <record id="action_report_master_pi_bd" model="ir.actions.report">
+        <field name="name">Master Proforma Invoice</field>
+        <field name="model">sale.master.pi</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">bd_proforma_invoice.report_master_pi_bd</field>
+        <field name="print_report_name">'Proforma Invoice - %s' % (object.pi_number or '').replace('/', '-')</field>
+        <field name="paperformat_id" ref="paperformat_proforma_invoice_bd"/>
+        <field name="binding_model_id" ref="model_sale_master_pi"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <template id="report_master_pi_bd">
+        <t t-foreach="docs" t-as="doc">
+            <t t-call="bd_proforma_invoice.report_proforma_invoice_bd_document" t-lang="doc.partner_id.lang"/>
         </t>
     </template>
 

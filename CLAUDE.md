@@ -25,7 +25,8 @@ An Odoo 20 Enterprise demo for **Standard Group**, a Bangladesh corrugated carto
   identifiers (`BD_*`); banks are `res.partner.bank` (no `res.bank` in Odoo 20); the carton
   spec is the variant's attributes (no extra fields); "Generate PI" button, "Proforma Invoice (BD)" report. Fields: its `README.md`.
   A dependency of `standard_group_demo`; `tools/gen_cartons.py` sets the carton variants' HS code
-  (4819.10.00).
+  (4819.10.00). SO list Actions: Create Master PI (`sale.master.pi`, one PI for several orders of
+  one customer) and Record Back-to-Back LC (one LC on several orders, `btb_lc_*` fields).
 - `sale_price_margin/`: Action > Update Sales Price on products / variants: Sales Price
   (`lst_price`, per variant in Odoo 20) = cost x (1 + margin %, 1-100), 0 without a cost. The
   carton prices of `standard_group_demo` are `noupdate` pricelist rules (a module update keeps

@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="sale_btb_lc_wizard_view_form" model="ir.ui.view">
+        <field name="name">sale.btb.lc.wizard.form</field>
+        <field name="model">sale.btb.lc.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Record Back-to-Back LC">
+                <field name="partner_id" invisible="1"/>
+                <field name="currency_id" invisible="1"/>
+                <group>
+                    <group>
+                        <field name="btb_lc_number"/>
+                        <field name="btb_lc_date"/>
+                        <field name="lc_opening_bank_id" context="{'default_partner_id': partner_id}"/>
+                        <field name="lc_expiry_date"/>
+                    </group>
+                    <group>
+                        <field name="btb_lc_amount"/>
+                        <field name="amount_total"/>
+                    </group>
+                </group>
+                <div class="alert alert-warning" role="alert" invisible="not amount_note">
+                    <field name="amount_note" nolabel="1"/>
+                </div>
+                <field name="order_ids" readonly="1">
+                    <list>
+                        <field name="name"/>
+                        <field name="client_order_ref" optional="show"/>
+                        <field name="master_pi_id" optional="show"/>
+                        <field name="btb_lc_number" string="Current LC No" optional="show"/>
+                        <field name="currency_id" column_invisible="1"/>
+                        <field name="amount_total"/>
+                    </list>
+                </field>
+                <footer>
+                    <button name="action_apply" type="object" string="Record on the Orders" class="btn-primary" data-hotkey="q"/>
+                    <button string="Cancel" special="cancel" data-hotkey="x"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

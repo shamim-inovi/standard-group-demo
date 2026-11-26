@@ -9,10 +9,11 @@ routing number, the HS code on the sales lines, and the "Proforma Invoice (BD)" 
     """,
     'author': "Shamim Hossen",
     'category': 'Sales/Sales',
-    'version': '20.0.1.3.0',
+    'version': '20.0.1.4.0',
     'license': 'LGPL-3',
     'depends': [
         'sale',
+        'mail',
         'stock_delivery',  # the product's HS code (hs_code)
     ],
     'data': [
@@ -27,5 +28,7 @@ routing number, the HS code on the sales lines, and the "Proforma Invoice (BD)" 
         'views/account_payment_term_views.xml',
         'views/sale_order_views.xml',
         'report/proforma_invoice_report.xml',
+        'wizard/btb_lc_wizard_views.xml',
+        'views/master_pi_views.xml',
     ],
 }

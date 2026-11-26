@@ -44,6 +44,14 @@ class SaleOrder(models.Model):
     country_of_origin_id = fields.Many2one(
         'res.country', string="Country of Origin",
         default=lambda self: self.env.ref('base.bd', raise_if_not_found=False))
+    master_pi_id = fields.Many2one('sale.master.pi', string="Master PI", readonly=True, copy=False,
+                                   index='btree_not_null', ondelete='set null',
+                                   help="The Proforma Invoice of several orders this order is merged into")
+    # the back-to-back LC the customer opened (against the PI or the Master PI)
+    btb_lc_number = fields.Char(string="Back-to-Back LC No", copy=False, tracking=True, index='btree_not_null')
+    btb_lc_date = fields.Date(string="LC Date", copy=False)
+    btb_lc_amount = fields.Monetary(string="LC Value", copy=False,
+                                    help="The value of the whole LC (it can cover several orders)")
 
     @api.depends('partner_id')
     def _compute_lc_opening_bank_id(self):
@@ -73,10 +81,80 @@ class SaleOrder(models.Model):
             })
         return self.env.ref('bd_proforma_invoice.action_report_proforma_invoice_bd').report_action(self)
 
-    def _get_pi_terms(self):
-        """The terms and conditions of the Proforma Invoice, from the fields that are filled:
-        a list of (text, sub-items)"""
+    # ---- Master PI and back-to-back LC (several orders) ------------------------------------
+
+    def _check_same_customer(self, what):
+        if len(self.partner_id.commercial_partner_id) > 1:
+            raise UserError(self.env._("%s: select the orders of one customer only.", what))
+        if len(self.currency_id) > 1:
+            raise UserError(self.env._("%s: select orders in one currency only.", what))
+        if len(self.company_id) > 1:
+            raise UserError(self.env._("%s: select the orders of one company only.", what))
+        if cancelled := self.filtered(lambda o: o.state == 'cancel'):
+            raise UserError(self.env._("%(what)s: %(orders)s cancelled.", what=what,
+                                       orders=', '.join(cancelled.mapped('name'))))
+
+    def action_create_master_pi(self):
+        """One Proforma Invoice for the selected orders (one customer, one currency)"""
+        if not self:
+            raise UserError(self.env._("Select the sales orders to merge."))
+        self._check_same_customer(self.env._("Master PI"))
+        if merged := self.filtered('master_pi_id'):
+            raise UserError(self.env._(
+                "Already in a Master PI: %s. Remove them from the selection.",
+                ', '.join('%s (%s)' % (o.name, o.master_pi_id.pi_number) for o in merged)))
+        pi = self.env['sale.master.pi'].create({
+            'company_id': self.company_id.id,
+            'partner_id': self.partner_id.commercial_partner_id.id,
+            'currency_id': self.currency_id.id,
+        })
+        self.master_pi_id = pi
+        pi.message_post(body=self.env._("Created from %s.", ', '.join(self.mapped('name'))))
+        for order in self:
+            order.message_post(body=self.env._("Merged into Master PI %s.", pi.pi_number))
+        return {
+            'type': 'ir.actions.act_window',
+            'res_model': 'sale.master.pi',
+            'res_id': pi.id,
+            'view_mode': 'form',
+        }
+
+    def _check_btb_lc_orders(self):
+        self._check_same_customer(self.env._("Back-to-back LC"))
+
+    def action_record_btb_lc(self):
+        if not self:
+            raise UserError(self.env._("Select the sales orders of the LC."))
+        self._check_btb_lc_orders()
+        return {
+            'type': 'ir.actions.act_window',
+            'name': self.env._("Record Back-to-Back LC"),
+            'res_model': 'sale.btb.lc.wizard',
+            'view_mode': 'form',
+            'target': 'new',
+            'context': {'active_model': 'sale.order', 'active_ids': self.ids},
+        }
+
+    # ---- the PI report --------------------------------------------------------------------
+
+    def _get_pi_header(self):
         self.ensure_one()
+        return {
+            'our_ref': self.name,
+            'your_ref': self.client_order_ref,
+            'end_buyer': self.end_buyer_id.display_name,
+            'style': self.buyer_order_ref,
+        }
+
+    def _get_pi_line_groups(self):
+        self.ensure_one()
+        return [(False, self.order_line)]
+
+    def _get_pi_terms(self, orders=None):
+        """The terms and conditions of the Proforma Invoice, from the fields that are filled:
+        a list of (text, sub-items). `orders`: a Master PI's orders, for their export LCs and UDs."""
+        self.ensure_one()
+        orders = orders or self
 
         def date(value):
             return format_date(self.env, value)
@@ -106,10 +184,12 @@ class SaleOrder(models.Model):
             terms.append(self.env._("LC expiry date: %s.", date(self.lc_expiry_date)))
         if self.country_of_origin_id:
             terms.append(self.env._("Country of origin: %s.", self.country_of_origin_id.name))
-        if self.export_lc_number:
-            terms.append(self.env._("Export LC / Contract No: %s.", ref(self.export_lc_number, self.export_lc_date)))
-        if self.ud_number:
-            terms.append(self.env._("UD No: %s.", ref(self.ud_number, self.ud_date)))
+        export_lcs = list(dict.fromkeys(ref(o.export_lc_number, o.export_lc_date) for o in orders if o.export_lc_number))
+        if export_lcs:
+            terms.append(self.env._("Export LC / Contract No: %s.", '; '.join(export_lcs)))
+        uds = list(dict.fromkeys(ref(o.ud_number, o.ud_date) for o in orders if o.ud_number))
+        if uds:
+            terms.append(self.env._("UD No: %s.", '; '.join(uds)))
         terms = [(text, []) for text in terms]
         if self.lc_document_ids:
             terms.append((self.env._("Documents required for negotiation:"), self.lc_document_ids.mapped('name')))
