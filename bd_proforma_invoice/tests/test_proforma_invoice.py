@@ -105,7 +105,8 @@ class TestProformaInvoice(TransactionCase):
         self.assertEqual(order.currency_id, self.usd)
 
         action = order.action_generate_pi()
-        self.assertEqual(action['type'], 'ir.actions.report')
+        self.assertEqual(action['type'], 'ir.actions.act_url')
+        self.assertEqual(order.pi_version_ids.version, 1)
         self.assertEqual(order.pi_date, fields.Date.context_today(order))
         self.assertRegex(order.pi_number, r'^PI/%d/\d{4}$' % order.pi_date.year)
         number = order.pi_number
@@ -211,3 +212,48 @@ class TestProformaInvoice(TransactionCase):
         wizard.action_apply()
         self.assertEqual(set(orders.mapped('btb_lc_number')), {'BTB-0042'})
         self.assertEqual(orders.master_pi_id.btb_lc_number, 'BTB-0042')
+
+    # ---- PI versions ------------------------------------------------------------------------
+
+    def test_pi_versions(self):
+        """Each PI issued is kept (its PDF) with its version; Send PI emails the chosen one"""
+        order = self._order()
+        order.action_generate_pi()
+        first = order.pi_version_ids
+        self.assertEqual(first.version, 1)
+        self.assertEqual(first.display_name, '%s v1' % order.pi_number)
+        self.assertEqual(first.attachment_id.mimetype, 'application/pdf')
+        self.assertTrue(first.attachment_id.raw.content)  # HTML in tests (no wkhtmltopdf)
+        # again: no new version
+        order.action_generate_pi()
+        self.assertEqual(len(order.pi_version_ids), 1)
+        # the order changed: version 2, the same number
+        order.order_line.product_uom_qty = 12000
+        order.action_new_pi_version(note='Quantity revised')
+        self.assertEqual(sorted(order.pi_version_ids.mapped('version')), [1, 2])
+        second = order._latest_pi_version()
+        self.assertEqual(second.version, 2)
+        self.assertEqual(second.pi_number, order.pi_number)
+        self.assertEqual(second.note, 'Quantity revised')
+        self.assertAlmostEqual(second.amount_total, order.amount_total)
+        self.assertNotAlmostEqual(first.amount_total, second.amount_total)
+        html = self.env['ir.actions.report'].with_context(pi_version=2)._render_qweb_html(
+            'bd_proforma_invoice.action_report_proforma_invoice_bd', order.ids)[0].decode()
+        self.assertIn('v2', html)
+
+        # Send PI: the latest by default, an older one can be chosen
+        action = order.action_send_pi()
+        wizard = self.env['sale.pi.send.wizard'].with_context(action['context']).create({})
+        self.assertEqual(wizard.version_id, second)
+        self.assertTrue(wizard.latest)
+        wizard.version_id = first
+        self.assertFalse(wizard.latest)
+        action = wizard.action_continue()
+        composer = self.env['mail.compose.message'].browse(action['res_id'])
+        self.assertIn('v1', composer.subject)
+        self.assertEqual(composer.attachment_ids.raw.content, first.attachment_id.raw.content)
+        self.assertIn('v1', str(composer.body))
+        composer._action_send_mail()
+        message = order.message_ids.filtered(lambda m: m.attachment_ids)[:1]
+        self.assertEqual(message.attachment_ids.raw.content, first.attachment_id.raw.content)
+        self.assertEqual(first.attachment_id.res_model, 'sale.order.pi.version', "the version keeps its PDF")

@@ -13,6 +13,16 @@ maker (deemed exporter) selling to garment factories against a local back-to-bac
 
 Depends on `sale` and `stock_delivery`. `stock_delivery` provides the product's HS code.
 
+## PI versions and Send PI
+
+- **Generate PI** gives the number and issues **version 1**: the PDF is kept
+  (`sale.order.pi.version`, its attachment) and downloaded. The order changed? **New PI Version**
+  issues v2, v3... (same PI number, "Version: v2" printed). The **PI Versions** smart button lists
+  them, with their total, who issued them, a "What Changed" note and their PDF.
+- **Send PI**: choose the version (the latest by default, a warning for an older one), then the
+  email composer with that version's PDF attached and its total in the text.
+- The Print menu's Proforma Invoice (BD) still prints the order as it is now (not kept).
+
 ## Master PI and back-to-back LC (several orders)
 
 - **Sales > Orders, list, select orders > Actions > Create Master PI**: one Proforma Invoice

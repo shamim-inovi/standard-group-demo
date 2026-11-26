@@ -6,3 +6,4 @@ from . import account_payment_term
 from . import sale_order_line
 from . import sale_order
 from . import master_pi
+from . import pi_version

@@ -8,8 +8,20 @@
             <xpath expr="//header/button[@id='create_invoice']" position="before">
                 <button name="action_generate_pi" type="object" string="Generate PI"
                         invisible="pi_number or state == 'cancel'"
-                        help="Give the order its Proforma Invoice number (PI/year/number) and print the PI"/>
+                        help="Give the order its Proforma Invoice number (PI/year/number) and issue its version 1"/>
+                <button name="action_new_pi_version" type="object" string="New PI Version"
+                        invisible="not pi_number or state == 'cancel'"
+                        help="The order changed: issue the PI's next version (v2, v3...), its PDF kept"/>
+                <button name="action_send_pi" type="object" string="Send PI"
+                        invisible="not pi_version_count or state == 'cancel'"
+                        help="Email the customer a PI version (the latest by default)"/>
             </xpath>
+            <div name="button_box" position="inside">
+                <button name="action_view_pi_versions" type="object" class="oe_stat_button" icon="description"
+                        invisible="not pi_version_count">
+                    <field name="pi_version_count" widget="statinfo" string="PI Versions"/>
+                </button>
+            </div>
             <xpath expr="//list[@name='sol_list']/column[@name='product_and_description']" position="after">
                 <field name="hs_code" optional="show"/>
             </xpath>

@@ -44,6 +44,8 @@ class SaleOrder(models.Model):
     country_of_origin_id = fields.Many2one(
         'res.country', string="Country of Origin",
         default=lambda self: self.env.ref('base.bd', raise_if_not_found=False))
+    pi_version_ids = fields.One2many('sale.order.pi.version', 'order_id', string="PI Versions", copy=False)
+    pi_version_count = fields.Integer(compute='_compute_pi_version_count')
     master_pi_id = fields.Many2one('sale.master.pi', string="Master PI", readonly=True, copy=False,
                                    index='btree_not_null', ondelete='set null',
                                    help="The Proforma Invoice of several orders this order is merged into")
@@ -68,8 +70,14 @@ class SaleOrder(models.Model):
         for order in self:
             order.lc_document_ids = order.partner_id.commercial_partner_id.lc_document_ids
 
+    @api.depends('pi_version_ids')
+    def _compute_pi_version_count(self):
+        for order in self:
+            order.pi_version_count = len(order.pi_version_ids)
+
     def action_generate_pi(self):
-        """Give the orders their PI number (and date), then print the Proforma Invoice"""
+        """Give the orders their PI number (and date) and issue their first version (the PDF kept),
+        then download it. An order issued already gives its latest version."""
         if any(order.state == 'cancel' for order in self):
             raise UserError(self.env._("A cancelled order has no Proforma Invoice."))
         for order in self.filtered(lambda o: not o.pi_number):
@@ -79,7 +87,79 @@ class SaleOrder(models.Model):
                 'pi_number': self.env['ir.sequence'].with_company(order.company_id).next_by_code(
                     'sale.order.proforma.bd', sequence_date=pi_date),
             })
+        for order in self.filtered(lambda o: not o.pi_version_ids):
+            order._issue_pi_version()
+        return self._pi_download_action()
+
+    def action_new_pi_version(self, note=False):
+        """The order changed after its PI was issued: issue the next version (v2, v3...)"""
+        self.ensure_one()
+        if self.state == 'cancel':
+            raise UserError(self.env._("A cancelled order has no Proforma Invoice."))
+        if not self.pi_number:
+            return self.action_generate_pi()
+        self._issue_pi_version(note=note)
+        return self._pi_download_action()
+
+    def _issue_pi_version(self, note=False):
+        """Print the PI as it is now, with the next version number, and keep its PDF"""
+        self.ensure_one()
+        version = max(self.pi_version_ids.mapped('version') or [0]) + 1
+        pdf = self.env['ir.actions.report'].with_context(pi_version=version)._render_qweb_pdf(
+            'bd_proforma_invoice.action_report_proforma_invoice_bd', self.ids)[0]
+        record = self.env['sale.order.pi.version'].create({
+            'order_id': self.id,
+            'pi_number': self.pi_number,
+            'version': version,
+            'pi_date': self.pi_date,
+            'currency_id': self.currency_id.id,
+            'amount_total': self.amount_total,
+            'note': note,
+        })
+        record.attachment_id = self.env['ir.attachment'].create({
+            'name': 'Proforma Invoice %s v%s.pdf' % (self.pi_number.replace('/', '-'), version),
+            'raw': pdf,
+            'mimetype': 'application/pdf',
+            'res_model': record._name,
+            'res_id': record.id,
+        })
+        self.message_post(body=self.env._("Proforma Invoice %(pi)s issued (%(amount)s).", pi=record.display_name,
+                                          amount=self.currency_id.format(self.amount_total)))
+        return record
+
+    def _latest_pi_version(self):
+        self.ensure_one()
+        return self.pi_version_ids.sorted('version', reverse=True)[:1]
+
+    def _pi_download_action(self):
+        if len(self) == 1:
+            return self._latest_pi_version().action_download()
         return self.env.ref('bd_proforma_invoice.action_report_proforma_invoice_bd').report_action(self)
+
+    def action_view_pi_versions(self):
+        self.ensure_one()
+        return {
+            'type': 'ir.actions.act_window',
+            'name': self.env._("PI Versions"),
+            'res_model': 'sale.order.pi.version',
+            'view_mode': 'list,form',
+            'domain': [('order_id', '=', self.id)],
+            'context': {'default_order_id': self.id},
+        }
+
+    def action_send_pi(self):
+        """Choose the PI version to email"""
+        self.ensure_one()
+        if not self.pi_version_ids:
+            raise UserError(self.env._("Generate the PI first."))
+        return {
+            'type': 'ir.actions.act_window',
+            'name': self.env._("Send Proforma Invoice"),
+            'res_model': 'sale.pi.send.wizard',
+            'view_mode': 'form',
+            'target': 'new',
+            'context': {'default_order_id': self.id},
+        }
 
     # ---- Master PI and back-to-back LC (several orders) ------------------------------------
 

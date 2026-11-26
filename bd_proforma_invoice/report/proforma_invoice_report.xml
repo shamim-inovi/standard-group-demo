@@ -113,6 +113,7 @@
                         <td style="width: 42%;">
                             <table class="o_bd_pi_plain">
                                 <tr><td class="o_bd_pi_label">PI No:</td><td><strong t-out="doc.pi_number or '-'"/></td></tr>
+                                <tr t-if="doc.env.context.get('pi_version')"><td class="o_bd_pi_label">Version:</td><td t-out="'v%s' % doc.env.context['pi_version']"/></tr>
                                 <tr><td class="o_bd_pi_label">PI Date:</td><td><span t-if="doc.pi_date" t-out="doc.pi_date" t-options="{'widget': 'date'}"/><span t-else="">-</span></td></tr>
                                 <tr><td class="o_bd_pi_label">Our Ref:</td><td t-out="refs['our_ref']"/></tr>
                                 <tr t-if="refs['your_ref']"><td class="o_bd_pi_label">Your Ref:</td><td t-out="refs['your_ref']"/></tr>

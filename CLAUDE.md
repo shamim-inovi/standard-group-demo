@@ -27,6 +27,8 @@ An Odoo 20 Enterprise demo for **Standard Group**, a Bangladesh corrugated carto
   A dependency of `standard_group_demo`; `tools/gen_cartons.py` sets the carton variants' HS code
   (4819.10.00). SO list Actions: Create Master PI (`sale.master.pi`, one PI for several orders of
   one customer) and Record Back-to-Back LC (one LC on several orders, `btb_lc_*` fields).
+  PI versions: Generate PI = v1, New PI Version = v2... (PDF kept in `sale.order.pi.version`);
+  Send PI asks which version to email.
 - `sale_price_margin/`: Action > Update Sales Price on products / variants: Sales Price
   (`lst_price`, per variant in Odoo 20) = cost x (1 + margin %, 1-100), 0 without a cost. The
   carton prices of `standard_group_demo` are `noupdate` pricelist rules (a module update keeps

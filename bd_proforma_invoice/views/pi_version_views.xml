@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="sale_order_pi_version_view_list" model="ir.ui.view">
+        <field name="name">sale.order.pi.version.list</field>
+        <field name="model">sale.order.pi.version</field>
+        <field name="arch" type="xml">
+            <list string="PI Versions" create="false" editable="bottom">
+                <field name="order_id" readonly="1" optional="show"/>
+                <field name="pi_number"/>
+                <field name="version" string="Version"/>
+                <field name="pi_date"/>
+                <field name="partner_id" optional="hide"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="amount_total"/>
+                <field name="note"/>
+                <field name="create_uid" widget="many2one_avatar_user"/>
+                <field name="create_date"/>
+                <field name="attachment_id" column_invisible="1"/>
+                <button name="action_download" type="object" string="PDF" icon="download"
+                        invisible="not attachment_id"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="sale_btb_pi_send_wizard_view_form" model="ir.ui.view">
+        <field name="name">sale.pi.send.wizard.form</field>
+        <field name="model">sale.pi.send.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Send Proforma Invoice">
+                <field name="order_id" invisible="1"/>
+                <field name="currency_id" invisible="1"/>
+                <field name="latest" invisible="1"/>
+                <group>
+                    <group>
+                        <field name="version_id" options="{'no_create': True, 'no_open': True}"/>
+                        <field name="version_date"/>
+                    </group>
+                    <group>
+                        <field name="version_amount"/>
+                        <field name="version_note" invisible="not version_note"/>
+                    </group>
+                </group>
+                <div class="alert alert-warning" role="alert" invisible="latest or not version_id">
+                    This is not the latest version of the PI.
+                </div>
+                <footer>
+                    <button name="action_continue" type="object" string="Continue" class="btn-primary" data-hotkey="q"/>
+                    <button string="Cancel" special="cancel" data-hotkey="x"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>
