@@ -33,8 +33,11 @@
         <field name="arch" type="xml">
             <form create="false" edit="false">
                 <header>
+                    <button name="action_create_quotation" type="object" string="Create Quotation"
+                            class="btn-primary" invisible="not lead_id or order_id"
+                            help="The lead's quotation with this carton at this estimation's price"/>
                     <button name="action_send_to_customer" type="object" string="Send to Customer"
-                            class="btn-primary" invisible="not lead_id"
+                            class="btn-secondary" invisible="not lead_id"
                             help="Email the customer of the lead the price, weight and drawing (not the cost)"/>
                 </header>
                 <sheet>

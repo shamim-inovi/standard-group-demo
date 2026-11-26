@@ -353,6 +353,25 @@ class TestCartonEstimation(TransactionCase):
         self.assertEqual(len(lead.order_ids), 2)
         self.assertAlmostEqual(lead.expected_revenue, wizard.amount, places=2)
 
+    def test_quotation_from_saved(self):
+        """A saved estimation makes the lead's quotation at its saved price, once"""
+        lead = self.env['crm.lead'].create({'name': 'Boxes', 'type': 'opportunity', 'contact_name': 'Karim Mia',
+                                            'partner_name': 'Delta Foods', 'email_from': 'karim@delta.example.com'})
+        wizard = self._wizard((350, 250, 250), '3 Ply', '150', '100', quantity=3000, record=lead).save()
+        wizard.action_save()
+        estimation = wizard.estimation_id
+        self.assertFalse(estimation.order_id)
+        action = estimation.action_create_quotation()
+        order = self.env['sale.order'].browse(action['res_id'])
+        self.assertEqual(order.opportunity_id, lead)
+        self.assertEqual(estimation.order_id, order)
+        self.assertEqual(order.order_line.product_id, estimation.variant_id)
+        self.assertTrue(estimation.variant_id.bom_ids)
+        self.assertEqual(order.order_line.product_uom_qty, 3000)
+        self.assertAlmostEqual(order.order_line.price_unit, estimation._quotation_price(order.currency_id), places=2)
+        with self.assertRaises(UserError):
+            estimation.action_create_quotation()
+
     def test_operations_copied(self):
         """A new carton's BoM gets the operations of another carton's BoM, each material at its
         operation"""

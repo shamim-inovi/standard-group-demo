@@ -169,6 +169,80 @@ class CartonEstimation(models.Model):
             'target': 'new',
         }
 
+    # the quotation, from the saved estimation
+
+    def _wizard(self):
+        """An Estimation with this one's inputs, its paper prices and its rate (for the carton
+        product and its BoM)"""
+        self.ensure_one()
+        vals = {
+            'estimation_id': self.id,
+            'company_id': self.company_id.id,
+            'lead_id': self.lead_id.id,
+            'length': self.length,
+            'width': self.width,
+            'height': self.height,
+            'ply_value_id': self.ply_value_id.id,
+            'liner_gsm_value_id': self.liner_gsm_value_id.id,
+            'fluting_gsm_value_id': self.fluting_gsm_value_id.id,
+            'deckle_value_id': self.deckle_value_id.id,
+            'quantity': self.quantity,
+            'margin_percent': self.margin_percent,
+            'liner_price': self.liner_price,
+            'fluting_price': self.fluting_price,
+        }
+        if self.exchange_rate:
+            vals['exchange_rate'] = self.exchange_rate
+        return self.env['carton.estimation.wizard'].with_company(self.company_id).create(vals)
+
+    def _quotation_price(self, currency):
+        """The saved price per carton in the quotation's currency: the estimate's rate for its
+        sale currency"""
+        self.ensure_one()
+        if currency == self.currency_id:
+            return self.unit_price
+        if currency == self.sale_currency_id and self.unit_price_sale:
+            return self.unit_price_sale
+        if currency == self.sale_currency_id and self.exchange_rate:
+            return self.unit_price / self.exchange_rate
+        return self.currency_id._convert(self.unit_price, currency, self.company_id, fields.Date.context_today(self))
+
+    def action_create_quotation(self):
+        """The lead's quotation with the carton at this estimation's price (the carton, with its
+        BoM, created when new); the lead's Expected Revenue, when not set, the estimated amount"""
+        self.ensure_one()
+        if self.order_id:
+            raise UserError(self.env._("This estimation has its quotation already: %s.", self.order_id.name))
+        lead = self.lead_id
+        if not lead:
+            raise UserError(self.env._("This estimation has no lead: open the quotation's Estimation instead."))
+        if not lead.partner_id:
+            lead._handle_partner_assignment(create_missing=True)
+        if not lead.partner_id:
+            raise UserError(self.env._("Set the lead's customer (or its contact name / company) first."))
+        variant, _created = self._wizard()._ensure_product()
+        order = self.env['sale.order'].with_context(lead._prepare_opportunity_quotation_context()).create({})
+        line = self.env['sale.order.line'].create({
+            'order_id': order.id,
+            'product_id': variant.id,
+            'product_uom_qty': self.quantity,
+        })
+        line.price_unit = self._quotation_price(order.currency_id)
+        self.write({'order_id': order.id, 'variant_id': variant.id})
+        order.message_post(body=self.env._("Created from the carton estimation %s.", self.name))
+        if not lead.expected_revenue:
+            lead.expected_revenue = self.currency_id._convert(
+                self.amount, lead.company_currency or self.currency_id, lead.company_id or self.company_id,
+                fields.Date.context_today(self))
+        return {
+            'type': 'ir.actions.act_window',
+            'res_model': 'sale.order',
+            'view_mode': 'form',
+            'views': [(False, 'form')],
+            'res_id': order.id,
+            'target': 'current',
+        }
+
     def action_open_lead(self):
         self.ensure_one()
         return {'type': 'ir.actions.act_window', 'res_model': 'crm.lead', 'res_id': self.lead_id.id,
