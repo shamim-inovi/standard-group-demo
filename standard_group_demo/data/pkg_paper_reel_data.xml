@@ -90,6 +90,8 @@
         <field name="lot_valuated" eval="True"/>
         <field name="sale_ok" eval="False"/>
         <field name="purchase_ok" eval="True"/>
+        <!-- bill control: ordered quantities (a bill before the receipt) -->
+        <field name="purchase_method">purchase</field>
         <!-- bought by the ton (imported), stocked in kg -->
         <field name="uom_ids" eval="[Command.set([ref('uom.product_uom_ton')])]"/>
         <!-- each variant has its own picture (below); the template shows the most used one -->

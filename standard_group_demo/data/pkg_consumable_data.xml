@@ -18,6 +18,8 @@
         <field name="is_storable" eval="True"/>
         <field name="sale_ok" eval="False"/>
         <field name="purchase_ok" eval="True"/>
+        <!-- bill control: ordered quantities (a bill before the receipt) -->
+        <field name="purchase_method">purchase</field>
         <field name="uom_ids" eval="[Command.set([ref('pkg_uom_bag_25')])]"/>
         <field name="tracking">lot</field>
         <field name="description_purchase">Maize starch for the corrugator glue, 25 kg bags</field>
@@ -33,6 +35,8 @@
         <field name="is_storable" eval="True"/>
         <field name="sale_ok" eval="False"/>
         <field name="purchase_ok" eval="True"/>
+        <!-- bill control: ordered quantities (a bill before the receipt) -->
+        <field name="purchase_method">purchase</field>
         <field name="uom_ids" eval="[Command.set([ref('pkg_uom_drum_20')])]"/>
         <field name="tracking">lot</field>
         <field name="description_purchase">Water-based flexographic ink, black, 20 kg drums</field>
@@ -48,6 +52,8 @@
         <field name="is_storable" eval="True"/>
         <field name="sale_ok" eval="False"/>
         <field name="purchase_ok" eval="True"/>
+        <!-- bill control: ordered quantities (a bill before the receipt) -->
+        <field name="purchase_method">purchase</field>
         <field name="uom_ids" eval="[Command.set([ref('pkg_uom_coil_25')])]"/>
         <field name="tracking">lot</field>
         <field name="description_purchase">Galvanised flat stitching wire for carton joints, 25 kg coils</field>
