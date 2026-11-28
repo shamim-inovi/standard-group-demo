@@ -8,7 +8,7 @@ Odoo.sh production build.
     """,
     'author': "Shamim Hossen",
     'category': 'Hidden',
-    'version': '20.0.2.45.0',
+    'version': '20.0.2.46.0',
     'license': 'LGPL-3',
     'depends': [
         'contacts',
@@ -63,6 +63,8 @@ Odoo.sh production build.
         'report/grn_report.xml',
         # operation types: the documents to upload (an activity for each, on every transfer)
         'views/stock_picking_type_views.xml',
+        # lot numbers per variant: Lot Code on products and attribute values
+        'views/product_lot_code_views.xml',
     ],
     'post_init_hook': 'post_init_hook',
 }

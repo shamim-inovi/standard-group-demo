@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Lot numbers per variant: the product's Lot Code (Inventory tab, Traceability) and the
+         attribute values' codes -->
+    <record id="product_template_form_view_lot_code" model="ir.ui.view">
+        <field name="name">product.template.form.lot.code</field>
+        <field name="model">product.template</field>
+        <field name="inherit_id" ref="stock.product_template_form_view_stock"/>
+        <field name="arch" type="xml">
+            <label for="serial_prefix_format" position="before">
+                <field name="lot_code" placeholder="e.g. KPR: KPR-L-150-42-00001"
+                       invisible="store_by not in ['lot', 'serial']"/>
+            </label>
+        </field>
+    </record>
+
+    <record id="product_attribute_view_form_lot_code" model="ir.ui.view">
+        <field name="name">product.attribute.form.lot.code</field>
+        <field name="model">product.attribute</field>
+        <field name="inherit_id" ref="product.product_attribute_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='value_ids']/list/field[@name='name']" position="after">
+                <field name="lot_code" optional="show"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

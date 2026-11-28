@@ -121,6 +121,17 @@ Automatic Currency Rates** to keep it up to date.
   usance, local or foreign supplier) is checked at confirmation and deducted; a usual purchase
   (no LC Type) is not. On the import route the deduction is at Customs Release.
 
+### Lot numbers
+
+Generate Lots (a receipt's Detailed Operations) fills the first lot number by itself, and it can
+still be changed (to the supplier's reel number, for instance). Each variant has its own sequence
+(20.0.2.46.0): the product's **Lot Code** (Inventory tab, Traceability), the attribute values'
+codes (Lot Code on the attribute's values, else the value: 150, 42"), then the number:
+`KPR-L-150-42-00001` (Kraft Paper Reel, Liner, 150 GSM, 42"), `KPR-F-100-48-00001`, `STA-00001`,
+`INK-00001`, `WIR-00001`. Generating moves the sequence on (8 reels: 00001 to 00008, next 00009);
+lots typed by hand leave it as it is. A new lot from the Lots menu takes the next number too. A
+product without a Lot Code keeps Odoo's Custom Lot/Serial.
+
 ### Live demo (10 minutes)
 
 1. **Purchase > New**: Dongguan Huaxin Kraft Paper, 20 t Liner 150 GSM 48". The PO is in **USD**

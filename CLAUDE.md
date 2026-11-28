@@ -48,6 +48,9 @@ An Odoo 20 Enterprise demo for **Standard Group**, a Bangladesh corrugated carto
   (`lc_type`, `_bond_applies`, standardmh_bond_license 20.0.1.3.0).
   Each import step asks for its documents: `stock.picking.type.sg_document_names` (20.0.2.45.0),
   an Upload Document activity per line when the transfer's moves are confirmed.
+- Lot numbers per variant (standard_group_demo 20.0.2.46.0, `models/product.py`): `lot_code` on
+  products (KPR, STA, INK, WIR) and attribute values (Liner L, Fluting F); `product.product.
+  lot_sequence_id` stored per variant (prefix KPR-L-150-42-, padding 5), so Generate Lots fills it.
 - Pricelists, in USD (deemed export, standard_group_demo 20.0.2.30.0): Standard Group Price List
   (regular, fixed carton prices) and Special Price List (5 % off it), finished goods only. Raw materials are not sold. No product has a loaded cost: a raw material
   or carton with no stock has cost 0 (migration 20.0.2.21.0) until its first receipt or MO; the

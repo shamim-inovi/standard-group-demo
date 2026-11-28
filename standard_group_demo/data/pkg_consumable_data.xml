@@ -22,6 +22,7 @@
         <field name="purchase_method">purchase</field>
         <field name="uom_ids" eval="[Command.set([ref('pkg_uom_bag_25')])]"/>
         <field name="tracking">lot</field>
+        <field name="lot_code">STA</field>
         <field name="description_purchase">Maize starch for the corrugator glue, 25 kg bags</field>
         <field name="image_1920" type="bytes" file="standard_group_demo/static/img/consumables/starch_bag_25kg.png"/>
     </record>
@@ -39,6 +40,7 @@
         <field name="purchase_method">purchase</field>
         <field name="uom_ids" eval="[Command.set([ref('pkg_uom_drum_20')])]"/>
         <field name="tracking">lot</field>
+        <field name="lot_code">INK</field>
         <field name="description_purchase">Water-based flexographic ink, black, 20 kg drums</field>
         <field name="image_1920" type="bytes" file="standard_group_demo/static/img/consumables/ink_black_drum_20kg.png"/>
     </record>
@@ -56,6 +58,7 @@
         <field name="purchase_method">purchase</field>
         <field name="uom_ids" eval="[Command.set([ref('pkg_uom_coil_25')])]"/>
         <field name="tracking">lot</field>
+        <field name="lot_code">WIR</field>
         <field name="description_purchase">Galvanised flat stitching wire for carton joints, 25 kg coils</field>
         <field name="image_1920" type="bytes" file="standard_group_demo/static/img/consumables/stitching_wire_coil_25kg.png"/>
     </record>

@@ -24,11 +24,13 @@
         <field name="name">Liner</field>
         <field name="attribute_id" ref="pkg_attribute_paper_type"/>
         <field name="sequence">1</field>
+        <field name="lot_code">L</field>
     </record>
     <record id="pkg_attribute_paper_type_fluting" model="product.attribute.value">
         <field name="name">Fluting</field>
         <field name="attribute_id" ref="pkg_attribute_paper_type"/>
         <field name="sequence">2</field>
+        <field name="lot_code">F</field>
     </record>
 
     <record id="pkg_attribute_gsm" model="product.attribute">
@@ -85,6 +87,8 @@
         <field name="type">consu</field>
         <field name="is_storable" eval="True"/>
         <field name="tracking">lot</field>
+        <!-- lot numbers: KPR-L-150-42-00001 (paper type, GSM, deckle), one sequence per variant -->
+        <field name="lot_code">KPR</field>
         <!-- valuation by lot: each reel keeps the cost of the receipt it came in with, and an MO
              consuming a reel is costed at that reel's price -->
         <field name="lot_valuated" eval="True"/>
