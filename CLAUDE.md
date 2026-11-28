@@ -39,6 +39,15 @@ An Odoo 20 Enterprise demo for **Standard Group**, a Bangladesh corrugated carto
   `tools/gen_cartons.py`: keep both alike), price, amount; Insert into Product (only that one
   variant, with its BoM and pricelist price) or into the quotation. Configured in Sales settings
   (set by `standard_group_demo/data/pkg_carton_estimation_data.xml`). Its README.
+- Main warehouse in 3 steps (standard_group_demo 20.0.2.43.0, `data/pkg_company_data.xml`, written
+  on every update): receive/QC/store, pick/pack/deliver, pick components/manufacture/store.
+- Import route (standard_group_demo 20.0.2.44.0, `data/pkg_import_route_data.xml`,
+  `models/purchase_order.py`): foreign supplier's PO > Shipment on Board (Import/On Sea) > Port
+  Discharge > Customs Assessment > Customs Release & Dispatch (bond deducted, `bond_deduct` on the
+  operation type) > Gate Entry (WH/Input) > QC > Store. Bond license only for POs against an LC
+  (`lc_type`, `_bond_applies`, standardmh_bond_license 20.0.1.3.0).
+  Each import step asks for its documents: `stock.picking.type.sg_document_names` (20.0.2.45.0),
+  an Upload Document activity per line when the transfer's moves are confirmed.
 - Pricelists, in USD (deemed export, standard_group_demo 20.0.2.30.0): Standard Group Price List
   (regular, fixed carton prices) and Special Price List (5 % off it), finished goods only. Raw materials are not sold. No product has a loaded cost: a raw material
   or carton with no stock has cost 0 (migration 20.0.2.21.0) until its first receipt or MO; the
@@ -47,7 +56,7 @@ An Odoo 20 Enterprise demo for **Standard Group**, a Bangladesh corrugated carto
   P00012) with the files of the order, its transfers, invoices/bills, payments and landed costs
   (`ir.attachment` create/write, `account.move` write for the main attachment that
   `documents_account` files in the journal folder). Folder made with the first file or the order's
-  Documents button. A dependency of `standard_group_demo` (20.0.2.42.0). Its README.
+  Documents button; the middle steps of a multi-step route through the move chain (20.0.1.1.0). A dependency of `standard_group_demo` (20.0.2.42.0). Its README.
 - `requirements.txt`: pydantic, email-validator (Odoo.sh installs them).
 
 ## Environments

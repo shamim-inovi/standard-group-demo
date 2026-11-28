@@ -8,7 +8,7 @@ Odoo.sh production build.
     """,
     'author': "Shamim Hossen",
     'category': 'Hidden',
-    'version': '20.0.2.42.0',
+    'version': '20.0.2.45.0',
     'license': 'LGPL-3',
     'depends': [
         'contacts',
@@ -26,8 +26,8 @@ Odoo.sh production build.
         'carton_estimation',  # quotation Estimation button: carton cost from size, ply, GSM (in this repo)
         'sale_price_margin',  # Action > Update Sales Price: cost + margin % (in this repo)
         'bd_proforma_invoice',  # Proforma Invoice for local back-to-back LC (in this repo)
-        'standardmh_bond_license',
-        'order_document_folder',  # customs bond license: raw material receipts deducted (in this repo)
+        'standardmh_bond_license',  # customs bond license: raw material receipts deducted (in this repo)
+        'order_document_folder',  # a Documents folder per SO / PO with its files (in this repo)
     ],
     'data': [
         'data/pkg_company_data.xml',
@@ -39,6 +39,8 @@ Odoo.sh production build.
         'data/pkg_consumable_data.xml',
         # foreign suppliers (China, Singapore, Malaysia, Thailand), bought from in USD
         'data/pkg_vendor_foreign_data.xml',
+        # import route: on sea, Chattogram port, customs, road, then WH/Input (foreign suppliers)
+        'data/pkg_import_route_data.xml',
         # reordering rules (min/max in kg, Buy) for every raw material
         'data/pkg_orderpoint_data.xml',
         # landed cost services (transport, sea freight, marine insurance, C&F, import duty)
@@ -59,6 +61,8 @@ Odoo.sh production build.
         'data/pkg_bond_license_data.xml',
         # Goods Receipt Note: the receipts' Print button
         'report/grn_report.xml',
+        # operation types: the documents to upload (an activity for each, on every transfer)
+        'views/stock_picking_type_views.xml',
     ],
     'post_init_hook': 'post_init_hook',
 }

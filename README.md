@@ -95,6 +95,31 @@ Automatic Currency Rates** to keep it up to date.
   of earlier versions (no purchase behind them) are counted to 0 by the 20.0.2.19.0 update; their
   lots stay, with their history.
 - A reel's length = weight / (GSM x deckle width).
+- **3 steps in the main warehouse** (20.0.2.43.0, set again on every update): receive, quality
+  control, then store (Vendors > WH/Input > WH/Quality Control > WH/Stock); pick, pack, then
+  deliver; pick components, manufacture, then store the products. Inventory settings: Storage
+  Locations and Multi-Step Routes. Transfers already open keep their old route.
+- **Import route** (20.0.2.44.0, `data/pkg_import_route_data.xml`): a PO to a foreign supplier
+  (country not Bangladesh) receives with *Import: Shipment on Board*; each step done makes the
+  next one: Vendors > Import/On Sea > Import/Chattogram Port Yard (Port Discharge) >
+  Import/Customs Examination (Customs Assessment) > Import/Road Transit (Customs Release &
+  Dispatch) > WH/Input (Gate Entry), then quality control and store. The Import locations are
+  outside the warehouse (not in its on-hand stock); the reordering rules count the quantity on
+  the way. A replenishment PO to a foreign supplier is on the route too; a local supplier's PO
+  keeps the Receipts; an operation type chosen by hand on the PO stays. The GRN prints from the
+  Gate Entry. Files of every step go to the PO's Documents folder.
+- **Documents to upload** (20.0.2.45.0): each import step's operation type lists its documents
+  (Inventory > Configuration > Operation Types > Documents to Upload, one per line); its transfer
+  gets an Upload Document activity for each, for the PO's buyer, due on the scheduled date.
+  Uploading from the activity marks it done and files the document in the PO's folder.
+  Shipment on Board: B/L, Commercial Invoice, Packing List, LC Copy, Marine Insurance Cover
+  Note, Certificate of Origin. Port Discharge: IGM, Arrival Notice, Delivery Order. Customs
+  Assessment: Bill of Entry, Assessment Notice, Duty and Tax Payment Challan. Customs Release:
+  Out of Charge, Port Gate Pass, Truck Challan. Gate Entry: Weighbridge Slip, Security Gate
+  Entry Slip. The lists are set again on every update (edit them in the data file).
+- **Bond license: only against an LC** (20.0.2.44.0): a PO with an LC Type (LC at sight or
+  usance, local or foreign supplier) is checked at confirmation and deducted; a usual purchase
+  (no LC Type) is not. On the import route the deduction is at Customs Release.
 
 ### Live demo (10 minutes)
 

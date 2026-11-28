@@ -26,7 +26,7 @@ class BondLicenseLine(models.Model):
     used_pct = fields.Float(string='Used (%)', compute='_compute_balance', store=True, aggregator=False)
     committed_qty = fields.Float(
         string='Committed', digits='Product Unit', compute='_compute_committed_qty',
-        help="Ordered on confirmed purchase orders of the license's period, not received yet")
+        help="Ordered on confirmed purchase orders of the license's period, not deducted yet")
     low_balance_pct = fields.Float(string='Low Balance (%)', default=10.0, aggregator=False)
     low_balance_notified = fields.Boolean(copy=False)
 
@@ -40,8 +40,8 @@ class BondLicenseLine(models.Model):
             line.remaining_pct = 100.0 - line.used_pct if line.permitted_qty else 0.0
 
     def _committed_purchase_lines(self):
-        """Lines of confirmed POs, confirmed in the license period, with a product of these items
-        and something left to receive"""
+        """Lines of confirmed POs under bond, confirmed in the license period, with a product of
+        these items and something left to deduct"""
         if not self:
             return self.env['purchase.order.line']
         domain = [
@@ -50,9 +50,9 @@ class BondLicenseLine(models.Model):
             ('company_id', 'in', self.company_id.ids),
         ]
         lines = self.env['purchase.order.line'].sudo().search(domain)
-        return lines.filtered(lambda l: any(
+        return lines.filtered(lambda l: l.order_id._bond_applies() and any(
             item._covers(l.product_id, fields.Date.to_date(l.order_id.date_approve or l.order_id.date_order))
-            for item in self) and l.product_qty > l.qty_received)
+            for item in self) and l._bond_to_deduct() > 0)
 
     def _covers(self, product, date):
         self.ensure_one()
@@ -65,7 +65,7 @@ class BondLicenseLine(models.Model):
             for po_line in po_lines:
                 date = fields.Date.to_date(po_line.order_id.date_approve or po_line.order_id.date_order)
                 if po_line.company_id == line.company_id and line._covers(po_line.product_id, date):
-                    total += line._to_license_uom(po_line.product_qty - po_line.qty_received, po_line.uom_id,
+                    total += line._to_license_uom(po_line._bond_to_deduct(), po_line.product_id.uom_id,
                                                   raise_if_failure=False)
             line.committed_qty = total
 

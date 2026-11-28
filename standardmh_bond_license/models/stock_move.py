@@ -28,17 +28,31 @@ class StockMove(models.Model):
         (moves | self).exists().filtered(lambda m: m.state == 'done')._bond_deduct()
         return moves
 
-    def _bond_is_receipt(self):
-        """Received from outside into stock, against a purchase order"""
+    def _bond_purchase_line(self):
+        """The purchase line of the move, or of the receipt its chain starts with (a step of a
+        multi-step or import route)"""
         self.ensure_one()
+        if self.purchase_line_id:
+            return self.purchase_line_id
+        origins = self.browse(self._rollup_move_origs()) - self
+        return origins.purchase_line_id.sorted('id')[:1]
+
+    def _bond_is_receipt(self):
+        """Received from outside into stock, against a purchase order; or, on an import route, the
+        step whose operation type deducts the bond license (customs release)"""
+        self.ensure_one()
+        if self.picking_type_id.bond_deduct:
+            purchase_line = self._bond_purchase_line()
+            return bool(purchase_line) and purchase_line.order_id._bond_applies()
         return bool(self.purchase_line_id) and self.location_dest_usage == 'internal' \
-            and self.location_usage not in ('internal', 'transit')
+            and self.location_usage not in ('internal', 'transit') and self.purchase_line_id.order_id._bond_applies()
 
     def _bond_is_vendor_return(self):
         """Sent back from stock to the vendor, for a purchase"""
         self.ensure_one()
+        purchase_line = self.purchase_line_id or self.origin_returned_move_id.purchase_line_id
         return self.location_usage == 'internal' and self.location_dest_usage == 'supplier' \
-            and bool(self.purchase_line_id or self.origin_returned_move_id.purchase_line_id)
+            and bool(purchase_line) and purchase_line.order_id._bond_applies()
 
     def _bond_deduct(self):
         """Deduct the done receipts from the bond license (vendor returns give it back): once per
@@ -75,7 +89,7 @@ class StockMove(models.Model):
                 continue
             product_uom = move.product_id.uom_id
             qty_product = move.uom_id._compute_quantity(move.quantity, product_uom, round=False)
-            purchase_line = move.purchase_line_id or move.origin_returned_move_id.purchase_line_id
+            purchase_line = move._bond_purchase_line() or move.origin_returned_move_id.purchase_line_id
             vals_list.append({
                 'line_id': line.id,
                 'date': date,

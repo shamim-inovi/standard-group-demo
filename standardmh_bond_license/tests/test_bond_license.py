@@ -1,4 +1,5 @@
 from datetime import timedelta
+from unittest.mock import patch
 
 from psycopg2 import IntegrityError
 
@@ -39,6 +40,10 @@ class TestBondLicense(TransactionCase):
         })
         cls.license.action_activate()
         cls.liner_item, cls.starch_item = cls.license.line_ids
+        # every order under bond here, whatever another module narrows it to (standard_group_demo:
+        # orders against an LC), except the ones marked NO-BOND
+        cls.startClassPatcher(patch.object(
+            type(cls.env['purchase.order']), '_bond_applies', lambda self: self.partner_ref != 'NO-BOND'))
 
     def _po(self, product, qty, uom=None, confirm=True):
         po = self.env['purchase.order'].create({
@@ -288,3 +293,17 @@ class TestBondLicense(TransactionCase):
             data={'date_from': str(self.today - timedelta(days=30)), 'date_to': str(self.today)})[0]
         self.assertIn(b'Bond License Balance Statement', html)
         self.assertIn(b'880.00', html)
+
+    def test_order_not_under_bond(self):
+        """An order outside the bond (not against an LC): not checked, committed nor deducted"""
+        self._po(self.liner, 900)
+        po = self._po(self.liner, 500, confirm=False)
+        po.partner_ref = 'NO-BOND'
+        self.assertFalse(po.order_line.bond_balance)
+        self.assertTrue(po.button_confirm())  # 900 + 500 > 1000: no wizard
+        self.assertEqual(po.state, 'purchase')
+        self.liner_item.invalidate_recordset(['committed_qty'])
+        self.assertEqual(self.liner_item.committed_qty, 900)
+        self._receive(po.picking_ids)
+        self.assertFalse(self.env['bond.license.deduction'].search([('purchase_id', '=', po.id)]))
+        self.assertEqual(self.liner_item.used_qty, 0)

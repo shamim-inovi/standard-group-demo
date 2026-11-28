@@ -14,7 +14,7 @@
     <template id="report_grn_document">
         <t t-call="web.external_layout">
             <t t-set="o" t-value="o.with_context(lang=o.company_id.partner_id.lang)"/>
-            <t t-set="po" t-value="o.purchase_id"/>
+            <t t-set="po" t-value="o._grn_purchase_order()"/>
             <t t-set="vendor" t-value="o.partner_id.commercial_partner_id or po.partner_id"/>
             <t t-set="lines" t-value="o._grn_lines()"/>
             <div class="page">

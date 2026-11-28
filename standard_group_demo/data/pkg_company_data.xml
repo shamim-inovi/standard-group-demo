@@ -45,8 +45,21 @@
         <field name="email">factory1@standardgroup.example.com</field>
     </record>
 
+    <!-- Inventory settings > Storage Locations and Multi-Step Routes (what the settings write;
+         a function, because base.group_user is noupdate). -->
+    <function model="res.groups" name="write"
+              eval="[[ref('base.group_user')], {'implied_ids': [Command.link(ref('stock.group_stock_multi_locations')), Command.link(ref('stock.group_adv_location'))]}]"/>
+
+    <!-- 3 steps everywhere: receive, quality control, then store; pick, pack, then deliver;
+         pick components, manufacture, then store the products. Written on every update, like
+         the address. -->
     <function model="stock.warehouse" name="write">
         <value eval="[ref('stock.warehouse0')]"/>
-        <value eval="{'partner_id': ref('pkg_partner_factory_1')}"/>
+        <value eval="{
+            'partner_id': ref('pkg_partner_factory_1'),
+            'reception_steps': 'three_steps',
+            'delivery_steps': 'pick_pack_ship',
+            'manufacture_steps': 'pbm_sam',
+        }"/>
     </function>
 </odoo>

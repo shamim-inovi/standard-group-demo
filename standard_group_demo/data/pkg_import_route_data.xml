@@ -1,0 +1,185 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Import route: a foreign supplier's goods from the ship to the factory, one location per
+         place they stay and one operation type to go from each to the next. A purchase order to
+         a foreign supplier (country not Bangladesh) receives with Shipment on Board
+         (models/purchase_order.py); each step done makes the next (push rules), up to WH/Input,
+         then the warehouse's quality control and store.
+
+         Vendors > Import/On Sea > Import/Chattogram Port Yard > Import/Customs Examination
+         > Import/Road Transit (CTG - Savar) > WH/Input > WH/Quality Control > WH/Stock
+
+         The Import locations are outside the warehouse: goods on the way are not in its on-hand
+         stock (nor in the Estimation's free stock). The transit locations belong to the company:
+         the goods are valued from the bill of lading. The bond license is deducted at Customs
+         Release (bond_deduct, standardmh_bond_license). Each step's documents (Documents to
+         Upload): an Upload Document activity each on its transfer, the file goes to the PO's
+         Documents folder. -->
+
+    <record id="pkg_location_import" model="stock.location">
+        <field name="name">Import</field>
+        <field name="usage">view</field>
+        <field name="company_id" ref="base.main_company"/>
+    </record>
+    <record id="pkg_location_import_sea" model="stock.location">
+        <field name="name">On Sea</field>
+        <field name="usage">transit</field>
+        <field name="location_id" ref="pkg_location_import"/>
+        <field name="company_id" ref="base.main_company"/>
+    </record>
+    <record id="pkg_location_import_port" model="stock.location">
+        <field name="name">Chattogram Port Yard</field>
+        <field name="usage">internal</field>
+        <field name="location_id" ref="pkg_location_import"/>
+        <field name="company_id" ref="base.main_company"/>
+    </record>
+    <record id="pkg_location_import_customs" model="stock.location">
+        <field name="name">Customs Examination</field>
+        <field name="usage">internal</field>
+        <field name="location_id" ref="pkg_location_import"/>
+        <field name="company_id" ref="base.main_company"/>
+    </record>
+    <record id="pkg_location_import_road" model="stock.location">
+        <field name="name">Road Transit (CTG - Savar)</field>
+        <field name="usage">transit</field>
+        <field name="location_id" ref="pkg_location_import"/>
+        <field name="company_id" ref="base.main_company"/>
+    </record>
+
+    <!-- Operation types: after the warehouse's (sequence), so its Receipts stay the default -->
+    <record id="pkg_picking_type_import_ship" model="stock.picking.type">
+        <field name="name">Import: Shipment on Board</field>
+        <field name="code">incoming</field>
+        <field name="sequence_code">WH/IMP-SHP/</field>
+        <field name="sequence">30</field>
+        <field name="warehouse_id" ref="stock.warehouse0"/>
+        <field name="company_id" ref="base.main_company"/>
+        <field name="default_location_src_id" ref="stock.stock_location_suppliers"/>
+        <field name="default_location_dest_id" ref="pkg_location_import_sea"/>
+        <field name="use_create_lots" eval="True"/>
+        <field name="use_existing_lots" eval="False"/>
+        <field name="sg_document_names">Bill of Lading (B/L)
+Commercial Invoice
+Packing List
+LC Copy
+Marine Insurance Cover Note
+Certificate of Origin</field>
+    </record>
+    <record id="pkg_picking_type_import_discharge" model="stock.picking.type">
+        <field name="name">Import: Port Discharge</field>
+        <field name="code">internal</field>
+        <field name="sequence_code">WH/IMP-DIS/</field>
+        <field name="sequence">31</field>
+        <field name="warehouse_id" ref="stock.warehouse0"/>
+        <field name="company_id" ref="base.main_company"/>
+        <field name="default_location_src_id" ref="pkg_location_import_sea"/>
+        <field name="default_location_dest_id" ref="pkg_location_import_port"/>
+        <field name="use_create_lots" eval="False"/>
+        <field name="use_existing_lots" eval="True"/>
+        <field name="sg_document_names">Import General Manifest (IGM)
+Arrival Notice
+Delivery Order (Shipping Line)</field>
+    </record>
+    <record id="pkg_picking_type_import_customs" model="stock.picking.type">
+        <field name="name">Import: Customs Assessment</field>
+        <field name="code">internal</field>
+        <field name="sequence_code">WH/IMP-CUS/</field>
+        <field name="sequence">32</field>
+        <field name="warehouse_id" ref="stock.warehouse0"/>
+        <field name="company_id" ref="base.main_company"/>
+        <field name="default_location_src_id" ref="pkg_location_import_port"/>
+        <field name="default_location_dest_id" ref="pkg_location_import_customs"/>
+        <field name="use_create_lots" eval="False"/>
+        <field name="use_existing_lots" eval="True"/>
+        <field name="sg_document_names">Bill of Entry
+Customs Assessment Notice
+Duty and Tax Payment Challan</field>
+    </record>
+    <record id="pkg_picking_type_import_release" model="stock.picking.type">
+        <field name="name">Import: Customs Release &amp; Dispatch</field>
+        <field name="code">internal</field>
+        <field name="sequence_code">WH/IMP-REL/</field>
+        <field name="sequence">33</field>
+        <field name="warehouse_id" ref="stock.warehouse0"/>
+        <field name="company_id" ref="base.main_company"/>
+        <field name="default_location_src_id" ref="pkg_location_import_customs"/>
+        <field name="default_location_dest_id" ref="pkg_location_import_road"/>
+        <field name="use_create_lots" eval="False"/>
+        <field name="use_existing_lots" eval="True"/>
+        <field name="bond_deduct" eval="True"/>
+        <field name="sg_document_names">Out of Charge (Release Order)
+Port Gate Pass
+Truck Challan</field>
+    </record>
+    <record id="pkg_picking_type_import_gate" model="stock.picking.type">
+        <field name="name">Import: Gate Entry</field>
+        <field name="code">internal</field>
+        <field name="sequence_code">WH/IMP-GATE/</field>
+        <field name="sequence">34</field>
+        <field name="warehouse_id" ref="stock.warehouse0"/>
+        <field name="company_id" ref="base.main_company"/>
+        <field name="default_location_src_id" ref="pkg_location_import_road"/>
+        <field name="default_location_dest_id" model="stock.warehouse"
+               eval="obj(ref('stock.warehouse0')).wh_input_stock_loc_id.id"/>
+        <field name="use_create_lots" eval="False"/>
+        <field name="use_existing_lots" eval="True"/>
+        <field name="sg_document_names">Weighbridge Slip
+Security Gate Entry Slip</field>
+    </record>
+
+    <!-- The route: push rules only, found by their source location (outside any warehouse: no
+         product or warehouse needs the route) -->
+    <record id="pkg_route_import" model="stock.route">
+        <field name="name">Import via Chattogram</field>
+        <field name="sequence">5</field>
+        <field name="company_id" ref="base.main_company"/>
+        <field name="product_selectable" eval="False"/>
+        <field name="product_categ_selectable" eval="False"/>
+        <field name="warehouse_selectable" eval="False"/>
+    </record>
+    <record id="pkg_rule_import_discharge" model="stock.rule">
+        <field name="name">On Sea → Chattogram Port Yard</field>
+        <field name="route_id" ref="pkg_route_import"/>
+        <field name="sequence">1</field>
+        <field name="action">push</field>
+        <field name="auto">manual</field>
+        <field name="company_id" ref="base.main_company"/>
+        <field name="location_src_id" ref="pkg_location_import_sea"/>
+        <field name="location_dest_id" ref="pkg_location_import_port"/>
+        <field name="picking_type_id" ref="pkg_picking_type_import_discharge"/>
+    </record>
+    <record id="pkg_rule_import_customs" model="stock.rule">
+        <field name="name">Chattogram Port Yard → Customs Examination</field>
+        <field name="route_id" ref="pkg_route_import"/>
+        <field name="sequence">2</field>
+        <field name="action">push</field>
+        <field name="auto">manual</field>
+        <field name="company_id" ref="base.main_company"/>
+        <field name="location_src_id" ref="pkg_location_import_port"/>
+        <field name="location_dest_id" ref="pkg_location_import_customs"/>
+        <field name="picking_type_id" ref="pkg_picking_type_import_customs"/>
+    </record>
+    <record id="pkg_rule_import_release" model="stock.rule">
+        <field name="name">Customs Examination → Road Transit</field>
+        <field name="route_id" ref="pkg_route_import"/>
+        <field name="sequence">3</field>
+        <field name="action">push</field>
+        <field name="auto">manual</field>
+        <field name="company_id" ref="base.main_company"/>
+        <field name="location_src_id" ref="pkg_location_import_customs"/>
+        <field name="location_dest_id" ref="pkg_location_import_road"/>
+        <field name="picking_type_id" ref="pkg_picking_type_import_release"/>
+    </record>
+    <record id="pkg_rule_import_gate" model="stock.rule">
+        <field name="name">Road Transit → WH/Input</field>
+        <field name="route_id" ref="pkg_route_import"/>
+        <field name="sequence">4</field>
+        <field name="action">push</field>
+        <field name="auto">manual</field>
+        <field name="company_id" ref="base.main_company"/>
+        <field name="location_src_id" ref="pkg_location_import_road"/>
+        <field name="location_dest_id" model="stock.warehouse"
+               eval="obj(ref('stock.warehouse0')).wh_input_stock_loc_id.id"/>
+        <field name="picking_type_id" ref="pkg_picking_type_import_gate"/>
+    </record>
+</odoo>

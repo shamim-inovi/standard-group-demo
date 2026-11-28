@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_picking_type_form_sg_documents" model="ir.ui.view">
+        <field name="name">stock.picking.type.form.sg.documents</field>
+        <field name="model">stock.picking.type</field>
+        <field name="inherit_id" ref="stock.view_picking_type_form"/>
+        <field name="arch" type="xml">
+            <group name="second" position="after">
+                <group string="Documents to Upload">
+                    <field name="sg_document_names" nolabel="1" colspan="2"
+                           placeholder="One document per line: an Upload Document activity for each, on every transfer"/>
+                </group>
+            </group>
+        </field>
+    </record>
+</odoo>

@@ -17,6 +17,8 @@ class TestOrderDocumentFolder(AccountTestInvoicingCommon):
             'purchase_method': 'receive', 'invoice_policy': 'delivery',
         })
         cls.warehouse = cls.env['stock.warehouse'].search([('company_id', '=', cls.env.company.id)], limit=1)
+        # one step by default, whatever another module set (standard_group_demo: 3 steps)
+        cls.warehouse.write({'reception_steps': 'one_step', 'delivery_steps': 'ship_only'})
         cls.Document = cls.env['documents.document']
 
     def _attach(self, record, name):
@@ -111,3 +113,40 @@ class TestOrderDocumentFolder(AccountTestInvoicingCommon):
         self.assertFalse(po.order_documents_folder_id)
         self.env['ir.attachment']._order_documents_file_existing()
         self.assertEqual(self._folder_files(po), ['old.txt'])
+
+    def test_three_steps(self):
+        """The middle steps of a 3-step receipt and delivery go to the order's folder too"""
+        self.warehouse.write({'reception_steps': 'three_steps', 'delivery_steps': 'pick_pack_ship'})
+        po = self.env['purchase.order'].create({
+            'partner_id': self.partner_a.id,
+            'order_line': [(0, 0, {'product_id': self.product.id, 'product_qty': 5, 'price_unit': 10})],
+        })
+        po.button_confirm()
+        receipt = po.picking_ids
+        self.assertEqual(len(receipt), 1)
+        self._done(receipt)
+        quality = receipt.move_ids.move_dest_ids.picking_id
+        self.assertEqual(quality.picking_type_id, self.warehouse.qc_type_id)
+        self.assertFalse(quality.purchase_id, "the quality control step has no purchase line")
+        self._attach(quality, 'qc_report.txt')
+        self._done(quality)
+        store = quality.move_ids.move_dest_ids.picking_id
+        self.assertEqual(store.picking_type_id, self.warehouse.store_type_id)
+        self._attach(store, 'putaway.txt')
+        self.assertCountEqual(self._folder_files(po), ['qc_report.txt', 'putaway.txt'])
+
+        so = self.env['sale.order'].create({
+            'partner_id': self.partner_a.id,
+            'order_line': [(0, 0, {'product_id': self.product.id, 'product_uom_qty': 2})],
+        })
+        so.action_confirm()
+        # each step comes once the one before is done: pick, pack, then the delivery
+        names = []
+        for picking_type in (self.warehouse.pick_type_id, self.warehouse.pack_type_id, self.warehouse.out_type_id):
+            picking = so.picking_ids.filtered(lambda p: p.state != 'done')
+            self.assertEqual(picking.picking_type_id, picking_type)
+            names.append('%s.txt' % picking_type.sequence_code)
+            self._attach(picking, names[-1])
+            self._done(picking)
+        self.assertCountEqual(self._folder_files(so), names)
+        self.assertFalse(set(self._folder_files(so)) & set(self._folder_files(po)))
