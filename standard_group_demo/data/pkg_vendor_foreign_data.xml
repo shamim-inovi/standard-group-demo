@@ -109,7 +109,7 @@
          Paper reels are imported only: China first (sequence 10, the cheapest: replenishment
          buys from it), Malaysia second (sequence 20, faster). Per metric ton CIF Chattogram, the
          same for every reel width, from 1 t (China 35 days by sea, Malaysia 21 days).
-         Ink, wire and starch: after the local supplier Teesta (sequence 20), a little under its
+         Ink, wire and starch: after the local suppliers Square and Bashundhara (sequence 20), a little under Square's
          price (Singapore and Thailand about 4-5 %): replenishment buys them locally. -->
     <record id="pkg_supplierinfo_cn_huaxin_liner_150_42" model="product.supplierinfo">
         <field name="product_tmpl_id" ref="pkg_product_paper_reel"/>

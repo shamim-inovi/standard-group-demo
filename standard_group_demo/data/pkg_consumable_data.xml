@@ -60,29 +60,61 @@
         <field name="image_1920" type="bytes" file="standard_group_demo/static/img/consumables/stitching_wire_coil_25kg.png"/>
     </record>
 
-    <!-- One supplier for all three, prices per pack (BDT), minimum one pack -->
-    <record id="pkg_supplierinfo_teesta_starch" model="product.supplierinfo">
+    <!-- Two local suppliers for all three, prices per pack (BDT), minimum one pack: Square first
+         (sequence 10, the cheapest: replenishment buys from it), Bashundhara second (sequence 15,
+         about 2-3 % dearer, sooner for starch). The foreign ones follow (sequence 20). -->
+    <record id="pkg_supplierinfo_square_starch" model="product.supplierinfo">
         <field name="product_tmpl_id" ref="pkg_product_starch"/>
-        <field name="partner_id" ref="pkg_vendor_teesta"/>
+        <field name="partner_id" ref="pkg_vendor_square"/>
+        <field name="sequence">10</field>
         <field name="uom_id" ref="pkg_uom_bag_25"/>
         <field name="min_qty">1</field>
         <field name="price">1875.00</field>
         <field name="delay">5</field>
     </record>
-    <record id="pkg_supplierinfo_teesta_ink_black" model="product.supplierinfo">
+    <record id="pkg_supplierinfo_square_ink_black" model="product.supplierinfo">
         <field name="product_tmpl_id" ref="pkg_product_ink_black"/>
-        <field name="partner_id" ref="pkg_vendor_teesta"/>
+        <field name="partner_id" ref="pkg_vendor_square"/>
+        <field name="sequence">10</field>
         <field name="uom_id" ref="pkg_uom_drum_20"/>
         <field name="min_qty">1</field>
         <field name="price">9600.00</field>
         <field name="delay">7</field>
     </record>
-    <record id="pkg_supplierinfo_teesta_stitching_wire" model="product.supplierinfo">
+    <record id="pkg_supplierinfo_square_stitching_wire" model="product.supplierinfo">
         <field name="product_tmpl_id" ref="pkg_product_stitching_wire"/>
-        <field name="partner_id" ref="pkg_vendor_teesta"/>
+        <field name="partner_id" ref="pkg_vendor_square"/>
+        <field name="sequence">10</field>
         <field name="uom_id" ref="pkg_uom_coil_25"/>
         <field name="min_qty">1</field>
         <field name="price">4125.00</field>
         <field name="delay">7</field>
+    </record>
+    <record id="pkg_supplierinfo_bashundhara_starch" model="product.supplierinfo">
+        <field name="product_tmpl_id" ref="pkg_product_starch"/>
+        <field name="partner_id" ref="pkg_vendor_bashundhara"/>
+        <field name="sequence">15</field>
+        <field name="uom_id" ref="pkg_uom_bag_25"/>
+        <field name="min_qty">1</field>
+        <field name="price">1920.00</field>
+        <field name="delay">4</field>
+    </record>
+    <record id="pkg_supplierinfo_bashundhara_ink_black" model="product.supplierinfo">
+        <field name="product_tmpl_id" ref="pkg_product_ink_black"/>
+        <field name="partner_id" ref="pkg_vendor_bashundhara"/>
+        <field name="sequence">15</field>
+        <field name="uom_id" ref="pkg_uom_drum_20"/>
+        <field name="min_qty">1</field>
+        <field name="price">9850.00</field>
+        <field name="delay">7</field>
+    </record>
+    <record id="pkg_supplierinfo_bashundhara_stitching_wire" model="product.supplierinfo">
+        <field name="product_tmpl_id" ref="pkg_product_stitching_wire"/>
+        <field name="partner_id" ref="pkg_vendor_bashundhara"/>
+        <field name="sequence">15</field>
+        <field name="uom_id" ref="pkg_uom_coil_25"/>
+        <field name="min_qty">1</field>
+        <field name="price">4240.00</field>
+        <field name="delay">6</field>
     </record>
 </odoo>

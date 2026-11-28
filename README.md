@@ -28,8 +28,8 @@ loads its generic chart after all modules and overrides it: create the database 
 
 One product, **Kraft Paper Reel** (Raw Materials), **imported only**: from China (Huaxin)
 and Malaysia (Klang Valley), in **USD per ton**, and tracked **by lot: one lot per physical reel**.
-The local mills (Shitalakshya, Rupsha) stay as vendors but no longer supply the reels (the
-20.0.2.26.0 update removes their reel prices).
+The local mills (Shitalakshya, Rupsha) no longer supply the reels (the 20.0.2.26.0 update
+removes their reel prices) and are gone from the data since 20.0.2.42.0.
 
 ### Variant matrix
 
@@ -117,7 +117,8 @@ Automatic Currency Rates** to keep it up to date.
 ## Other raw materials
 
 Corrugation Starch, Flexo Ink - Black and Stitching Wire (*Raw Materials*, FIFO,
-perpetual) from **Teesta Packaging Supplies Ltd**, **tracked by lot** (the vendor's batch number).
+perpetual) from two local suppliers, **Square Group** (first, the cheapest) and **Bashundhara Group** (about
+2-3 % dearer), **tracked by lot** (the vendor's batch number).
 Bought by the pack, stocked and consumed in kg:
 
 | Product | Purchase unit | Price (BDT) | = per kg |
@@ -142,7 +143,7 @@ an export sales contact:
 | Chonburi Tapioca Industry Co., Ltd | Thailand (Chon Buri) | Tapioca corrugating starch | Suda Wongchai, Export Manager |
 
 Their vendor prices are in USD. Paper reels come only from them (Huaxin first, sequence 10;
-Klang Valley second); ink, wire and starch come after the local supplier Teesta's (sequence 20):
+Klang Valley second); ink, wire and starch come after the local suppliers Square (sequence 10) and Bashundhara (15), at sequence 20:
 replenishment buys those locally, an import is a PO to that vendor.
 
 | Vendor | Product | Unit | Price (USD) | Min. qty | Lead time |
@@ -155,7 +156,7 @@ replenishment buys those locally, an import is a PO to that vendor.
 | Straits (Singapore) | Stitching Wire | Coil (25 kg) | 32 | 1 coil | 21 days |
 | Chonburi (Thailand) | Corrugation Starch | t | 590 | 1 t | 28 days |
 
-Paper prices are CIF Chattogram. Ink, wire and starch are a little under Teesta's price, at
+Paper prices are CIF Chattogram. Ink, wire and starch are a little under Square's price, at
 122 BDT per USD (about 4-5 % less).
 
 ## Reordering rules
@@ -173,13 +174,13 @@ the nightly scheduler to order it):
 | Liner 200 GSM, each reel width | 1,000 | 5,000 | Huaxin | ton |
 | Fluting 100 GSM, each reel width | 2,000 | 7,000 | Huaxin | ton |
 | Fluting 120 GSM, each reel width | 1,000 | 5,000 | Huaxin | ton |
-| Corrugation Starch | 250 | 1,000 | Teesta | bag 25 kg |
-| Flexo Ink - Black | 60 | 200 | Teesta | drum 20 kg |
-| Stitching Wire | 50 | 250 | Teesta | coil 25 kg |
+| Corrugation Starch | 250 | 1,000 | Square | bag 25 kg |
+| Flexo Ink - Black | 60 | 200 | Square | drum 20 kg |
+| Stitching Wire | 50 | 250 | Square | coil 25 kg |
 
 The importers sell from 1 t, 1 drum or 1 coil (20.0.2.27.0); the 20.0.2.28.0 update lowers the
 paper levels to these. With no stock, ordering all of them
-gives 2 RFQs: Huaxin in USD (12 paper lines) and Teesta (starch, ink, wire). To buy the paper from
+gives 2 RFQs: Huaxin in USD (12 paper lines) and Square (starch, ink, wire). To buy the paper from
 Malaysia instead, change the rule's vendor, or make the PO to Klang Valley. The 20.0.2.26.0 update
 moves the paper rules from the local mills to Huaxin.
 

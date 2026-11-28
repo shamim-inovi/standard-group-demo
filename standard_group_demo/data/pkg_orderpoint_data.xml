@@ -6,7 +6,7 @@
          forecast back to the maximum, rounded up to whole units of that vendor (ton, bag, drum, coil).
          Paper per reel variant, imported from Huaxin (China, the cheapest) by the ton, the lighter
          GSM used more (it sells from 1 t). Starch, ink and wire
-         from Teesta. noupdate: a module
+         from Square. noupdate: a module
          update keeps the levels set since. -->
     <!-- xml ids for the single variant of starch, ink and wire -->
     <function model="ir.model.data" name="_update_xmlids">
@@ -168,7 +168,7 @@
             <field name="trigger">manual</field>
             <field name="product_min_qty">250</field>
             <field name="product_max_qty">1000</field>
-            <field name="supplier_id" ref="pkg_supplierinfo_teesta_starch"/>
+            <field name="supplier_id" ref="pkg_supplierinfo_square_starch"/>
             <field name="replenishment_uom_id" ref="pkg_uom_bag_25"/>
         </record>
         <record id="pkg_orderpoint_ink_black" model="stock.warehouse.orderpoint">
@@ -179,7 +179,7 @@
             <field name="trigger">manual</field>
             <field name="product_min_qty">60</field>
             <field name="product_max_qty">200</field>
-            <field name="supplier_id" ref="pkg_supplierinfo_teesta_ink_black"/>
+            <field name="supplier_id" ref="pkg_supplierinfo_square_ink_black"/>
             <field name="replenishment_uom_id" ref="pkg_uom_drum_20"/>
         </record>
         <record id="pkg_orderpoint_stitching_wire" model="stock.warehouse.orderpoint">
@@ -190,7 +190,7 @@
             <field name="trigger">manual</field>
             <field name="product_min_qty">50</field>
             <field name="product_max_qty">250</field>
-            <field name="supplier_id" ref="pkg_supplierinfo_teesta_stitching_wire"/>
+            <field name="supplier_id" ref="pkg_supplierinfo_square_stitching_wire"/>
             <field name="replenishment_uom_id" ref="pkg_uom_coil_25"/>
         </record>
     </data>

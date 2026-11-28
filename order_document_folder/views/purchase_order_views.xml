@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="purchase_order_form_inherit_order_documents" model="ir.ui.view">
+        <field name="name">purchase.order.form.order.documents</field>
+        <field name="model">purchase.order</field>
+        <field name="inherit_id" ref="purchase.purchase_order_form"/>
+        <field name="arch" type="xml">
+            <div name="button_box" position="inside">
+                <button name="action_open_order_documents" type="object" class="oe_stat_button"
+                        icon="folder_open" groups="documents.group_documents_user">
+                    <field name="order_document_count" widget="statinfo" string="Documents"/>
+                </button>
+            </div>
+        </field>
+    </record>
+</odoo>

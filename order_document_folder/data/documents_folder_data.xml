@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- The parent folders of the order folders. Internal users see them; each order folder
+         lets them add and edit files. They can be renamed or moved in Documents. -->
+    <data noupdate="1">
+        <record id="folder_sale_orders" model="documents.document" forcecreate="1">
+            <field name="name">Sales Orders</field>
+            <field name="type">folder</field>
+            <field name="access_internal">view</field>
+            <field name="access_via_link">none</field>
+            <field name="sequence">30</field>
+        </record>
+        <record id="folder_purchase_orders" model="documents.document" forcecreate="1">
+            <field name="name">Purchase Orders</field>
+            <field name="type">folder</field>
+            <field name="access_internal">view</field>
+            <field name="access_via_link">none</field>
+            <field name="sequence">31</field>
+        </record>
+    </data>
+</odoo>

@@ -1,39 +1,32 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <!-- Suppliers (fictitious companies): two local paper mills (no longer supplying the kraft
-         reels, imported only: pkg_vendor_foreign_data.xml), one packaging supplier for starch,
-         ink and wire, and one transporter (Inbound Transport). -->
+    <!-- Local suppliers: Square and Bashundhara, both for starch, ink and wire (two prices to
+         compare: pkg_consumable_data.xml; the kraft reels are imported only:
+         pkg_vendor_foreign_data.xml), and one transporter (Inbound Transport). Addresses, emails
+         and phones are demo values. -->
 
-    <record id="pkg_vendor_shitalakshya" model="res.partner">
-        <field name="name">Shitalakshya Kraft Mills Ltd</field>
+    <record id="pkg_vendor_square" model="res.partner">
+        <field name="name">Square Group</field>
         <field name="is_company" eval="True"/>
-        <field name="street">Kanchpur Industrial Area</field>
-        <field name="city">Narayanganj</field>
-        <field name="zip">1430</field>
+        <field name="supplier_rank">1</field>
+        <field name="street">Square Centre, 48 Mohakhali C/A</field>
+        <field name="city">Dhaka</field>
+        <field name="zip">1212</field>
         <field name="country_id" ref="base.bd"/>
-        <field name="email">sales@shitalakshyakraft.example.com</field>
-        <field name="phone">+880 2 7690 1100</field>
+        <field name="email">supply@square.example.com</field>
+        <field name="phone">+880 2 8833 0100</field>
     </record>
 
-    <record id="pkg_vendor_rupsha" model="res.partner">
-        <field name="name">Rupsha Paper &amp; Board Ltd</field>
+    <record id="pkg_vendor_bashundhara" model="res.partner">
+        <field name="name">Bashundhara Group</field>
         <field name="is_company" eval="True"/>
-        <field name="street">Khalishpur Industrial Belt</field>
-        <field name="city">Khulna</field>
-        <field name="zip">9000</field>
+        <field name="supplier_rank">1</field>
+        <field name="street">Bashundhara R/A</field>
+        <field name="city">Dhaka</field>
+        <field name="zip">1229</field>
         <field name="country_id" ref="base.bd"/>
-        <field name="email">orders@rupshaboard.example.com</field>
-        <field name="phone">+880 41 762 3350</field>
-    </record>
-    <record id="pkg_vendor_teesta" model="res.partner">
-        <field name="name">Teesta Packaging Supplies Ltd</field>
-        <field name="is_company" eval="True"/>
-        <field name="street">Tongi Industrial Area</field>
-        <field name="city">Gazipur</field>
-        <field name="zip">1710</field>
-        <field name="country_id" ref="base.bd"/>
-        <field name="email">orders@teestapack.example.com</field>
-        <field name="phone">+880 2 9814 5520</field>
+        <field name="email">supply@bashundhara.example.com</field>
+        <field name="phone">+880 2 8402 0200</field>
     </record>
 
     <record id="pkg_vendor_meghna_transport" model="res.partner">

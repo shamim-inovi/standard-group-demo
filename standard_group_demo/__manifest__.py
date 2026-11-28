@@ -8,7 +8,7 @@ Odoo.sh production build.
     """,
     'author': "Shamim Hossen",
     'category': 'Hidden',
-    'version': '20.0.2.41.0',
+    'version': '20.0.2.42.0',
     'license': 'LGPL-3',
     'depends': [
         'contacts',
@@ -26,7 +26,8 @@ Odoo.sh production build.
         'carton_estimation',  # quotation Estimation button: carton cost from size, ply, GSM (in this repo)
         'sale_price_margin',  # Action > Update Sales Price: cost + margin % (in this repo)
         'bd_proforma_invoice',  # Proforma Invoice for local back-to-back LC (in this repo)
-        'standardmh_bond_license',  # customs bond license: raw material receipts deducted (in this repo)
+        'standardmh_bond_license',
+        'order_document_folder',  # customs bond license: raw material receipts deducted (in this repo)
     ],
     'data': [
         'data/pkg_company_data.xml',

@@ -43,6 +43,11 @@ An Odoo 20 Enterprise demo for **Standard Group**, a Bangladesh corrugated carto
   (regular, fixed carton prices) and Special Price List (5 % off it), finished goods only. Raw materials are not sold. No product has a loaded cost: a raw material
   or carton with no stock has cost 0 (migration 20.0.2.21.0) until its first receipt or MO; the
   Estimation then uses the vendor price.
+- `order_document_folder/`: a Documents folder per SO / PO (Sales Orders / S00012, Purchase Orders /
+  P00012) with the files of the order, its transfers, invoices/bills, payments and landed costs
+  (`ir.attachment` create/write, `account.move` write for the main attachment that
+  `documents_account` files in the journal folder). Folder made with the first file or the order's
+  Documents button. A dependency of `standard_group_demo` (20.0.2.42.0). Its README.
 - `requirements.txt`: pydantic, email-validator (Odoo.sh installs them).
 
 ## Environments
