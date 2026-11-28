@@ -1,9 +1,12 @@
 from datetime import timedelta
 
+from psycopg2 import IntegrityError
+
 from odoo import fields
 from odoo.exceptions import UserError, ValidationError
 from odoo.fields import Command
 from odoo.tests import Form, TransactionCase, tagged
+from odoo.tools import mute_logger
 
 
 @tagged('post_install', '-at_install')
@@ -117,10 +120,9 @@ class TestBondLicense(TransactionCase):
         moves._bond_deduct()
         moves._action_done()
         self.assertEqual(len(self.liner_item.deduction_ids), 1, "a move is deducted once")
-        with self.assertRaises(Exception):
-            with self.cr.savepoint():
-                self.env['bond.license.deduction'].create({
-                    'line_id': self.liner_item.id, 'type': 'receipt', 'qty': 100, 'move_id': moves.id})
+        with self.assertRaises(IntegrityError), mute_logger('odoo.sql_db'), self.cr.savepoint():
+            self.env['bond.license.deduction'].create({
+                'line_id': self.liner_item.id, 'type': 'receipt', 'qty': 100, 'move_id': moves.id})
 
     def test_not_licensed_product(self):
         po = self._po(self.free, 50)
@@ -248,7 +250,7 @@ class TestBondLicense(TransactionCase):
         wizard.qty = 250
         wizard.save().action_apply()
         self.assertEqual(self.liner_item.used_qty, 250)
-        with self.assertRaises(Exception), self.cr.savepoint():
+        with self.assertRaises(IntegrityError), mute_logger('odoo.sql_db'), self.cr.savepoint():
             self.env['bond.license.deduction'].create({'line_id': self.liner_item.id, 'type': 'opening', 'qty': 1})
         with self.assertRaises(ValidationError):
             self.env['bond.license.deduction'].create({'line_id': self.liner_item.id, 'type': 'adjustment', 'qty': -5})
