@@ -41,6 +41,14 @@ Set on install and on every update (`data/pkg_company_data.xml`, `models/res_com
 
 Only filled when empty: terms or a default limit changed in Odoo stay after an update.
 
+## CRM pipeline
+
+`data/pkg_crm_data.xml` (20.0.2.51.0), written on every update: **New > Estimation >
+Proposition > Negotiation > Won** (Odoo's Qualified becomes Estimation; each stage's
+requirements show as a tooltip). Lost is not a stage in Odoo: the lead's **Lost** button
+archives it with a reason (carton reasons added: price higher than competitor, lead time,
+specification/quality, LC/payment terms, buyer's order cancelled); the **Lost** filter lists them.
+
 ## Paper reels (liner and fluting)
 
 One product, **Kraft Paper Reel** (Raw Materials), **imported only**: from China (Huaxin)

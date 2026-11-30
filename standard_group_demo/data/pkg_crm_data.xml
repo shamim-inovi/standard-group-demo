@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- CRM pipeline of a carton order: New > Estimation > Proposition > Negotiation > Won.
+         Lost is not a stage in Odoo: the lead's Lost button archives it with a lost reason (the
+         carton ones below), and the Lost filter shows them.
+         Odoo's stages (New, Qualified, Proposition, Won) are noupdate: written by a function on
+         every update; Qualified becomes Estimation. -->
+    <function model="crm.stage" name="write">
+        <value eval="[ref('crm.stage_lead1')]"/>
+        <value eval="{'name': 'New', 'sequence': 1, 'is_won': False, 'fold': False,
+                      'requirements': 'Enquiry received: carton size, ply, quantity and print noted on the lead.'}"/>
+    </function>
+    <function model="crm.stage" name="write">
+        <value eval="[ref('crm.stage_lead2')]"/>
+        <value eval="{'name': 'Estimation', 'sequence': 2, 'is_won': False, 'fold': False,
+                      'requirements': 'Costing the carton: Estimation button on the lead (blank, reel width, weight, cost, price).'}"/>
+    </function>
+    <function model="crm.stage" name="write">
+        <value eval="[ref('crm.stage_lead3')]"/>
+        <value eval="{'name': 'Proposition', 'sequence': 3, 'is_won': False, 'fold': False,
+                      'requirements': 'Quotation (or estimation) sent to the customer, with the drawing and sample if asked.'}"/>
+    </function>
+    <record id="pkg_crm_stage_negotiation" model="crm.stage">
+        <field name="name">Negotiation</field>
+        <field name="sequence">4</field>
+        <field name="requirements">The customer's offer or changes received: price, quantity, specification or delivery under discussion.</field>
+    </record>
+    <function model="crm.stage" name="write">
+        <value eval="[ref('crm.stage_lead4')]"/>
+        <value eval="{'name': 'Won', 'sequence': 70, 'is_won': True, 'fold': False,
+                      'requirements': 'Order confirmed: PI accepted, LC or advance received.'}"/>
+    </function>
+
+    <!-- Why a carton enquiry is lost (Odoo's own reasons stay) -->
+    <record id="pkg_lost_reason_price" model="crm.lost.reason">
+        <field name="name">Price higher than competitor</field>
+    </record>
+    <record id="pkg_lost_reason_lead_time" model="crm.lost.reason">
+        <field name="name">Delivery lead time too long</field>
+    </record>
+    <record id="pkg_lost_reason_spec" model="crm.lost.reason">
+        <field name="name">Specification / quality not met</field>
+    </record>
+    <record id="pkg_lost_reason_lc" model="crm.lost.reason">
+        <field name="name">LC / payment terms not agreed</field>
+    </record>
+    <record id="pkg_lost_reason_cancelled" model="crm.lost.reason">
+        <field name="name">Buyer's order cancelled</field>
+    </record>
+</odoo>

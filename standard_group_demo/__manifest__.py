@@ -8,7 +8,7 @@ Odoo.sh production build.
     """,
     'author': "Shamim Hossen",
     'category': 'Hidden',
-    'version': '20.0.2.50.0',
+    'version': '20.0.2.51.0',
     'license': 'LGPL-3',
     'depends': [
         'contacts',
@@ -58,6 +58,7 @@ Odoo.sh production build.
         'data/pkg_pricelist_data.xml',
         # the quotation's carton Estimation: the carton and reel products and attributes
         'data/pkg_carton_estimation_data.xml',
+        'data/pkg_crm_data.xml',
         # the procurement team (VendorBid): an officer, two managers for maker-checker
         'data/pkg_user_data.xml',
         # the bond license 2026-27: liner, fluting, starch (after the users: its groups)
