@@ -22,6 +22,10 @@ Depends on `sale` and `stock_delivery`. `stock_delivery` provides the product's 
 - **Send PI**: choose the version (the latest by default, a warning for an older one), then the
   email composer with that version's PDF attached and its total in the text.
 - The Print menu's Proforma Invoice (BD) still prints the order as it is now (not kept).
+- The kept PDF is downloaded as a report (*Proforma Invoice Version*, reusing the version's
+  attachment, not printed again), so the order's form reloads at once with its PI number, date
+  and PI Versions button (20.0.1.6.0; before, a download URL in the same tab left the form as
+  it was, as if the PI had only been printed).
 
 ## Master PI and back-to-back LC (several orders)
 
@@ -30,6 +34,8 @@ Depends on `sale` and `stock_delivery`. `stock_delivery` provides the product's 
   currency. Each order links to it (`master_pi_id`, once only). The PI prints the lines under a
   heading per order; the header joins the orders' references; the terms are the first order's,
   with every order's export LC and UD. **Sales > Orders > Master PIs** lists them.
+  Each merged order shows its Master PI: a **Master PI** smart button (its PI number) on the
+  order, which opens it, and the Export / LC tab (20.0.1.7.0).
 - **Actions > Record Back-to-Back LC** (list or form, also a button on the Master PI): the LC the
   customer opened (number, date, opening bank, expiry, value) written on all the selected orders
   at once (one customer only), noted in their chatter. A warning shows when the LC value is not the

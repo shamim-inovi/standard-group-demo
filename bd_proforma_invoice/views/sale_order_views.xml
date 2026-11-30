@@ -21,6 +21,13 @@
                         invisible="not pi_version_count">
                     <field name="pi_version_count" widget="statinfo" string="PI Versions"/>
                 </button>
+                <button name="action_view_master_pi" type="object" class="oe_stat_button" icon="description"
+                        invisible="not master_pi_id" help="The Master PI this order is merged into">
+                    <div class="o_field_widget o_stat_info">
+                        <span class="o_stat_value"><field name="master_pi_id" readonly="1" options="{'no_open': True}"/></span>
+                        <span class="o_stat_text">Master PI</span>
+                    </div>
+                </button>
             </div>
             <xpath expr="//list[@name='sol_list']/column[@name='product_and_description']" position="after">
                 <field name="hs_code" optional="show"/>

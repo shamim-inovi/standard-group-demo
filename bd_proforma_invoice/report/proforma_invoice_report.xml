@@ -274,4 +274,24 @@
             <t t-call="bd_proforma_invoice.report_proforma_invoice_bd_document" t-lang="doc.partner_id.lang"/>
         </t>
     </template>
+
+    <!-- A PI version's PDF as it was issued: the PDF kept on the version (attachment_use), not
+         printed again. Downloaded like a report, so the order's form reloads after (its PI number,
+         date and PI Versions button show at once). Only without its PDF: the order's PI now. -->
+    <record id="action_report_pi_version" model="ir.actions.report">
+        <field name="name">Proforma Invoice Version</field>
+        <field name="model">sale.order.pi.version</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">bd_proforma_invoice.report_pi_version</field>
+        <field name="print_report_name">(object.attachment_id.name or 'Proforma Invoice').removesuffix('.pdf')</field>
+        <field name="attachment">object.attachment_id.name</field>
+        <field name="attachment_use" eval="True"/>
+        <field name="paperformat_id" ref="paperformat_proforma_invoice_bd"/>
+    </record>
+    <template id="report_pi_version">
+        <t t-foreach="docs" t-as="pi">
+            <t t-set="doc" t-value="pi.order_id.with_context(pi_version=pi.version)"/>
+            <t t-call="bd_proforma_invoice.report_proforma_invoice_bd_document" t-lang="doc.partner_id.lang"/>
+        </t>
+    </template>
 </odoo>

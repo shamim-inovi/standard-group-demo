@@ -105,7 +105,10 @@ class TestProformaInvoice(TransactionCase):
         self.assertEqual(order.currency_id, self.usd)
 
         action = order.action_generate_pi()
-        self.assertEqual(action['type'], 'ir.actions.act_url')
+        # the kept PDF, downloaded as a report (the form reloads after: the PI shows at once)
+        self.assertEqual(action['type'], 'ir.actions.report')
+        self.assertEqual(action['report_name'], 'bd_proforma_invoice.report_pi_version')
+        self.assertEqual(action['context']['active_ids'], order.pi_version_ids.ids)
         self.assertEqual(order.pi_version_ids.version, 1)
         self.assertEqual(order.pi_date, fields.Date.context_today(order))
         self.assertRegex(order.pi_number, r'^PI/%d/\d{4}$' % order.pi_date.year)
@@ -170,6 +173,10 @@ class TestProformaInvoice(TransactionCase):
         self.assertTrue(pi.pi_number.startswith('PI/'))
         self.assertEqual(pi.order_ids, orders)
         self.assertEqual(orders.master_pi_id, pi)
+        # each order opens its Master PI (smart button)
+        for order in orders:
+            view = order.action_view_master_pi()
+            self.assertEqual((view['res_model'], view['res_id']), ('sale.master.pi', pi.id))
         self.assertEqual(pi.partner_id, self.customer)
         self.assertAlmostEqual(pi.amount_total, first.amount_total + second.amount_total)
         self.assertEqual(pi._get_pi_header()['your_ref'], 'PO-A, PO-B')
@@ -224,6 +231,9 @@ class TestProformaInvoice(TransactionCase):
         self.assertEqual(first.display_name, '%s v1' % order.pi_number)
         self.assertEqual(first.attachment_id.mimetype, 'application/pdf')
         self.assertTrue(first.attachment_id.raw.content)  # HTML in tests (no wkhtmltopdf)
+        # downloaded: the PDF kept, not printed again
+        report = self.env.ref('bd_proforma_invoice.action_report_pi_version')
+        self.assertEqual(report.retrieve_attachment(first), first.attachment_id)
         # again: no new version
         order.action_generate_pi()
         self.assertEqual(len(order.pi_version_ids), 1)

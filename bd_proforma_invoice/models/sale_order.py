@@ -199,6 +199,18 @@ class SaleOrder(models.Model):
             'view_mode': 'form',
         }
 
+    def action_view_master_pi(self):
+        """The Master PI of the order (its smart button)"""
+        self.ensure_one()
+        return {
+            'type': 'ir.actions.act_window',
+            'name': self.env._("Master PI"),
+            'res_model': 'sale.master.pi',
+            'res_id': self.master_pi_id.id,
+            'view_mode': 'form',
+            'views': [(False, 'form')],
+        }
+
     def _check_btb_lc_orders(self):
         self._check_same_customer(self.env._("Back-to-back LC"))
 

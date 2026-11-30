@@ -28,9 +28,8 @@ class SaleOrderPiVersion(models.Model):
             pi.display_name = '%s v%s' % (pi.pi_number, pi.version)
 
     def action_download(self):
+        """The PDF kept for this version, downloaded as a report: the form it is called from
+        reloads after (a URL in the same tab left the order's form as it was before Generate PI,
+        as if the PI had not been kept)"""
         self.ensure_one()
-        return {
-            'type': 'ir.actions.act_url',
-            'url': '/web/content/%s?download=true' % self.attachment_id.id,
-            'target': 'self',
-        }
+        return self.env.ref('bd_proforma_invoice.action_report_pi_version').report_action(self, config=False)
