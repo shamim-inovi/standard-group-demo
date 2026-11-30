@@ -289,6 +289,10 @@ for now, each with its **own BoM** (per 100 cartons, quantities in kg): **3 Ply 
 - **Heavy:** liner 200 + fluting 120 GSM
 
 More cartons come from the quotation's *Estimation* (Insert into Product), one variant at a time.
+A module update keeps them: the data links its sizes, grades and plies to the carton's attribute
+lines and never sets them (20.0.2.54.0; before, each update took the inserted sizes off: their
+cartons were archived, or deleted when nothing used them. The update to 20.0.2.54.0 restores the
+archived ones; a deleted one is inserted again from its saved estimation, *Insert into Product*).
 The Ply (3, 5, 7) and Size (300x200x200, 400x300x300, 500x400x400 mm) values stay for it.
 
 **Reel width (deckle): 42"** (1067 mm). The W + H side of the blank (400 mm) runs across the reel

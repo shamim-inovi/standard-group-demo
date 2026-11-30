@@ -147,23 +147,26 @@
         <field name="image_1920" type="bytes" file="standard_group_demo/static/img/carton/carton_3p_s_std.png"/>
     </record>
 
+    <!-- The values are linked, never set: the cartons the Estimation inserts (Insert into
+         Product) add their size or grade to these lines, and an update keeps them (a set would
+         take them off again and archive or delete those variants). -->
     <record id="pkg_carton_line_ply" model="product.template.attribute.line">
         <field name="product_tmpl_id" ref="pkg_product_carton"/>
         <field name="attribute_id" ref="pkg_attribute_ply"/>
         <field name="sequence">10</field>
-        <field name="value_ids" eval="[Command.set([ref('pkg_attribute_ply_3')])]"/>
+        <field name="value_ids" eval="[Command.link(ref('pkg_attribute_ply_3'))]"/>
     </record>
     <record id="pkg_carton_line_size" model="product.template.attribute.line">
         <field name="product_tmpl_id" ref="pkg_product_carton"/>
         <field name="attribute_id" ref="pkg_attribute_carton_size"/>
         <field name="sequence">20</field>
-        <field name="value_ids" eval="[Command.set([ref('pkg_attribute_carton_size_s')])]"/>
+        <field name="value_ids" eval="[Command.link(ref('pkg_attribute_carton_size_s'))]"/>
     </record>
     <record id="pkg_carton_line_grade" model="product.template.attribute.line">
         <field name="product_tmpl_id" ref="pkg_product_carton"/>
         <field name="attribute_id" ref="pkg_attribute_paper_grade"/>
         <field name="sequence">30</field>
-        <field name="value_ids" eval="[Command.set([ref('pkg_attribute_paper_grade_std'), ref('pkg_attribute_paper_grade_hvy')])]"/>
+        <field name="value_ids" eval="[Command.link(ref('pkg_attribute_paper_grade_std')), Command.link(ref('pkg_attribute_paper_grade_hvy'))]"/>
     </record>
 
     <!-- xml ids for the variants (pkg_carton_<ply>p_<size>_<grade>), used below. -->

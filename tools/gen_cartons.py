@@ -290,28 +290,31 @@ w('''
         <field name="image_1920" type="bytes" file="standard_group_demo/static/img/carton/carton_3p_s_std.png"/>
     </record>
 
+    <!-- The values are linked, never set: the cartons the Estimation inserts (Insert into
+         Product) add their size or grade to these lines, and an update keeps them (a set would
+         take them off again and archive or delete those variants). -->
     <record id="pkg_carton_line_ply" model="product.template.attribute.line">
         <field name="product_tmpl_id" ref="pkg_product_carton"/>
         <field name="attribute_id" ref="pkg_attribute_ply"/>
         <field name="sequence">10</field>
-        <field name="value_ids" eval="[Command.set([%s])]"/>
+        <field name="value_ids" eval="[%s]"/>
     </record>
     <record id="pkg_carton_line_size" model="product.template.attribute.line">
         <field name="product_tmpl_id" ref="pkg_product_carton"/>
         <field name="attribute_id" ref="pkg_attribute_carton_size"/>
         <field name="sequence">20</field>
-        <field name="value_ids" eval="[Command.set([%s])]"/>
+        <field name="value_ids" eval="[%s]"/>
     </record>
     <record id="pkg_carton_line_grade" model="product.template.attribute.line">
         <field name="product_tmpl_id" ref="pkg_product_carton"/>
         <field name="attribute_id" ref="pkg_attribute_paper_grade"/>
         <field name="sequence">30</field>
-        <field name="value_ids" eval="[Command.set([%s])]"/>
+        <field name="value_ids" eval="[%s]"/>
     </record>
 ''' % (min(v['price'] for v in variants),
-       ', '.join("ref('pkg_attribute_ply_%d')" % p for p in PLIES),
-       ', '.join("ref('pkg_attribute_carton_size_%s')" % s[0] for s in SIZES),
-       ', '.join("ref('pkg_attribute_paper_grade_%s')" % g[0] for g in GRADES)))
+       ', '.join("Command.link(ref('pkg_attribute_ply_%d'))" % p for p in PLIES),
+       ', '.join("Command.link(ref('pkg_attribute_carton_size_%s'))" % s[0] for s in SIZES),
+       ', '.join("Command.link(ref('pkg_attribute_paper_grade_%s'))" % g[0] for g in GRADES)))
 
 w('''
     <!-- xml ids for the variants (pkg_carton_<ply>p_<size>_<grade>), used below. -->

@@ -68,6 +68,9 @@ An Odoo 20 Enterprise demo for **Standard Group**, a Bangladesh corrugated carto
   Proposition > Negotiation > Won; Lost = Odoo's Lost button with carton lost reasons. A saved
   estimation moves its lead to Estimation (carton_estimation 20.0.1.14.0 `carton_lead_stage_id`).
   The saved estimation has Insert into Product too (carton_estimation 20.0.1.15.0).
+- Inserted cartons survive updates (standard_group_demo 20.0.2.54.0): `tools/gen_cartons.py` links
+  the carton attribute values (`Command.link`, never `Command.set`, which took the Estimation's
+  sizes off and archived/deleted their variants); migration 20.0.2.54.0 restores the archived ones.
 - Pricelists, in USD (deemed export, standard_group_demo 20.0.2.30.0): Standard Group Price List
   (regular, fixed carton prices) and Special Price List (5 % off it), finished goods only. Raw materials are not sold. No product has a loaded cost: a raw material
   or carton with no stock has cost 0 (migration 20.0.2.21.0) until its first receipt or MO; the
