@@ -1,15 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <data noupdate="1">
-        <!-- Standard Group is a Bangladesh company: load the Bangladesh chart of accounts.
-             It also sets the company country to Bangladesh and its currency to BDT (activated).
-             Allowed only while there is no accounting entry, hence noupdate: run once, on install. -->
-        <function model="account.chart.template" name="try_loading">
-            <value>bd</value>
-            <value eval="ref('base.main_company')"/>
-            <value eval="False"/>
-        </function>
-    </data>
+    <!-- Standard Group is a Bangladesh company: the Bangladesh chart of accounts, which also
+         sets the company country to Bangladesh and its currency to BDT. On every update: a
+         company left on another chart (the generic one in USD, which Odoo used to load after
+         it) switches while it has no journal item (models/res_company.py). -->
+    <function model="res.company" name="_sg_ensure_bd_chart" eval="[[ref('base.main_company')]]"/>
 
     <!-- Addresses (fictitious): the head office at Mohakhali is the company's address (on
          invoices, quotations and POs); the factory at Savar is where the goods are made, received

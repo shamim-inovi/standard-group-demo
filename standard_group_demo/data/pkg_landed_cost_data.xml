@@ -86,6 +86,7 @@
     <record id="pkg_supplierinfo_meghna_inbound_transport" model="product.supplierinfo">
         <field name="product_tmpl_id" ref="pkg_product_inbound_transport"/>
         <field name="partner_id" ref="pkg_vendor_meghna_transport"/>
+        <field name="currency_id" ref="base.BDT"/>
         <field name="uom_id" ref="uom.product_uom_unit"/>
         <field name="min_qty">1</field>
         <field name="price">3000.00</field>

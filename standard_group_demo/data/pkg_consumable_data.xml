@@ -70,6 +70,7 @@
     <record id="pkg_supplierinfo_square_starch" model="product.supplierinfo">
         <field name="product_tmpl_id" ref="pkg_product_starch"/>
         <field name="partner_id" ref="pkg_vendor_square"/>
+        <field name="currency_id" ref="base.BDT"/>
         <field name="sequence">10</field>
         <field name="uom_id" ref="pkg_uom_bag_25"/>
         <field name="min_qty">1</field>
@@ -79,6 +80,7 @@
     <record id="pkg_supplierinfo_square_ink_black" model="product.supplierinfo">
         <field name="product_tmpl_id" ref="pkg_product_ink_black"/>
         <field name="partner_id" ref="pkg_vendor_square"/>
+        <field name="currency_id" ref="base.BDT"/>
         <field name="sequence">10</field>
         <field name="uom_id" ref="pkg_uom_drum_20"/>
         <field name="min_qty">1</field>
@@ -88,6 +90,7 @@
     <record id="pkg_supplierinfo_square_stitching_wire" model="product.supplierinfo">
         <field name="product_tmpl_id" ref="pkg_product_stitching_wire"/>
         <field name="partner_id" ref="pkg_vendor_square"/>
+        <field name="currency_id" ref="base.BDT"/>
         <field name="sequence">10</field>
         <field name="uom_id" ref="pkg_uom_coil_25"/>
         <field name="min_qty">1</field>
@@ -97,6 +100,7 @@
     <record id="pkg_supplierinfo_bashundhara_starch" model="product.supplierinfo">
         <field name="product_tmpl_id" ref="pkg_product_starch"/>
         <field name="partner_id" ref="pkg_vendor_bashundhara"/>
+        <field name="currency_id" ref="base.BDT"/>
         <field name="sequence">15</field>
         <field name="uom_id" ref="pkg_uom_bag_25"/>
         <field name="min_qty">1</field>
@@ -106,6 +110,7 @@
     <record id="pkg_supplierinfo_bashundhara_ink_black" model="product.supplierinfo">
         <field name="product_tmpl_id" ref="pkg_product_ink_black"/>
         <field name="partner_id" ref="pkg_vendor_bashundhara"/>
+        <field name="currency_id" ref="base.BDT"/>
         <field name="sequence">15</field>
         <field name="uom_id" ref="pkg_uom_drum_20"/>
         <field name="min_qty">1</field>
@@ -115,6 +120,7 @@
     <record id="pkg_supplierinfo_bashundhara_stitching_wire" model="product.supplierinfo">
         <field name="product_tmpl_id" ref="pkg_product_stitching_wire"/>
         <field name="partner_id" ref="pkg_vendor_bashundhara"/>
+        <field name="currency_id" ref="base.BDT"/>
         <field name="sequence">15</field>
         <field name="uom_id" ref="pkg_uom_coil_25"/>
         <field name="min_qty">1</field>

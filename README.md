@@ -20,9 +20,12 @@ venv/odoo-20/bin/python server/odoo-20/odoo-bin -c conf/standard_group.conf -i s
 Then open <http://localhost:8073> (database `standard_group-20`, login `admin` / `admin`).
 From the database manager, pick *Bangladesh* as the country when creating the database.
 
-`data/pkg_company_data.xml` also loads the Bangladesh chart when the module is installed on a
-database that already has Accounting. On a brand-new database created *without* a country, Odoo
-loads its generic chart after all modules and overrides it: create the database as above.
+`data/pkg_company_data.xml` loads the Bangladesh chart (BDT) on install and on every update
+(`models/res_company.py`, 20.0.2.50.0), whatever the country of the database: it drops the
+generic chart (USD) that Odoo would load after all modules, and switches a company left on
+another chart while it has no journal item (Odoo refuses to change the currency after). The
+local vendors' prices (Square, Bashundhara, Meghna Transport) are in BDT, the foreign ones in
+USD at 122 BDT per USD (a rate added when missing).
 
 ## Sales settings: terms and credit limit
 

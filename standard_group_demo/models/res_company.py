@@ -1,7 +1,11 @@
+import logging
+
 from markupsafe import Markup
 
 from odoo import fields, models
 from odoo.tools import is_html_empty
+
+_logger = logging.getLogger(__name__)
 
 # Default credit limit of a customer: 50 lakh BDT, about 41,000 USD (at 122 BDT per USD), in
 # the company currency (another currency: converted from BDT)
@@ -30,6 +34,31 @@ control (strikes, hartal, port congestion, fire, flood, power failure, governmen
 
 class ResCompany(models.Model):
     _inherit = 'res.company'
+
+    def _sg_ensure_bd_chart(self):
+        """The Bangladesh chart of accounts, and so the BDT currency, on every update
+        (pkg_company_data.xml). When account is installed with this module, Odoo defers loading
+        a chart it guessed (the generic one, in USD) to the end of the install: it would replace
+        the Bangladesh one, so it is dropped. A company on another chart switches to the
+        Bangladesh one while it has no journal items (Odoo refuses after)."""
+        registry = self.env.registry
+        if hasattr(registry, '_auto_install_template'):
+            del registry._auto_install_template
+        bdt = self.env.ref('base.BDT')
+        for company in self.sudo():
+            if company.chart_template == 'bd' and company.currency_id == bdt:
+                continue
+            if company.root_id._existing_accounting():
+                _logger.warning("%s has journal items: its chart of accounts (%s, %s) stays",
+                                company.name, company.chart_template, company.currency_id.name)
+                continue
+            self.env['account.chart.template'].try_loading('bd', company)
+            if company.currency_id != bdt:
+                company.currency_id = bdt
+            # the default credit limit was in the old currency: filled again in BDT
+            company.account_credit_limit = 0
+            from ..hooks import ensure_usd_rate
+            ensure_usd_rate(self.env, company)
 
     def _sg_setup_sales_settings(self):
         """Sales/Invoicing settings, run on every update (pkg_company_data.xml): Default Terms &
