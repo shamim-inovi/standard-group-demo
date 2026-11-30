@@ -62,4 +62,8 @@
             'manufacture_steps': 'pbm_sam',
         }"/>
     </function>
+
+    <!-- Sales settings: Default Terms & Conditions and Sales Credit Limit (models/res_company.py) -->
+    <function model="res.company" name="_sg_setup_sales_settings"
+              eval="[[ref('base.main_company')]]"/>
 </odoo>

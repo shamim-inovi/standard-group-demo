@@ -56,6 +56,9 @@ An Odoo 20 Enterprise demo for **Standard Group**, a Bangladesh corrugated carto
   packing/COA. Quality Managers (the admin) can validate without them (Odoo's rule).
 - Foreign vendor prices per ton for every raw material (standard_group_demo 20.0.2.48.0): reels,
   starch, ink (3,750 USD/t), wire (1,280 USD/t); consumed in kg. Ton added to the consumables' units.
+- Sales settings (standard_group_demo 20.0.2.49.0, `models/res_company.py`, called from
+  `pkg_company_data.xml` on every update): Default Terms & Conditions (a note, filled when empty)
+  and Sales Credit Limit (default 5,000,000 BDT / 41,000 USD, filled when 0).
 - Pricelists, in USD (deemed export, standard_group_demo 20.0.2.30.0): Standard Group Price List
   (regular, fixed carton prices) and Special Price List (5 % off it), finished goods only. Raw materials are not sold. No product has a loaded cost: a raw material
   or carton with no stock has cost 0 (migration 20.0.2.21.0) until its first receipt or MO; the

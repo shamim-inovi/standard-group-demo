@@ -24,6 +24,20 @@ From the database manager, pick *Bangladesh* as the country when creating the da
 database that already has Accounting. On a brand-new database created *without* a country, Odoo
 loads its generic chart after all modules and overrides it: create the database as above.
 
+## Sales settings: terms and credit limit
+
+Set on install and on every update (`data/pkg_company_data.xml`, `models/res_company.py`,
+20.0.2.49.0), like Sales / Invoicing > Settings:
+
+- **Default Terms & Conditions** on, as a note: Standard Group's terms (price validity, payment by
+  back-to-back L/C, specification, ±10 % quantity tolerance, delivery, 7-day claims, force
+  majeure, Dhaka jurisdiction) are put on every new quotation and invoice.
+- **Sales Credit Limit** on, default limit per customer 50 lakh BDT (41,000 in a USD company):
+  a quotation or invoice over the customer's limit shows a warning (it does not block). Each
+  customer can have their own limit (contact > Invoicing tab).
+
+Only filled when empty: terms or a default limit changed in Odoo stay after an update.
+
 ## Paper reels (liner and fluting)
 
 One product, **Kraft Paper Reel** (Raw Materials), **imported only**: from China (Huaxin)
