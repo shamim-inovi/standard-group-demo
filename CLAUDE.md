@@ -39,6 +39,8 @@ An Odoo 20 Enterprise demo for **Standard Group**, a Bangladesh corrugated carto
   `tools/gen_cartons.py`: keep both alike), price, amount; Insert into Product (only that one
   variant, with its BoM and pricelist price) or into the quotation. Configured in Sales settings
   (set by `standard_group_demo/data/pkg_carton_estimation_data.xml`). Its README.
+- Settings on every update (`data/pkg_company_data.xml`, implied by base.group_user): Storage
+  Locations, Multi-Step Routes, Variants (standard_group_demo 20.0.2.53.0).
 - Main warehouse in 3 steps (standard_group_demo 20.0.2.43.0, `data/pkg_company_data.xml`, written
   on every update): receive/QC/store, pick/pack/deliver, pick components/manufacture/store.
 - Import route (standard_group_demo 20.0.2.44.0, `data/pkg_import_route_data.xml`,
