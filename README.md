@@ -48,6 +48,8 @@ Proposition > Negotiation > Won** (Odoo's Qualified becomes Estimation; each sta
 requirements show as a tooltip). Lost is not a stage in Odoo: the lead's **Lost** button
 archives it with a reason (carton reasons added: price higher than competitor, lead time,
 specification/quality, LC/payment terms, buyer's order cancelled); the **Lost** filter lists them.
+Saving a carton Estimation from a lead moves the lead to **Estimation** (forward only;
+carton_estimation 20.0.1.14.0, its *Lead Stage at Estimation* setting, 20.0.2.52.0).
 
 ## Paper reels (liner and fluting)
 

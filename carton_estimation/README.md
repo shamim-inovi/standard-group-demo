@@ -49,6 +49,10 @@ The **Estimation** button on a quotation (draft or sent) or a lead / opportunity
   widths compared and the drawing. Sales > Orders > Carton Estimations, and the **Estimations**
   smart button of the lead and the quotation. Saving again from the same Estimation updates it.
   Sales users read and create them, Sales managers delete them.
+- **Insert into Product** on the saved estimation (while it has no carton product): the same as
+  the Estimation's, the variant with its BoM and price (20.0.1.15.0).
+- **Lead stage**: a new estimation of a lead moves the lead to the *Lead Stage at Estimation*
+  (settings), forward only: a lead in a later stage, won or lost stays (20.0.1.14.0).
 - **Send to Customer** (from a lead, or the saved estimation's form): the lead's email composer,
   a message in its chatter to its customer (created from the lead's contact when missing), with
   only the carton's description, quantity, price per piece, total price, weight per piece, total
@@ -109,6 +113,7 @@ papers chosen, and wide enough for the blank.
 Go to **Sales > Configuration > Settings > Carton Estimation** and set:
 - the carton product and its ply, size and paper grade attributes;
 - the carton pricelist, the code prefix and the default markup on cost;
+- the lead stage an estimation moves its lead to (empty: none);
 - the paper reel product, the liner and fluting values, and its GSM and reel width attributes;
 - the starch, ink, wire and scrap products.
 `standard_group_demo` sets these for its cartons.

@@ -16,6 +16,7 @@
                             <div class="row"><label for="carton_pricelist_id" class="col-lg-5 o_light_label"/><field name="carton_pricelist_id"/></div>
                             <div class="row"><label for="carton_code_prefix" class="col-lg-5 o_light_label"/><field name="carton_code_prefix"/></div>
                             <div class="row"><label for="carton_margin" class="col-lg-5 o_light_label"/><field name="carton_margin"/></div>
+                            <div class="row"><label for="carton_lead_stage_id" class="col-lg-5 o_light_label"/><field name="carton_lead_stage_id"/></div>
                         </div>
                     </setting>
                     <setting string="Materials" help="The paper reels and the other materials of the BoM">

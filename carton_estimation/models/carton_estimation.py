@@ -79,7 +79,21 @@ class CartonEstimation(models.Model):
         for vals in vals_list:
             if vals.get('name', 'New') == 'New':
                 vals['name'] = self.env['ir.sequence'].next_by_code('carton.estimation') or 'New'
-        return super().create(vals_list)
+        estimations = super().create(vals_list)
+        estimations._move_lead_to_estimation_stage()
+        return estimations
+
+    def _move_lead_to_estimation_stage(self):
+        """The lead of a new estimation goes to the company's estimation stage (Sales settings),
+        forward only: a lead already further (or won, or lost) stays"""
+        for estimation in self.filtered('lead_id'):
+            stage = estimation.company_id.carton_lead_stage_id
+            lead = estimation.lead_id
+            if not stage or not lead.active or lead.stage_id == stage or lead.stage_id.is_won:
+                continue
+            if lead.stage_id and lead.stage_id.sequence >= stage.sequence:
+                continue
+            lead.stage_id = stage
 
     @api.depends('company_id', 'sale_currency_id')
     def _compute_foreign_currency(self):
@@ -239,6 +253,20 @@ class CartonEstimation(models.Model):
         if currency == self.sale_currency_id and self.exchange_rate:
             return price / self.exchange_rate
         return self.currency_id._convert(price, currency, self.company_id, fields.Date.context_today(self))
+
+    def action_insert_product(self):
+        """The carton of this estimation in the products: its variant, with its BoM and price,
+        created when new (as the Estimation's Insert into Product)"""
+        self.ensure_one()
+        variant, created = self._wizard()._ensure_product()
+        self.variant_id = variant
+        message = (self.env._("Carton created, with its BoM: %s", variant.display_name) if created
+                   else self.env._("The carton exists already: %s", variant.display_name))
+        return {
+            'type': 'ir.actions.client',
+            'tag': 'display_notification',
+            'params': {'type': 'success', 'message': message, 'next': {'type': 'ir.actions.client', 'tag': 'soft_reload'}},
+        }
 
     def action_customer_offer(self):
         """Record the price the customer asks for (a counter-offer to the estimation sent)"""

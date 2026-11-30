@@ -306,6 +306,39 @@ class TestCartonEstimation(TransactionCase):
         self.assertEqual(lead.carton_estimation_count, 2)
         self.assertEqual(other.estimation_id.variant_id, other._find_variant())
 
+    def test_lead_stage(self):
+        """A saved estimation moves its lead to the estimation stage, never back"""
+        Stage = self.env['crm.stage']
+        new, estimation_stage, proposition = (Stage.create({'name': name, 'sequence': seq})
+                                              for name, seq in (('T New', 1), ('T Estimation', 2), ('T Proposition', 3)))
+        self.env.company.carton_lead_stage_id = estimation_stage
+        lead = self.env['crm.lead'].create({'name': 'Boxes', 'type': 'opportunity', 'stage_id': new.id})
+        self._wizard((300, 200, 200), '3 Ply', '150', '100', record=lead).save().action_save()
+        self.assertEqual(lead.stage_id, estimation_stage)
+        lead.stage_id = proposition
+        self._wizard((400, 300, 300), '3 Ply', '150', '100', record=lead).save().action_save()
+        self.assertEqual(lead.stage_id, proposition, "not back to an earlier stage")
+        self.env.company.carton_lead_stage_id = False
+        other = self.env['crm.lead'].create({'name': 'More boxes', 'type': 'opportunity', 'stage_id': new.id})
+        self._wizard((300, 200, 200), '3 Ply', '150', '100', record=other).save().action_save()
+        self.assertEqual(other.stage_id, new, "no stage set: the lead stays")
+
+    def test_insert_product_from_saved(self):
+        """The saved estimation's Insert into Product: the carton with its BoM, as the Estimation's"""
+        wizard = self._wizard((500, 400, 300), '3 Ply', '150', '100').save()
+        estimation = wizard._save_estimation()
+        self.assertFalse(estimation.variant_id)
+        action = estimation.action_insert_product()
+        self.assertEqual(action['tag'], 'display_notification')
+        variant = estimation.variant_id
+        self.assertTrue(variant)
+        self.assertEqual(variant, wizard._find_variant())
+        self.assertTrue(self.env['mrp.bom']._bom_find(variant)[variant])
+        self.assertIn('created', action['params']['message'])
+        estimation.variant_id = False
+        self.assertIn('exists already', estimation.action_insert_product()['params']['message'])
+        self.assertEqual(estimation.variant_id, variant)
+
     def test_scrap_worth_more(self):
         """A wrong scrap price (worth more than the materials): a warning, no crash"""
         self.env.company.carton_scrap_product_id.lst_price = 5000.0

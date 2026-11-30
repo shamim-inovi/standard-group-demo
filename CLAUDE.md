@@ -63,7 +63,9 @@ An Odoo 20 Enterprise demo for **Standard Group**, a Bangladesh corrugated carto
   `pkg_company_data.xml` on every update): Default Terms & Conditions (a note, filled when empty)
   and Sales Credit Limit (default 5,000,000 BDT / 41,000 USD, filled when 0).
 - CRM stages (standard_group_demo 20.0.2.51.0, `data/pkg_crm_data.xml`): New > Estimation >
-  Proposition > Negotiation > Won; Lost = Odoo's Lost button with carton lost reasons.
+  Proposition > Negotiation > Won; Lost = Odoo's Lost button with carton lost reasons. A saved
+  estimation moves its lead to Estimation (carton_estimation 20.0.1.14.0 `carton_lead_stage_id`).
+  The saved estimation has Insert into Product too (carton_estimation 20.0.1.15.0).
 - Pricelists, in USD (deemed export, standard_group_demo 20.0.2.30.0): Standard Group Price List
   (regular, fixed carton prices) and Special Price List (5 % off it), finished goods only. Raw materials are not sold. No product has a loaded cost: a raw material
   or carton with no stock has cost 0 (migration 20.0.2.21.0) until its first receipt or MO; the

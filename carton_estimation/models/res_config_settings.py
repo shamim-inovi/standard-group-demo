@@ -20,3 +20,4 @@ class ResConfigSettings(models.TransientModel):
     carton_pricelist_id = fields.Many2one(related='company_id.carton_pricelist_id', readonly=False)
     carton_code_prefix = fields.Char(related='company_id.carton_code_prefix', readonly=False)
     carton_margin = fields.Float(related='company_id.carton_margin', readonly=False)
+    carton_lead_stage_id = fields.Many2one(related='company_id.carton_lead_stage_id', readonly=False)

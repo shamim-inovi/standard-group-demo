@@ -28,5 +28,9 @@ class ResCompany(models.Model):
     carton_pricelist_id = fields.Many2one('product.pricelist', string="Carton Pricelist",
                                           help="Where a new carton gets its price (fixed price of the variant).")
     carton_code_prefix = fields.Char(string="Carton Code Prefix", help="e.g. FG-CTN: FG-CTN-3P-600X500X400-L180F120")
+    carton_lead_stage_id = fields.Many2one(
+        'crm.stage', string="Lead Stage at Estimation",
+        help="An estimation saved for a lead moves it to this stage (never back: a lead in a later "
+             "stage or won stays). Empty: the lead stays where it is.")
     carton_margin = fields.Float(string="Default Markup on Cost (%)", default=50.0,
                                  help="The Estimation's default markup: price = cost x (1 + markup)")

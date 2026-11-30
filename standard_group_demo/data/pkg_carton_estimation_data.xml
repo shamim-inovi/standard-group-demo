@@ -21,6 +21,7 @@
             'carton_pricelist_id': ref('pkg_pricelist'),
             'carton_code_prefix': 'FG-CTN',
             'carton_margin': 50.0,
+            'carton_lead_stage_id': ref('crm.stage_lead2'),
         }"/>
     </function>
 </odoo>
