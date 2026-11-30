@@ -204,12 +204,16 @@ replenishment buys those locally, an import is a PO to that vendor.
 | Huaxin (China) | Fluting 100 / 120 GSM, every reel width | t | 530 / 560 | 1 t | 35 days |
 | Klang Valley (Malaysia) | Liner 150 / 200 GSM, every reel width | t | 715 / 745 | 1 t | 21 days |
 | Klang Valley (Malaysia) | Fluting 100 / 120 GSM, every reel width | t | 540 / 575 | 1 t | 21 days |
-| Straits (Singapore) | Flexo Ink - Black | Drum (20 kg) | 75 | 1 drum | 21 days |
-| Straits (Singapore) | Stitching Wire | Coil (25 kg) | 32 | 1 coil | 21 days |
+| Straits (Singapore) | Flexo Ink - Black | t | 3,750 | 1 t | 21 days |
+| Straits (Singapore) | Stitching Wire | t | 1,280 | 1 t | 21 days |
 | Chonburi (Thailand) | Corrugation Starch | t | 590 | 1 t | 28 days |
 
 Paper prices are CIF Chattogram. Ink, wire and starch are a little under Square's price, at
-122 BDT per USD (about 4-5 % less).
+122 BDT per USD (about 4-5 % less). Every raw material is imported per metric ton and consumed
+in kg, its unit (BoMs, stock, lots); the PO line converts (1 t = 1,000 kg received). Ink and wire
+were per drum and coil before 20.0.2.48.0 (75 USD a 20 kg drum = 3,750 USD/t, 32 USD a 25 kg
+coil = 1,280 USD/t). The local suppliers still sell by the pack; Ton is also a unit of the
+consumables, to buy any of them per ton.
 
 ## Reordering rules
 
@@ -230,7 +234,7 @@ the nightly scheduler to order it):
 | Flexo Ink - Black | 60 | 200 | Square | drum 20 kg |
 | Stitching Wire | 50 | 250 | Square | coil 25 kg |
 
-The importers sell from 1 t, 1 drum or 1 coil (20.0.2.27.0); the 20.0.2.28.0 update lowers the
+The importers sell from 1 t (20.0.2.48.0; 1 drum or 1 coil from 20.0.2.27.0); the 20.0.2.28.0 update lowers the
 paper levels to these. With no stock, ordering all of them
 gives 2 RFQs: Huaxin in USD (12 paper lines) and Square (starch, ink, wire). To buy the paper from
 Malaysia instead, change the rule's vendor, or make the PO to Klang Valley. The 20.0.2.26.0 update

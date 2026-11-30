@@ -376,15 +376,17 @@
         <field name="delay">21</field>
     </record>
 
-    <!-- Ink and wire per pack (Singapore, 21 days), starch per metric ton (Thailand, 28 days) -->
+    <!-- Every raw material is imported per metric ton, from 1 t, and consumed in kg (its unit):
+         ink and wire from Singapore (21 days; 3,750 and 1,280 USD/t, i.e. 75 USD a 20 kg drum
+         and 32 USD a 25 kg coil), starch from Thailand (28 days) -->
     <record id="pkg_supplierinfo_sg_straits_ink_black" model="product.supplierinfo">
         <field name="product_tmpl_id" ref="pkg_product_ink_black"/>
         <field name="partner_id" ref="pkg_vendor_sg_straits"/>
         <field name="sequence">20</field>
         <field name="currency_id" ref="base.USD"/>
-        <field name="uom_id" ref="pkg_uom_drum_20"/>
+        <field name="uom_id" ref="uom.product_uom_ton"/>
         <field name="min_qty">1</field>
-        <field name="price">75.00</field>
+        <field name="price">3750.00</field>
         <field name="delay">21</field>
     </record>
     <record id="pkg_supplierinfo_sg_straits_stitching_wire" model="product.supplierinfo">
@@ -392,9 +394,9 @@
         <field name="partner_id" ref="pkg_vendor_sg_straits"/>
         <field name="sequence">20</field>
         <field name="currency_id" ref="base.USD"/>
-        <field name="uom_id" ref="pkg_uom_coil_25"/>
+        <field name="uom_id" ref="uom.product_uom_ton"/>
         <field name="min_qty">1</field>
-        <field name="price">32.00</field>
+        <field name="price">1280.00</field>
         <field name="delay">21</field>
     </record>
     <record id="pkg_supplierinfo_th_chonburi_starch" model="product.supplierinfo">
