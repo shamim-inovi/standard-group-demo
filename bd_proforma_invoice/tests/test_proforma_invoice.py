@@ -179,6 +179,10 @@ class TestProformaInvoice(TransactionCase):
             self.assertEqual((view['res_model'], view['res_id']), ('sale.master.pi', pi.id))
         self.assertEqual(pi.partner_id, self.customer)
         self.assertAlmostEqual(pi.amount_total, first.amount_total + second.amount_total)
+        # the Order Lines tab: the goods of both orders
+        self.assertEqual(pi.line_ids, orders.order_line.filtered(lambda l: not l.display_type))
+        self.assertEqual(pi.line_ids.order_id, orders)
+        self.env['sale.master.pi'].get_views([(False, 'form')])
         self.assertEqual(pi._get_pi_header()['your_ref'], 'PO-A, PO-B')
         self.assertEqual([g[0].split(' ')[0] for g in pi._get_pi_line_groups()], [first.name, second.name])
         terms = ' '.join(text for text, _items in pi._get_pi_terms())

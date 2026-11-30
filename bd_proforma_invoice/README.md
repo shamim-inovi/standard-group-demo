@@ -35,7 +35,8 @@ Depends on `sale` and `stock_delivery`. `stock_delivery` provides the product's 
   heading per order; the header joins the orders' references; the terms are the first order's,
   with every order's export LC and UD. **Sales > Orders > Master PIs** lists them.
   Each merged order shows its Master PI: a **Master PI** smart button (its PI number) on the
-  order, which opens it, and the Export / LC tab (20.0.1.7.0).
+  order, which opens it, and the Export / LC tab (20.0.1.7.0). The Master PI's **Order Lines**
+  tab lists the lines of all its orders (product, HS code, quantity, price, amount; 20.0.1.8.0).
 - **Actions > Record Back-to-Back LC** (list or form, also a button on the Master PI): the LC the
   customer opened (number, date, opening bank, expiry, value) written on all the selected orders
   at once (one customer only), noted in their chatter. A warning shows when the LC value is not the

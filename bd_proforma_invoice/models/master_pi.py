@@ -29,6 +29,8 @@ class SaleMasterPi(models.Model):
     lc_opening_bank_id = fields.Many2one('res.partner.bank', compute='_compute_pi_values')
     lc_advising_bank_id = fields.Many2one('res.partner.bank', compute='_compute_pi_values')
     order_line = fields.Many2many('sale.order.line', compute='_compute_pi_values')
+    # the goods of its orders (no section or note), for the Order Lines tab
+    line_ids = fields.Many2many('sale.order.line', string="Order Lines", compute='_compute_pi_values')
 
     @api.depends('order_ids.amount_untaxed', 'order_ids.amount_tax', 'order_ids.amount_total')
     def _compute_amounts(self):
@@ -53,6 +55,7 @@ class SaleMasterPi(models.Model):
             pi.lc_opening_bank_id = first.lc_opening_bank_id
             pi.lc_advising_bank_id = first.lc_advising_bank_id
             pi.order_line = pi.order_ids.order_line
+            pi.line_ids = pi.order_line.filtered(lambda line: not line.display_type)
 
     @api.model_create_multi
     def create(self, vals_list):

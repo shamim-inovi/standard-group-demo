@@ -65,6 +65,22 @@
                                 </list>
                             </field>
                         </page>
+                        <page string="Order Lines" name="order_lines">
+                            <field name="line_ids">
+                                <list>
+                                    <field name="order_id" string="Sales Order"/>
+                                    <field name="product_id"/>
+                                    <field name="name" optional="hide"/>
+                                    <field name="hs_code" optional="show"/>
+                                    <field name="product_uom_qty" string="Quantity" sum="Total"/>
+                                    <field name="product_uom_id" string="Unit" groups="uom.group_uom"/>
+                                    <field name="currency_id" column_invisible="1"/>
+                                    <field name="price_unit"/>
+                                    <field name="tax_ids" widget="many2many_tags" optional="hide"/>
+                                    <field name="price_subtotal" string="Amount" sum="Total"/>
+                                </list>
+                            </field>
+                        </page>
                         <page string="Notes" name="notes">
                             <field name="note" placeholder="Printed under the terms (the terms come from the first order)"/>
                         </page>
