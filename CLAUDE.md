@@ -51,6 +51,9 @@ An Odoo 20 Enterprise demo for **Standard Group**, a Bangladesh corrugated carto
 - Lot numbers per variant (standard_group_demo 20.0.2.46.0, `models/product.py`): `lot_code` on
   products (KPR, STA, INK, WIR) and attribute values (Liner L, Fluting F); `product.product.
   lot_sequence_id` stored per variant (prefix KPR-L-150-42-, padding 5), so Generate Lots fills it.
+- Quality checks at WH/Quality Control (standard_group_demo 20.0.2.47.0, depends `quality_control`,
+  `data/pkg_quality_data.xml`): reel condition per lot, moisture, GSM, deckle, strength; consumables'
+  packing/COA. Quality Managers (the admin) can validate without them (Odoo's rule).
 - Pricelists, in USD (deemed export, standard_group_demo 20.0.2.30.0): Standard Group Price List
   (regular, fixed carton prices) and Special Price List (5 % off it), finished goods only. Raw materials are not sold. No product has a loaded cost: a raw material
   or carton with no stock has cost 0 (migration 20.0.2.21.0) until its first receipt or MO; the

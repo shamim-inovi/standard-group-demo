@@ -121,6 +121,22 @@ Automatic Currency Rates** to keep it up to date.
   usance, local or foreign supplier) is checked at confirmation and deducted; a usual purchase
   (no LC Type) is not. On the import route the deduction is at Customs Release.
 
+### Quality checks (WH/Quality Control)
+
+The Quality Control step of every raw material receipt (imported or local) asks for its checks
+(20.0.2.47.0, `quality_control`, `data/pkg_quality_data.xml`); the transfer is not validated
+before they are done (a Quality Manager may skip them, as in Odoo), a failed check raises a
+quality alert.
+
+| Check | Products | Per | Type |
+| --- | --- | --- | --- |
+| Reel condition (wrapper, water, core, edges, reel number) | Kraft paper reels | reel (lot) | Pass/Fail |
+| Moisture | reels | sample reel | 6 to 9 % (norm 7.5) |
+| GSM deviation | reels | sample reel | -4 to +4 % |
+| Deckle width deviation | reels | sample reel | -3 to +3 mm |
+| Strength test (bursting / RCT vs the mill test certificate) | reels | product | Pass/Fail |
+| Packing, labels and certificate of analysis | starch, ink, wire | product | Pass/Fail |
+
 ### Lot numbers
 
 Generate Lots (a receipt's Detailed Operations) fills the first lot number by itself, and it can

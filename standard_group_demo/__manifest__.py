@@ -8,7 +8,7 @@ Odoo.sh production build.
     """,
     'author': "Shamim Hossen",
     'category': 'Hidden',
-    'version': '20.0.2.46.0',
+    'version': '20.0.2.47.0',
     'license': 'LGPL-3',
     'depends': [
         'contacts',
@@ -27,6 +27,7 @@ Odoo.sh production build.
         'sale_price_margin',  # Action > Update Sales Price: cost + margin % (in this repo)
         'bd_proforma_invoice',  # Proforma Invoice for local back-to-back LC (in this repo)
         'standardmh_bond_license',  # customs bond license: raw material receipts deducted (in this repo)
+        'quality_control',  # quality checks at WH/Quality Control (3-step receipt)
         'order_document_folder',  # a Documents folder per SO / PO with its files (in this repo)
     ],
     'data': [
@@ -41,6 +42,8 @@ Odoo.sh production build.
         'data/pkg_vendor_foreign_data.xml',
         # import route: on sea, Chattogram port, customs, road, then WH/Input (foreign suppliers)
         'data/pkg_import_route_data.xml',
+        # quality checks at WH/Quality Control: reels (condition, moisture, GSM, deckle, strength), consumables
+        'data/pkg_quality_data.xml',
         # reordering rules (min/max in kg, Buy) for every raw material
         'data/pkg_orderpoint_data.xml',
         # landed cost services (transport, sea freight, marine insurance, C&F, import duty)

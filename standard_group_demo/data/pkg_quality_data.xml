@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Quality checks at WH/Quality Control (3-step receipt: Input > Quality Control > Stock),
+         for every receipt of raw materials, imported or local. The transfer cannot be validated
+         before its checks are done; a failed check raises a quality alert.
+         Kraft paper reels: each reel's condition (one check per reel, i.e. per lot), moisture,
+         GSM and deckle on a sample reel, the strength against the mill test certificate.
+         Starch, ink, wire: packing, labels and certificate of analysis. -->
+
+    <record id="pkg_quality_reel_condition" model="quality.point">
+        <field name="title">Reel condition</field>
+        <field name="sequence">10</field>
+        <field name="test_type_id" ref="quality_control.test_type_passfail"/>
+        <field name="measure_on">move_line</field>
+        <field name="picking_type_ids" model="stock.warehouse"
+               eval="[Command.set([obj(ref('stock.warehouse0')).qc_type_id.id])]"/>
+        <field name="product_ids" model="product.template"
+               eval="[Command.set(obj(ref('pkg_product_paper_reel')).product_variant_ids.ids)]"/>
+        <field name="note"><![CDATA[<p>For each reel (lot):</p><ul>
+<li>wrapper and end caps intact, no water marks or wet patches;</li>
+<li>core not crushed, reel round, no telescoping;</li>
+<li>edges not cut or dented;</li>
+<li>reel number stencilled on the reel = the lot (packing list).</li></ul>]]></field>
+        <field name="failure_message"><![CDATA[<p>Keep the reel apart, take photos and raise a quality alert for the supplier (and the insurer if damaged in transit).</p>]]></field>
+    </record>
+
+    <record id="pkg_quality_reel_moisture" model="quality.point">
+        <field name="title">Moisture</field>
+        <field name="sequence">20</field>
+        <field name="test_type_id" ref="quality_control.test_type_measure"/>
+        <field name="measure_on">product</field>
+        <field name="norm">7.5</field>
+        <field name="tolerance_min">6</field>
+        <field name="tolerance_max">9</field>
+        <field name="norm_unit">%</field>
+        <field name="picking_type_ids" model="stock.warehouse"
+               eval="[Command.set([obj(ref('stock.warehouse0')).qc_type_id.id])]"/>
+        <field name="product_ids" model="product.template"
+               eval="[Command.set(obj(ref('pkg_product_paper_reel')).product_variant_ids.ids)]"/>
+        <field name="note"><![CDATA[<p>Moisture meter on a sample reel, three readings across the width: enter the average.</p>]]></field>
+        <field name="failure_message"><![CDATA[<p>Out of 6-9 %: wet paper delaminates on the corrugator, dry paper cracks. Hold the delivery and inform the supplier.</p>]]></field>
+    </record>
+
+    <record id="pkg_quality_reel_gsm" model="quality.point">
+        <field name="title">GSM deviation</field>
+        <field name="sequence">30</field>
+        <field name="test_type_id" ref="quality_control.test_type_measure"/>
+        <field name="measure_on">product</field>
+        <field name="norm">0</field>
+        <field name="tolerance_min">-4</field>
+        <field name="tolerance_max">4</field>
+        <field name="norm_unit">%</field>
+        <field name="picking_type_ids" model="stock.warehouse"
+               eval="[Command.set([obj(ref('stock.warehouse0')).qc_type_id.id])]"/>
+        <field name="product_ids" model="product.template"
+               eval="[Command.set(obj(ref('pkg_product_paper_reel')).product_variant_ids.ids)]"/>
+        <field name="note"><![CDATA[<p>Cut 100 cm² samples from a sample reel and weigh them: GSM = grams x 100. Enter the deviation from the reel's GSM in % ((measured - nominal) / nominal x 100).</p>]]></field>
+        <field name="failure_message"><![CDATA[<p>Over ±4 %: the carton weights and costs are wrong. Claim against the supplier.</p>]]></field>
+    </record>
+
+    <record id="pkg_quality_reel_deckle" model="quality.point">
+        <field name="title">Deckle width deviation</field>
+        <field name="sequence">40</field>
+        <field name="test_type_id" ref="quality_control.test_type_measure"/>
+        <field name="measure_on">product</field>
+        <field name="norm">0</field>
+        <field name="tolerance_min">-3</field>
+        <field name="tolerance_max">3</field>
+        <field name="norm_unit">mm</field>
+        <field name="picking_type_ids" model="stock.warehouse"
+               eval="[Command.set([obj(ref('stock.warehouse0')).qc_type_id.id])]"/>
+        <field name="product_ids" model="product.template"
+               eval="[Command.set(obj(ref('pkg_product_paper_reel')).product_variant_ids.ids)]"/>
+        <field name="note"><![CDATA[<p>Measure the width of a sample reel with a tape: enter the difference from the deckle (42" = 1067 mm, 48" = 1219 mm, 54" = 1372 mm) in mm.</p>]]></field>
+        <field name="failure_message"><![CDATA[<p>A narrow reel does not cover the corrugator's width: keep it apart and inform planning.</p>]]></field>
+    </record>
+
+    <record id="pkg_quality_reel_strength" model="quality.point">
+        <field name="title">Strength test (mill test certificate)</field>
+        <field name="sequence">50</field>
+        <field name="test_type_id" ref="quality_control.test_type_passfail"/>
+        <field name="measure_on">product</field>
+        <field name="picking_type_ids" model="stock.warehouse"
+               eval="[Command.set([obj(ref('stock.warehouse0')).qc_type_id.id])]"/>
+        <field name="product_ids" model="product.template"
+               eval="[Command.set(obj(ref('pkg_product_paper_reel')).product_variant_ids.ids)]"/>
+        <field name="note"><![CDATA[<p>Lab test of a sample: <b>liner</b> bursting strength, <b>fluting</b> ring crush (RCT). Compare with the supplier's mill test certificate and the purchase specification.</p>]]></field>
+        <field name="failure_message"><![CDATA[<p>Below the specification: the cartons will not hold their stacking load. Hold the delivery and raise a quality alert.</p>]]></field>
+    </record>
+
+    <record id="pkg_quality_consumable_packing" model="quality.point">
+        <field name="title">Packing, labels and certificate of analysis</field>
+        <field name="sequence">60</field>
+        <field name="test_type_id" ref="quality_control.test_type_passfail"/>
+        <field name="measure_on">product</field>
+        <field name="picking_type_ids" model="stock.warehouse"
+               eval="[Command.set([obj(ref('stock.warehouse0')).qc_type_id.id])]"/>
+        <field name="product_ids" model="product.template"
+               eval="[Command.set((obj(ref('pkg_product_starch')) | obj(ref('pkg_product_ink_black')) | obj(ref('pkg_product_stitching_wire'))).product_variant_ids.ids)]"/>
+        <field name="note"><![CDATA[<p>Bags, drums or coils sealed and dry; label with the product, batch and expiry date (not expired); certificate of analysis received for the batch.</p>]]></field>
+        <field name="failure_message"><![CDATA[<p>Keep the batch apart and raise a quality alert for the supplier.</p>]]></field>
+    </record>
+</odoo>
