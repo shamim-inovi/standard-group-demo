@@ -17,6 +17,7 @@
                     <group>
                         <field name="btb_lc_amount"/>
                         <field name="amount_total"/>
+                        <field name="lc_attachment_ids" widget="many2many_binary"/>
                     </group>
                 </group>
                 <div class="alert alert-warning" role="alert" invisible="not amount_note">

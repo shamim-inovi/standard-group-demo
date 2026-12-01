@@ -224,6 +224,33 @@ class TestProformaInvoice(TransactionCase):
         self.assertEqual(set(orders.mapped('btb_lc_number')), {'BTB-0042'})
         self.assertEqual(orders.master_pi_id.btb_lc_number, 'BTB-0042')
 
+    def test_record_btb_lc_document(self):
+        """The LC copy uploaded in the wizard is attached to every order and the Master PI"""
+        orders = self._order() | self._order()
+        orders.action_create_master_pi()
+        action = orders.action_record_btb_lc()
+        upload = self.env['ir.attachment'].create({
+            'name': 'BTB-0043.pdf', 'raw': b'%PDF-1.4 LC copy',
+            'res_model': 'sale.btb.lc.wizard', 'res_id': 0,
+        })
+        wizard = self.env['sale.btb.lc.wizard'].with_context(action['context']).create({
+            'btb_lc_number': 'BTB-0043',
+            'btb_lc_date': fields.Date.today(),
+            'lc_attachment_ids': [fields.Command.set(upload.ids)],
+        })
+        wizard.action_apply()
+        for record in [*orders, *orders.master_pi_id]:
+            copy = self.env['ir.attachment'].search([
+                ('res_model', '=', record._name), ('res_id', '=', record.id), ('name', '=', 'BTB-0043.pdf')])
+            self.assertEqual(len(copy), 1, record.display_name)
+            self.assertEqual(copy.raw.content if hasattr(copy.raw, 'content') else copy.raw, b'%PDF-1.4 LC copy')
+            self.assertIn(copy, record.message_ids[:1].attachment_ids)
+        if 'order_documents_folder_id' in orders._fields:  # Order Document Folders installed
+            for order in orders:
+                document = self.env['documents.document'].search([
+                    ('folder_id', '=', order.order_documents_folder_id.id), ('name', '=', 'BTB-0043.pdf')])
+                self.assertEqual(len(document), 1, order.name)
+
     # ---- PI versions ------------------------------------------------------------------------
 
     def test_pi_versions(self):

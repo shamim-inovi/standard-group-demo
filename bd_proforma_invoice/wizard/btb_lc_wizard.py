@@ -21,6 +21,11 @@ class BtbLcWizard(models.TransientModel):
     lc_expiry_date = fields.Date(string="LC Expiry Date")
     btb_lc_amount = fields.Monetary(string="LC Value", help="The LC's value: checked against the orders' total")
     amount_note = fields.Char(compute='_compute_amount_note')
+    lc_attachment_ids = fields.Many2many(
+        'ir.attachment', 'sale_btb_lc_wizard_attachment_rel', 'wizard_id', 'attachment_id',
+        string="LC Documents",
+        help="The LC copy (and its amendments): a copy goes on each order (its chatter, and its "
+             "Documents folder when Order Document Folders is installed) and on its Master PI")
 
     @api.depends('order_ids')
     def _compute_partner_id(self):
@@ -70,8 +75,17 @@ class BtbLcWizard(models.TransientModel):
             "Back-to-back LC %(number)s dated %(date)s recorded on %(orders)s.",
             number=self.btb_lc_number, date=format_date(self.env, self.btb_lc_date),
             orders=', '.join(self.order_ids.mapped('name')))
-        for order in self.order_ids:
-            order.message_post(body=body)
-        for pi in self.order_ids.master_pi_id:
-            pi.message_post(body=body)
+        for record in [*self.order_ids, *self.order_ids.master_pi_id]:
+            record.message_post(body=body, attachment_ids=self._copy_lc_attachments(record).ids)
         return {'type': 'ir.actions.act_window_close'}
+
+    def _copy_lc_attachments(self, record):
+        """A copy of the uploaded LC documents attached to the record. Created, not copied:
+        Documents does not file a copied attachment (its `copy` sets `no_document`)."""
+        return self.env['ir.attachment'].create([{
+            'name': attachment.name,
+            'raw': attachment.raw,
+            'mimetype': attachment.mimetype,
+            'res_model': record._name,
+            'res_id': record.id,
+        } for attachment in self.lc_attachment_ids])

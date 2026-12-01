@@ -40,7 +40,9 @@ Depends on `sale` and `stock_delivery`. `stock_delivery` provides the product's 
 - **Actions > Record Back-to-Back LC** (list or form, also a button on the Master PI): the LC the
   customer opened (number, date, opening bank, expiry, value) written on all the selected orders
   at once (one customer only), noted in their chatter. A warning shows when the LC value is not the
-  orders' total.
+  orders' total. **LC Documents**: the LC copy (and amendments) uploaded there is attached to each
+  order and its Master PI (chatter); with Order Document Folders, it lands in each order's
+  Documents folder too.
 
 ## What Odoo already has (reused, not duplicated)
 
