@@ -99,7 +99,7 @@ class PurchaseOrder(models.Model):
         is_manager = user.has_group('VendorBid.group_supplies_approver')
         for order in self:
             rfp = order.rfp_id
-            order.can_score = bool(rfp) and rfp.state in ('approved', 'closed') and is_officer and (
+            order.can_score = bool(rfp) and rfp.state in ('approved', 'reopened', 'closed') and is_officer and (
                 not is_manager or rfp._raised_by_current_user())
 
     def action_open_quotation(self):
@@ -126,9 +126,9 @@ class PurchaseOrder(models.Model):
             raise UserError(_("Select quotations of one requisition."))
         if not self.env.user.has_group('VendorBid.group_supplies_reviewer'):
             raise UserError(_("Only a Procurement Officer can recommend quotations."))
-        if rfp.state not in ('approved', 'closed'):
-            raise UserError(_("Quotations are recommended on an approved or closed requisition."))
-        if rfp.state == 'approved':
+        if rfp.state not in ('approved', 'reopened', 'closed'):
+            raise UserError(_("Quotations are recommended on an approved, reopened or closed requisition."))
+        if rfp.state in ('approved', 'reopened'):
             # recommending ends the call for quotations
             rfp.sudo().write({'state': 'closed'})
         self.write({'recommended': True})

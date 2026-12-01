@@ -184,7 +184,7 @@ def get_rfp_general_search_domain(env: Environment) -> List[Tuple[str, str, str]
     domain = []
     if hasattr(env.user, 'partner_id') and env.user.partner_id.supplier_rank > 0:
         partner_id = env.user.partner_id
-        domain.append(('state', '=', 'approved'))
+        domain.append(('state', 'in', ('approved', 'reopened')))  # open for quotations
         # filter by the product category of the partner
         if hasattr(partner_id, 'product_category_id'):
             domain.append(

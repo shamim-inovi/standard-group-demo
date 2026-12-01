@@ -45,6 +45,7 @@ class SuppliesRfp(models.Model):
         ('rejected', 'Rejected'),
         ('approved', 'Approved'),
         ('closed', 'Closed'),
+        ('reopened', 'Reopened'),  # closed, then open for quotations again (as Approved)
         ('recommendation', 'Recommendation'),
         ('accepted', 'Accepted'),
     ], string='Status', readonly=True, copy=False, index=True, tracking=True, default='draft')
@@ -245,7 +246,7 @@ class SuppliesRfp(models.Model):
         if not template:
             return
         quoted = quotations.partner_id.commercial_partner_id
-        for rfp in self.sudo().filtered(lambda r: r.state in ('approved', 'closed', 'recommendation')):
+        for rfp in self.sudo().filtered(lambda r: r.state in ('approved', 'closed', 'reopened', 'recommendation')):
             for supplier in get_supplier_users(self.env, rfp.product_category_id):
                 commercial = supplier.partner_id.commercial_partner_id
                 if commercial in quoted or not (supplier.email or supplier.login):
@@ -452,7 +453,7 @@ class SuppliesRfp(models.Model):
         template = self.env.ref('VendorBid.email_template_model_supplies_rfp_rejected_reviewer').sudo()
         template.with_context(**contexts).send_mail(self.id, email_values=email_values)
 
-    @rfp_state_flow('approved')
+    @rfp_state_flow('approved', 'reopened')
     def action_close(self):
         """
         Closes the RFP, updating its state to 'closed'.
@@ -461,6 +462,14 @@ class SuppliesRfp(models.Model):
             self: The current instance of the RFP record.
         """
         self.state = 'closed'
+
+    @rfp_state_flow('closed')
+    def action_reopen(self):
+        """A closed requisition open for quotations again: Reopened works as Approved (the
+        vendors see it on the portal and quote, the officer scores and recommends), until it is
+        closed again or quotations are recommended."""
+        self.state = 'reopened'
+        self.message_post(body=self.env._("Requisition reopened for quotations."))
 
     @rfp_state_flow('closed')
     def action_recommendation(self):

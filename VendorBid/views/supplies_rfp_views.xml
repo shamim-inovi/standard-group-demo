@@ -13,7 +13,7 @@
                         widget="badge"
                         decoration-warning="state in ('draft',)"
                         decoration-danger="state in ('rejected',)"
-                        decoration-info="state in ('approved',)"
+                        decoration-info="state in ('approved', 'reopened')"
                         decoration-primary="state in ('recommendation',)"
                         decoration-success="state in ('accepted',)"
                 />
@@ -79,7 +79,15 @@
                             type="object"
                             class="btn-primary"
                             groups="VendorBid.group_supplies_approver"
-                            invisible="state != 'approved'"
+                            invisible="state not in ('approved', 'reopened')"
+                    />
+                    <button
+                            name="action_reopen"
+                            string="Reopen"
+                            type="object"
+                            groups="VendorBid.group_supplies_approver"
+                            invisible="state != 'closed'"
+                            confirm="Reopen this requisition: the vendors can send quotations again. Continue?"
                     />
                     <button
                             name="action_print_comparative_statement"
@@ -87,7 +95,7 @@
                             type="object"
                             icon="print"
                             groups="VendorBid.group_supplies_reviewer"
-                            invisible="state not in ('approved', 'closed', 'recommendation', 'accepted') or not total_rfq"
+                            invisible="state not in ('approved', 'closed', 'reopened', 'recommendation', 'accepted') or not total_rfq"
                     />
                     <button
                             name="action_generate_cs_ai_summary"
@@ -95,7 +103,7 @@
                             type="object"
                             icon="lightbulb"
                             groups="VendorBid.group_supplies_reviewer"
-                            invisible="state not in ('approved', 'closed', 'recommendation', 'accepted') or not total_rfq"
+                            invisible="state not in ('approved', 'closed', 'reopened', 'recommendation', 'accepted') or not total_rfq"
                             confirm="Odoo AI writes a summary of the quotations (Comparative Statement); it replaces the current one. Continue?"
                     />
 

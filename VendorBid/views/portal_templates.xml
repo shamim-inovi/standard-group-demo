@@ -1173,7 +1173,7 @@
                             </div>
                             <div class="text-muted">
                                 <t t-if="req">for Purchase Requisition
-                                    <a t-if="req.state == 'approved'" t-attf-href="/my/supplies/#{req.rfp_number}" t-out="req.rfp_number"/>
+                                    <a t-if="req.state in ('approved', 'reopened')" t-attf-href="/my/supplies/#{req.rfp_number}" t-out="req.rfp_number"/>
                                     <strong t-else="" t-out="req.rfp_number"/>
                                 </t>
                                 <t t-else="">the requisition was withdrawn</t>
