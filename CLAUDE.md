@@ -181,6 +181,8 @@ Open points and ideas:
   Signatures (VendorBid 20.0.1.36.0): `res.users.cs_signature` (user-writeable, Preferences / user
   form; no Sign app needed), copied when printing (Prepared by) and approving (the step), the PDF
   printed again at each approval with them and the dates.
+  Demo signatures (standard_group_demo 20.0.2.57.0, `static/img/signatures/`, rendered from macOS
+  script fonts): set at each update for Tanvir, Farhana, Shahidul when they have none.
 - Manager activities (VendorBid 20.0.1.21.0): with the submission and recommendation emails, an
   activity for each manager (not who raised it), due in 3 days, done by the decision. The demo
   managers handle notifications in Odoo (`notification_type` inbox, standard_group_demo 20.0.2.25.0).

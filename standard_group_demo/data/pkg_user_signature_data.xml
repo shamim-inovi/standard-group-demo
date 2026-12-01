@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- the procurement team's signatures on the Comparative Statement (VendorBid): set at each
+         update for a user with none (one drawn in Preferences is kept) -->
+    <function model="res.users" name="_pkg_set_demo_signatures"/>
+</odoo>
