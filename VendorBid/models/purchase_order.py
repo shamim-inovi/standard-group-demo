@@ -102,6 +102,19 @@ class PurchaseOrder(models.Model):
             order.can_score = bool(rfp) and rfp.state in ('approved', 'closed') and is_officer and (
                 not is_manager or rfp._raised_by_current_user())
 
+    def action_open_quotation(self):
+        """View PO (a row of the requisition's quotations, an editable list): the order's form"""
+        self.ensure_one()
+        return {
+            'type': 'ir.actions.act_window',
+            'name': self.name,
+            'res_model': 'purchase.order',
+            'res_id': self.id,
+            'view_mode': 'form',
+            'views': [(self.env.ref('purchase.purchase_order_form').id, 'form')],
+            'target': 'current',
+        }
+
     def action_recommend_quotations(self):
         """
         Officer, from the requisition's quotations: recommend the selected ones, which moves the
