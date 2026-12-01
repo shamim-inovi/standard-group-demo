@@ -176,7 +176,9 @@ class SuppliesRegistration(models.TransientModel):
         # Create the vendor, then its contacts and bank account one by one: res.partner and
         # res.partner.bank refuse sudo x2many commands (Odoo 20 runs them as the requesting user, a
         # Procurement Manager who cannot create contacts), so no child_ids / bank_ids commands here
-        Partner = self.env['res.partner'].sudo()
+        # no_vat_validation: the TIN is kept as given (Odoo checks it against the vendor's country,
+        # and a foreign vendor's TIN may not follow that country's format), for now
+        Partner = self.env['res.partner'].sudo().with_context(no_vat_validation=True)
         company = Partner.create(company_data)
         for command in child_ids:
             if command[0] == 0:  # a new contact
