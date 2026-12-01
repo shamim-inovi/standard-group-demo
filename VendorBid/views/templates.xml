@@ -185,6 +185,20 @@
                                             </div>
                                         </div>
 
+                                        <div class="row mb-3 justify-content-start">
+                                            <div class="col-md-6">
+                                                <label class="form-label">Country</label>
+                                                <select class="form-select" name="country_id">
+                                                    <option value="">Select the country</option>
+                                                    <t t-foreach="countries" t-as="country">
+                                                        <option t-att-value="country.id" t-att-selected="country == default_country">
+                                                            <t t-out="country.name"/>
+                                                        </option>
+                                                    </t>
+                                                </select>
+                                            </div>
+                                        </div>
+
                                         <div class="row mb-3">
                                             <div class="col-md-6">
                                                 <label class="form-label">Trade License Number</label>

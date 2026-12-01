@@ -9,21 +9,59 @@ from ..utils.mail_utils import get_smtp_server_email, get_reviewers
 import json
 import random
 
-# Demo auto-fill (static/src/js/registration_demo.js): fictitious Bangladeshi suppliers, a river
-# name and a trade (12 x 8 = 96 names), and an industrial area for the address.
-DEMO_PLACES = ['Karnaphuli', 'Padma', 'Jamuna', 'Meghna', 'Surma', 'Teesta', 'Buriganga',
-               'Dhaleshwari', 'Kushiyara', 'Madhumati', 'Gorai', 'Brahmaputra']
-DEMO_TRADES = ['Kraft Papers Ltd', 'Packaging Materials Ltd', 'Starch & Chemicals Ltd',
-               'Wire Industries Ltd', 'Ink & Coatings Ltd', 'Paper Mills Ltd', 'Board Industries Ltd',
-               'Industrial Supplies Ltd']
-DEMO_AREAS = [('Kalurghat Heavy Industrial Area', 'Chattogram'),
-              ('BSCIC Industrial Estate, Tongi', 'Gazipur'),
-              ('Bhaluka Industrial Zone', 'Mymensingh'),
-              ('Kanchpur Industrial Area', 'Narayanganj'),
-              ('Ashulia Industrial Belt, Savar', 'Dhaka'),
-              ('Mongla Export Processing Zone', 'Bagerhat'),
-              ('Khulna BSCIC Industrial Estate', 'Khulna'),
-              ('Comilla Export Processing Zone', 'Cumilla')]
+# Demo auto-fill (static/src/js/registration_demo.js): fictitious suppliers of the country chosen
+# (country code: place names x trades) with an industrial-area address (street, city).
+DEMO_SUPPLIERS = {
+    'BD': {
+        'places': ['Karnaphuli', 'Padma', 'Jamuna', 'Meghna', 'Surma', 'Teesta', 'Buriganga',
+                   'Dhaleshwari', 'Kushiyara', 'Madhumati', 'Gorai', 'Brahmaputra'],
+        'trades': ['Kraft Papers Ltd', 'Packaging Materials Ltd', 'Starch & Chemicals Ltd',
+                   'Wire Industries Ltd', 'Ink & Coatings Ltd', 'Paper Mills Ltd', 'Board Industries Ltd',
+                   'Industrial Supplies Ltd'],
+        'areas': [('Kalurghat Heavy Industrial Area', 'Chattogram'),
+                  ('BSCIC Industrial Estate, Tongi', 'Gazipur'),
+                  ('Bhaluka Industrial Zone', 'Mymensingh'),
+                  ('Kanchpur Industrial Area', 'Narayanganj'),
+                  ('Ashulia Industrial Belt, Savar', 'Dhaka'),
+                  ('Mongla Export Processing Zone', 'Bagerhat'),
+                  ('Khulna BSCIC Industrial Estate', 'Khulna'),
+                  ('Comilla Export Processing Zone', 'Cumilla')],
+        'street': 'Plot {n}, {area}',
+    },
+    'CN': {
+        'places': ['Shandong Huatai', 'Zhejiang Jingxing', 'Guangdong Lianhe', 'Jiangsu Hengfeng',
+                   'Fujian Minjiang', 'Hebei Yongxin', 'Anhui Shanying', 'Dongguan Jiulong',
+                   'Ningbo Zhonghua', 'Tianjin Haixin', 'Qingdao Xinyuan', 'Shanghai Dongfang'],
+        'trades': ['Paper Co., Ltd.', 'Paper Industry Co., Ltd.', 'Packaging Materials Co., Ltd.',
+                   'Kraft Board Co., Ltd.', 'Chemical Co., Ltd.', 'Pulp & Paper Group Co., Ltd.',
+                   'Industrial Trading Co., Ltd.', 'Import & Export Co., Ltd.'],
+        'areas': [('Jiaxing Economic Development Zone', 'Jiaxing, Zhejiang'),
+                  ('Dongguan Songshan Lake Hi-Tech Zone', 'Dongguan, Guangdong'),
+                  ('Rizhao Economic and Technological Development Zone', 'Rizhao, Shandong'),
+                  ('Suzhou Industrial Park', 'Suzhou, Jiangsu'),
+                  ('Fuzhou Mawei Industrial Zone', 'Fuzhou, Fujian'),
+                  ('Tianjin Binhai New Area', 'Tianjin'),
+                  ('Ningbo Beilun Port Industrial Zone', 'Ningbo, Zhejiang'),
+                  ('Qingdao West Coast New Area', 'Qingdao, Shandong')],
+        'street': 'No. {n} Industrial Road, {area}',
+    },
+    'MY': {
+        'places': ['Klang Valley', 'Johor', 'Penang', 'Perak', 'Selangor', 'Melaka', 'Kedah',
+                   'Pahang', 'Sabah', 'Sarawak', 'Negeri', 'Muar'],
+        'trades': ['Paper Mills Sdn. Bhd.', 'Packaging Industries Sdn. Bhd.', 'Kraft Paper Sdn. Bhd.',
+                   'Corrugated Board Sdn. Bhd.', 'Chemicals Sdn. Bhd.', 'Pulp & Paper Berhad',
+                   'Industrial Supplies Sdn. Bhd.', 'Trading Sdn. Bhd.'],
+        'areas': [('Jalan Perusahaan 2, Prai Industrial Estate', 'Prai, Penang'),
+                  ('Jalan Kapar, Kawasan Perindustrian Kapar', 'Klang, Selangor'),
+                  ('Jalan Tampoi, Kawasan Perindustrian Tampoi', 'Johor Bahru, Johor'),
+                  ('Jalan Kuala Kangsar, Kawasan Perindustrian Jelapang', 'Ipoh, Perak'),
+                  ('Jalan Bukit Kayu Hitam, Kawasan Perindustrian Kulim', 'Kulim, Kedah'),
+                  ('Jalan PJS 11, Bandar Sunway', 'Petaling Jaya, Selangor'),
+                  ('Jalan Tasek, Kawasan Perindustrian Tasek', 'Ipoh, Perak'),
+                  ('Jalan Ayer Keroh, Kawasan Perindustrian Ayer Keroh', 'Melaka')],
+        'street': 'Lot {n}, {area}',
+    },
+}
 
 
 class SupplierRegistration(http.Controller):
@@ -36,6 +74,8 @@ class SupplierRegistration(http.Controller):
             return request.redirect('/my')
         ctx = {}
         ctx['categories'] = request.env['product.category'].sudo().search([])
+        ctx['countries'] = request.env['res.country'].sudo().search([])
+        ctx['default_country'] = request.env.company.country_id
         return request.render('VendorBid.portal_supplier_registration', ctx)
 
     # auth='public', not 'none': with 'none' there is no user, hence no company, and the email
@@ -79,21 +119,28 @@ class SupplierRegistration(http.Controller):
         return utils.format_response('success', 'OTP verified successfully')
 
     @http.route(['/supplies/register/demo-company'], type='jsonrpc', auth='public', methods=['POST'])
-    def demo_company(self, **kw):
+    def demo_company(self, country_code='BD', **kw):
         """
-        A company name for the demo auto-fill that no registration nor vendor uses yet, so two
-        demo vendors never share a name; with its address. Returns only the chosen name.
+        A company of the chosen country (BD, CN, MY) for the demo auto-fill, with a name no
+        registration nor vendor uses yet (two demo vendors never share one) and its address, and
+        the country's id for the form.
         """
+        demo = DEMO_SUPPLIERS.get(country_code) or DEMO_SUPPLIERS['BD']
         used = set(request.env['supplies.registration'].sudo().search([]).mapped('name'))
         used |= set(request.env['res.partner'].sudo().with_context(active_test=False).search(
             [('is_company', '=', True)]).mapped('name'))
-        free = [f'{place} {trade}' for place in DEMO_PLACES for trade in DEMO_TRADES
+        free = [f'{place} {trade}' for place in demo['places'] for trade in demo['trades']
                 if f'{place} {trade}' not in used]
         if not free:
             return {}
-        street, city = random.choice(DEMO_AREAS)
-        plot = random.randint(1, 120)
-        return {'name': random.choice(free), 'street': f'Plot {plot}, {street}', 'city': city}
+        area, city = random.choice(demo['areas'])
+        country = request.env['res.country'].sudo().search([('code', '=', country_code)], limit=1)
+        return {
+            'name': random.choice(free),
+            'street': demo['street'].format(n=random.randint(1, 120), area=area),
+            'city': city,
+            'country_id': country.id,
+        }
 
     @http.route(['/supplies/register/submit'], type='http', auth='public', methods=['POST'], csrf=False)
     def submit_registration(self, **post):

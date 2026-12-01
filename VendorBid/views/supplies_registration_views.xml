@@ -81,6 +81,7 @@
                         <group>
                             <field name="street" readonly="1"/>
                             <field name="street2" readonly="1"/>
+                            <field name="country_id" readonly="1"/>
                         </group>
                     </group>
 

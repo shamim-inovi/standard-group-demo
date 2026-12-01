@@ -79,6 +79,7 @@ class SuppliesRegistration(models.TransientModel):
     email = fields.Char(string='Email', required=True)
     street = fields.Char(string='Address Line 1', required=True)
     street2 = fields.Char(string='Address Line 2')
+    country_id = fields.Many2one('res.country', string='Country')
     trade_license_number = fields.Char(string='Trade License Number')
     vat = fields.Char(string='Tax Identification Number')
     commencement_date = fields.Date(string='Commencement Date')

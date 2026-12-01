@@ -152,7 +152,9 @@ Profile Change Requests (current vs requested); vendor portal pages redesigned (
 completion bar, requisition page with live totals, quotation page, withdrawn quotations in red);
 deleting a requisition withdraws its quotations and emails the vendors; requisition quotations in
 one comparison list: inline score, Recommend (closes the requisition), Compare (Odoo purchase
-alternatives, line by line), Accept; registration demo auto-fill (`/supplies/register?demo=1`).
+alternatives, line by line), Accept; registration demo auto-fill (`/supplies/register?demo=1`): asks the country of origin
+(Bangladesh, China, Malaysia) and fills a supplier of that country (VendorBid 20.0.1.29.0: the form
+has a Country, given to the vendor).
 
 Open points and ideas:
 - Requester self-registration is switched off (`REQUESTER_REGISTRATION_ENABLED` in

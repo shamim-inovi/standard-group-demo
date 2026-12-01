@@ -92,6 +92,7 @@ class SupplierRegistrationSchema(BaseModel):
     image_1920: Base64Bytes
     street: str
     street2: str = None
+    country_id: Optional[int] = None
     product_category_id : int
     trade_license_number: Optional[TRADE_LIC_TYPE] = None
     vat: Optional[TINType] = None
@@ -154,6 +155,8 @@ class SupplierRegistrationSchema(BaseModel):
             if 'client' in key:
                 client_ref_ids.append(grouped_data[key])
         values['client_ref_ids'] = client_ref_ids
+        if not values.get('country_id'):  # the form's "no country" option
+            values.pop('country_id', None)
         # Binary fields
         binary_file_fields = [
             'image_1920',
@@ -268,6 +271,7 @@ class CompanySchema(BaseModel):
     street: str
     phone: Optional[str] | None = None
     street2: Optional[str] | bool
+    country_id: Optional[int] | bool = False
     image_1920: Optional[Base64Bytes] | bool
     company_stamp: Optional[Base64Bytes] | bool
     trade_license_number: Optional[str] | bool
@@ -308,6 +312,7 @@ class CompanySchema(BaseModel):
             data['date_registration'] = values.create_date
             product_category = getattr(values, 'product_category_id')
             data['product_category_id'] = getattr(product_category, 'id') or False
+            data['country_id'] = values.country_id.id or False
             values = data
 
         if 'primary_contact_id' in values:

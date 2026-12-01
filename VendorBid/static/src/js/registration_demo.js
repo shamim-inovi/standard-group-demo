@@ -1,15 +1,67 @@
 // Demo shortcut for the supplier registration form: open /supplies/register?demo=1 and, once
-// the OTP is verified, a "Fill demo data" button fills every field and attaches sample
-// documents (a generated PDF, a logo and a stamp). Without ?demo=1 nothing is shown.
+// the OTP is verified, choose the supplier's country of origin (Bangladesh, China, Malaysia): "Fill
+// demo data" fills every field with a supplier of that country (company, address, country,
+// people, phones, bank, certification) and attaches sample documents (a generated PDF, a logo and
+// a stamp). Without ?demo=1 nothing is shown.
 (function () {
     'use strict';
 
-    // used when the server cannot give a fresh company name (see /supplies/register/demo-company)
-    const FALLBACK_COMPANY = ['Karnaphuli Kraft Papers Ltd', 'Kalurghat Heavy Industrial Area', 'Chattogram'];
-    const FIRST_NAMES = ['Rafiqul', 'Nasrin', 'Kamal', 'Farhana', 'Shahidul', 'Tahmina', 'Mizanur',
-        'Sabina', 'Anisur', 'Rokeya', 'Habibur', 'Nusrat', 'Jahangir', 'Sharmin', 'Mahbubur', 'Ayesha'];
-    const LAST_NAMES = ['Islam', 'Akter', 'Hossain', 'Rahman', 'Chowdhury', 'Ahmed', 'Karim', 'Sultana',
-        'Haque', 'Begum', 'Uddin', 'Khan', 'Siddiqui', 'Talukder', 'Mia', 'Sarker'];
+    // the demo suppliers of each country; the company name and address come from the server
+    // (/supplies/register/demo-company), `company` is the fallback when it cannot give one
+    const COUNTRIES = {
+        BD: {
+            label: 'Bangladesh',
+            company: ['Karnaphuli Kraft Papers Ltd', 'Kalurghat Heavy Industrial Area', 'Chattogram'],
+            firstNames: ['Rafiqul', 'Nasrin', 'Kamal', 'Farhana', 'Shahidul', 'Tahmina', 'Mizanur',
+                'Sabina', 'Anisur', 'Rokeya', 'Habibur', 'Nusrat', 'Jahangir', 'Sharmin', 'Mahbubur', 'Ayesha'],
+            lastNames: ['Islam', 'Akter', 'Hossain', 'Rahman', 'Chowdhury', 'Ahmed', 'Karim', 'Sultana',
+                'Haque', 'Begum', 'Uddin', 'Khan', 'Siddiqui', 'Talukder', 'Mia', 'Sarker'],
+            phones: () => ['+880 1711 ' + randomDigits(6), '+880 1819 ' + randomDigits(6)],
+            banks: [['Dutch-Bangla Bank PLC', 'DBBLBDDH'], ['BRAC Bank PLC', 'BRAKBDDH'],
+                ['Eastern Bank PLC', 'EBLDBDDH']],
+            iban: () => 'BD' + randomDigits(18),
+            accNumber: () => randomDigits(13),
+            certifyingBody: 'Bureau Veritas Bangladesh',
+            signatoryTitle: 'Managing Director',
+            domain: 'com.bd',
+        },
+        CN: {
+            label: 'China',
+            company: ['Shandong Huatai Paper Co., Ltd.', 'No. 1 Industrial Road, Rizhao Economic Zone', 'Rizhao, Shandong'],
+            // family name first
+            firstNames: ['Wang', 'Li', 'Zhang', 'Liu', 'Chen', 'Yang', 'Zhao', 'Huang', 'Zhou', 'Wu',
+                'Xu', 'Sun', 'Ma', 'Zhu', 'Hu', 'Guo'],
+            lastNames: ['Wei', 'Fang', 'Na', 'Min', 'Jing', 'Lei', 'Jun', 'Yan', 'Tao', 'Ming', 'Hui',
+                'Qiang', 'Xiu Ying', 'Jian Guo', 'Hai Yan', 'Zhi Hao'],
+            phones: () => ['+86 138 ' + randomDigits(4) + ' ' + randomDigits(4),
+                '+86 21 ' + randomDigits(4) + ' ' + randomDigits(4)],
+            banks: [['Bank of China', 'BKCHCNBJ'], ['Industrial and Commercial Bank of China', 'ICBKCNBJ'],
+                ['China Construction Bank', 'PCBCCNBJ']],
+            iban: () => '',  // China has no IBAN
+            accNumber: () => randomDigits(19),
+            certifyingBody: 'China Quality Certification Centre (CQC)',
+            signatoryTitle: 'General Manager',
+            domain: 'com.cn',
+        },
+        MY: {
+            label: 'Malaysia',
+            company: ['Penang Paper Mills Sdn. Bhd.', 'Lot 5, Jalan Perusahaan 2, Prai Industrial Estate', 'Prai, Penang'],
+            // whole names: Malay, Chinese and Indian names do not mix
+            names: ['Ahmad Faizal bin Ismail', 'Siti Aminah binti Rahman', 'Muhammad Hafiz bin Osman',
+                'Nurul Huda binti Hassan', 'Farah Azizah binti Yusof', 'Tan Mei Ling', 'Lim Wei Jie',
+                'Wong Kok Leong', 'Lee Siew Lan', 'Chong Chee Keong', 'Ng Hui Min', 'Raj Kumar a/l Selvam',
+                'Priya Devi a/p Murugan', 'Suresh a/l Rajendran', 'Kavitha a/p Krishnan', 'Goh Boon Huat'],
+            phones: () => ['+60 12-' + randomDigits(3) + ' ' + randomDigits(4),
+                '+60 3-' + randomDigits(4) + ' ' + randomDigits(4)],
+            banks: [['Malayan Banking Berhad (Maybank)', 'MBBEMYKL'], ['CIMB Bank Berhad', 'CIBBMYKL'],
+                ['Public Bank Berhad', 'PBBEMYKL']],
+            iban: () => '',  // Malaysia has no IBAN
+            accNumber: () => randomDigits(12),
+            certifyingBody: 'SIRIM QAS International',
+            signatoryTitle: 'Managing Director',
+            domain: 'com.my',
+        },
+    };
 
     function randomDigits(n) {
         let out = '';
@@ -112,40 +164,58 @@
         return list[Math.floor(Math.random() * list.length)];
     }
 
-    function personName(used) {
+    function personName(country, used) {
         let name;
         do {
-            name = `${pick(FIRST_NAMES)} ${pick(LAST_NAMES)}`;
+            name = country.names ? pick(country.names) : `${pick(country.firstNames)} ${pick(country.lastNames)}`;
         } while (used.includes(name));
         used.push(name);
         return name;
     }
 
     // a company name no registration nor vendor uses yet, from the server
-    async function demoCompany() {
+    async function demoCompany(code) {
         try {
             const response = await fetch('/supplies/register/demo-company', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ jsonrpc: '2.0', method: 'call', params: {} }),
+                body: JSON.stringify({ jsonrpc: '2.0', method: 'call', params: { country_code: code } }),
             });
             const company = (await response.json()).result;
             if (company && company.name) {
-                return [company.name, company.street, company.city];
+                return [company.name, company.street, company.city, company.country_id];
             }
         } catch {
             // fall back below
         }
-        return FALLBACK_COMPANY;
+        return [...COUNTRIES[code].company, null];
     }
 
-    async function fillDemoData(form) {
-        const [company, street, city] = await demoCompany();
+    // the form's Country: by id (from the server), else by name
+    function setCountry(form, countryId, label) {
+        const select = form.querySelector('select[name="country_id"]');
+        if (!select) {
+            return;
+        }
+        const option = [...select.options].find((o) => countryId && o.value === String(countryId))
+            || [...select.options].find((o) => o.text.trim() === label);
+        if (option) {
+            select.value = option.value;
+            select.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+    }
+
+    async function fillDemoData(form, code) {
+        const country = COUNTRIES[code];
+        const [company, street, city, countryId] = await demoCompany(code);
         const initials = company.split(' ').slice(0, 2).map((w) => w[0]).join('');
-        const domain = company.split(' ').slice(0, 2).join('-').toLowerCase().replace(/[^a-z-]/g, '') + '.example.com';
+        const domain = company.split(' ').slice(0, 2).join('-').toLowerCase().replace(/[^a-z-]/g, '')
+            + `.example.${country.domain}`;
         const people = [];
-        const primary = personName(people);
-        const finance = personName(people);
+        const primary = personName(country, people);
+        const finance = personName(country, people);
+        const [bankName, swift] = pick(country.banks);
+        const [primaryPhone, financePhone] = country.phones();
         const values = {
             company_name: company,
             street: street,
@@ -154,23 +224,23 @@
             vat: randomDigits(16),
             commencement_date: isoDate(-365 * 5),
             expiry_date: isoDate(365 * 2),
-            bank_name: 'Dutch-Bangla Bank PLC',
-            swift_code: 'DBBLBDDH',
-            iban: 'BD' + randomDigits(18),
+            bank_name: bankName,
+            swift_code: swift,
+            iban: country.iban(),
             branch_address: `${city} Branch`,
-            acc_number: randomDigits(13),
+            acc_number: country.accNumber(),
             acc_holder_name: company,
             certification_name: 'ISO 9001:2015',
             certificate_number: 'QMS-' + randomDigits(6),
-            certifying_body: 'Bureau Veritas Bangladesh',
+            certifying_body: country.certifyingBody,
             certification_award_date: isoDate(-400),
             certification_expiry_date: isoDate(700),
             signatory_name: primary,
-            authorized_signatory_name: 'Managing Director',
+            authorized_signatory_name: country.signatoryTitle,
         };
         const contacts = [
-            [primary, primary.split(' ')[0].toLowerCase(), '+880 1711 ' + randomDigits(6)],
-            [finance, 'accounts', '+880 1819 ' + randomDigits(6)],
+            [primary, primary.split(' ')[0].toLowerCase(), primaryPhone],
+            [finance, 'accounts', financePhone],
         ];
         contacts.forEach(([name, mailbox, phone], i) => {
             const n = i + 1;
@@ -182,6 +252,7 @@
         for (const [name, value] of Object.entries(values)) {
             setValue(form, name, value);
         }
+        setCountry(form, countryId, country.label);
         pickOption(form, 'company_category_type', 'limited');
         pickOption(form, 'product_category_id', 'raw');
 
@@ -211,19 +282,45 @@
         }
         const bar = document.createElement('div');
         bar.className = 'alert alert-warning d-flex justify-content-between align-items-center rounded-0 mb-0';
-        bar.innerHTML = '<span><strong>Demo</strong>: fill the whole form with sample data and documents.</span>';
+        bar.innerHTML = '<span><strong>Demo</strong>: fill the whole form with a sample supplier of the country '
+            + 'chosen, and documents.</span>';
+        const controls = document.createElement('div');
+        controls.className = 'd-flex align-items-center gap-2';
+        const select = document.createElement('select');
+        select.id = 'vendorbid_demo_country';
+        select.className = 'form-select form-select-sm w-auto';
+        select.title = "The demo supplier's country of origin";
+        select.add(new Option('Country of origin...', ''));
+        for (const [code, country] of Object.entries(COUNTRIES)) {
+            select.add(new Option(country.label, code));
+        }
+        select.addEventListener('change', () => {
+            select.classList.remove('is-invalid');
+            button.textContent = 'Fill demo data';
+        });
         const button = document.createElement('button');
         button.type = 'button';
         button.id = 'vendorbid_demo_fill';
         button.className = 'btn btn-sm btn-primary';
         button.textContent = 'Fill demo data';
         button.addEventListener('click', async () => {
+            if (!select.value) {  // ask the country first
+                select.classList.add('is-invalid');
+                select.focus();
+                try {
+                    select.showPicker?.();
+                } catch {
+                    // the focus and the red border are enough
+                }
+                return;
+            }
             button.disabled = true;
-            await fillDemoData(container);
-            button.textContent = 'Filled';
+            await fillDemoData(container, select.value);
+            button.textContent = `Filled (${COUNTRIES[select.value].label}): fill again`;
             button.disabled = false;
         });
-        bar.appendChild(button);
+        controls.append(select, button);
+        bar.appendChild(controls);
         container.prepend(bar);
     }
 
