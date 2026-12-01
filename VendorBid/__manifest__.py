@@ -16,9 +16,9 @@
     # Check https://github.com/odoo/odoo/blob/15.0/odoo/addons/base/data/ir_module_category_data.xml
     # for the full list
     'category': 'Purchases',
-    'version': '20.0.1.30.0',
+    'version': '20.0.1.31.0',
     # any module necessary for this one to work correctly
-    'depends': ['purchase', 'purchase_alternative', 'website', 'contacts'],
+    'depends': ['purchase', 'purchase_alternative', 'website', 'contacts', 'mail'],
     'live_test_url': 'https://vendorbid.app-odoo.bjitgroup.org/app/preview',
     'license': 'LGPL-3',
     'external_dependencies': {'python': ['pydantic', 'email_validator']},

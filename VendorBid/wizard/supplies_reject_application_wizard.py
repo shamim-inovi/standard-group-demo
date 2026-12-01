@@ -10,6 +10,7 @@ class RejectApplicationWizard(models.TransientModel):
 
     def action_reject_application(self):
         self.registration_id.write({'state': 'rejected', 'comments': self.reason})
+        self.registration_id.message_post(body=self.env._("Rejected: %(reason)s", reason=self.reason or '-'))
         template = self.env.ref('VendorBid.email_template_model_supplies_vendor_registration_rejection').sudo()
         email_values = {
             'email_from': get_smtp_server_email(self.env),

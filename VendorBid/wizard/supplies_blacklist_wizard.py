@@ -16,6 +16,8 @@ class BlacklistWizard(models.TransientModel):
         else:
             self.env['mail.blacklist'].create({'email': self.email, 'reason': self.reason})
         self.registration_id.write({'state': 'blacklisted'})
+        self.registration_id.message_post(body=self.env._(
+            "Blacklisted (%(email)s): %(reason)s", email=self.email, reason=self.reason or '-'))
         return {
             'type': 'ir.actions.act_window',
             'res_model': 'supplies.registration',

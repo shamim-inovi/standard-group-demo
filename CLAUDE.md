@@ -159,7 +159,9 @@ has a Country, given to the vendor).
 Open points and ideas:
 - Requester self-registration is switched off (`REQUESTER_REGISTRATION_ENABLED` in
   `VendorBid/controllers/portal.py`).
-- `supplies.registration` and `partner.edit.request` are TransientModels kept 30 days.
+- `partner.edit.request` is a TransientModel kept 30 days. `supplies.registration` is a regular model
+  since VendorBid 20.0.1.31.0, with a chatter: the state and the fields tracked, notes for the submission,
+  the vendor created, the rejection and blacklist reasons.
 - Comparative Statement (CS, landscape PDF, VendorBid 20.0.1.15.0): requisition
   button (approved onward, with quotations), the quotation list's button, and Print menu of any
   selected quotations / POs (one requisition only). Vendors cheapest first (L1, L2...), lowest unit

@@ -1,3 +1,5 @@
+from markupsafe import Markup
+
 from odoo import models, fields, api
 from odoo.exceptions import ValidationError
 from ..utils import schemas
@@ -35,14 +37,15 @@ class SuppliesRegistrationContact(models.Model):
         dangling_contacts.unlink()
 
 
-class SuppliesRegistration(models.TransientModel):
+class SuppliesRegistration(models.Model):
     """
-    Transient model for the supplier registration form.
-    Stores temporary registration data until the process is finalized.
+    A supplier's registration from the website, reviewed, approved and finalized into a vendor.
+    Kept (not transient), with a chatter: who approved, finalized, rejected it and when, and the
+    fields edited (tracked).
     """
     _name = 'supplies.registration'
     _description = 'Supplies Registration'
-    _transient_max_hours = 24 * 30  # Keep for 30 days
+    _inherit = ['mail.thread', 'mail.activity.mixin']
 
     # -------------------------
     # Registration State
@@ -57,12 +60,13 @@ class SuppliesRegistration(models.TransientModel):
         ],
         default='submitted',
         string='Application State',
+        tracking=True,
     )
 
     # -------------------------
     # Company Information
     # -------------------------
-    name = fields.Char(string='Company Name', required=True)
+    name = fields.Char(string='Company Name', required=True, tracking=True)
     company_category_type = fields.Selection(
         [
             ('LLC', 'LLC'),
@@ -71,46 +75,47 @@ class SuppliesRegistration(models.TransientModel):
             ('Partnership', 'Partnership'),
             ('Sole Proprietorship', 'Sole Proprietorship'),
             ('Others', 'Others'),
-        ]
+        ],
+        tracking=True,
     )
-    product_category_id = fields.Many2one("product.category", string="Product Category")
+    product_category_id = fields.Many2one("product.category", string="Product Category", tracking=True)
     image_1920 = fields.Binary(string='Logo')
     company_stamp = fields.Binary(string='Company Stamp')
-    email = fields.Char(string='Email', required=True)
-    street = fields.Char(string='Address Line 1', required=True)
-    street2 = fields.Char(string='Address Line 2')
-    country_id = fields.Many2one('res.country', string='Country')
-    trade_license_number = fields.Char(string='Trade License Number')
-    vat = fields.Char(string='Tax Identification Number')
-    commencement_date = fields.Date(string='Commencement Date')
+    email = fields.Char(string='Email', required=True, tracking=True)
+    street = fields.Char(string='Address Line 1', required=True, tracking=True)
+    street2 = fields.Char(string='Address Line 2', tracking=True)
+    country_id = fields.Many2one('res.country', string='Country', tracking=True)
+    trade_license_number = fields.Char(string='Trade License Number', tracking=True)
+    vat = fields.Char(string='Tax Identification Number', tracking=True)
+    commencement_date = fields.Date(string='Commencement Date', tracking=True)
 
     # -------------------------
     # Contact Information
     # -------------------------
-    primary_contact_id = fields.Many2one('supplies.contact', string='Primary Contact', required=True)
-    finance_contact_id = fields.Many2one('supplies.contact', string='Finance Contact', required=True)
+    primary_contact_id = fields.Many2one('supplies.contact', string='Primary Contact', required=True, tracking=True)
+    finance_contact_id = fields.Many2one('supplies.contact', string='Finance Contact', required=True, tracking=True)
     client_ref_ids = fields.Many2many('supplies.contact', string='Client References')
 
-    expiry_date = fields.Date(string='Expiry Date')
+    expiry_date = fields.Date(string='Expiry Date', tracking=True)
 
     # -------------------------
     # Bank Information
     # -------------------------
-    bank_name = fields.Char(string='Bank Name', required=True)
-    swift_code = fields.Char(string='Bank SWIFT Code')
-    iban = fields.Char(string='IBAN')
-    branch_address = fields.Char(string='Branch Address', required=True)
-    acc_holder_name = fields.Char(string='Account Name')
-    acc_number = fields.Char(string='Account Number', required=True)
+    bank_name = fields.Char(string='Bank Name', required=True, tracking=True)
+    swift_code = fields.Char(string='Bank SWIFT Code', tracking=True)
+    iban = fields.Char(string='IBAN', tracking=True)
+    branch_address = fields.Char(string='Branch Address', required=True, tracking=True)
+    acc_holder_name = fields.Char(string='Account Name', tracking=True)
+    acc_number = fields.Char(string='Account Number', required=True, tracking=True)
 
     # -------------------------
     # Certification
     # -------------------------
-    certification_name = fields.Char(string='Certification')
-    certificate_number = fields.Char(string='Certificate Number')
-    certifying_body = fields.Char(string='Certifying Body')
-    certification_award_date = fields.Date(string='Certification Award Date')
-    certification_expiry_date = fields.Date(string='Certification Expiry Date')
+    certification_name = fields.Char(string='Certification', tracking=True)
+    certificate_number = fields.Char(string='Certificate Number', tracking=True)
+    certifying_body = fields.Char(string='Certifying Body', tracking=True)
+    certification_award_date = fields.Date(string='Certification Award Date', tracking=True)
+    certification_expiry_date = fields.Date(string='Certification Expiry Date', tracking=True)
 
     # -------------------------
     # Supporting Documents
@@ -129,13 +134,22 @@ class SuppliesRegistration(models.TransientModel):
     # -------------------------
     # Signature and Comments
     # -------------------------
-    signatory_name = fields.Char(string='Signatory')
-    authorized_signatory_name = fields.Char(string='Authorized Signatory')
+    signatory_name = fields.Char(string='Signatory', tracking=True)
+    authorized_signatory_name = fields.Char(string='Authorized Signatory', tracking=True)
     comments = fields.Text(string='Comments')
 
     # -------------------------
     # Actions
     # -------------------------
+    @api.model_create_multi
+    def create(self, vals_list):
+        # a note naming who submitted it, instead of "created" (the website creates it as superuser)
+        registrations = super(SuppliesRegistration, self.with_context(mail_create_nolog=True)).create(vals_list)
+        for registration in registrations:
+            registration.message_post(body=self.env._(
+                "Registration submitted from the website by %(email)s.", email=registration.email))
+        return registrations
+
     def action_approve(self):
         """
         Approve the registration if it's in the 'submitted' state.
@@ -211,7 +225,11 @@ class SuppliesRegistration(models.TransientModel):
             'VendorBid.email_template_model_supplies_vendor_registration_confirmation'
         ).with_context(**context).send_mail(self.id, email_values=email_values)
 
-        return self.write({'state': 'finalized'})
+        self.write({'state': 'finalized'})
+        self.message_post(body=Markup(self.env._(
+            "Vendor %(vendor)s created, with its portal user %(login)s (set-password email sent).")) % {
+            'vendor': company._get_html_link(), 'login': user.login})
+        return True
 
     def action_blacklist(self):
         """
