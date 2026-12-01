@@ -707,6 +707,7 @@
                                     <th>Reference</th>
                                     <th>Published On</th>
                                     <th>Required Date</th>
+                                    <th>Your Quotation</th>
                                 </tr>
                             </thead>
                             <t t-set="count" t-value="0"/>
@@ -714,7 +715,7 @@
                                 <t t-set="count" t-value="count + 1"/>
                                 <tbody>
                                     <tr t-if="len(rfp_group) > 1">
-                                        <td colspan="3" class="bg-light">
+                                        <td colspan="4" class="bg-light">
                                             <t t-if="'required_date' in rfp_group">
                                                 <div class="text-primary d-flex align-items-center justify-content-center font-weight-bold">
                                                     <i class="fa fa-calendar mr-4" title="Required Date"/>
@@ -745,6 +746,17 @@
                                             </td>
                                             <td>
                                                 <t t-out="rfp.required_date"/>
+                                            </td>
+                                            <!-- the vendor's own quotations: already sent, or not yet -->
+                                            <td>
+                                                <t t-set="my_quotations" t-value="rfp.rfq_ids.filtered(lambda q: q.partner_id.commercial_partner_id == request.env.user.partner_id.commercial_partner_id and q.state != 'cancel')"/>
+                                                <t t-if="my_quotations">
+                                                    <span class="badge text-bg-success me-1">Submitted</span>
+                                                    <t t-foreach="my_quotations" t-as="q">
+                                                        <a t-attf-href="/my/supplies/rfq/{{q.name}}" t-out="q.name"/><t t-if="not q_last">, </t>
+                                                    </t>
+                                                </t>
+                                                <span t-else="" class="text-muted">Not sent yet</span>
                                             </td>
                                         </tr>
                                     </t>
