@@ -178,6 +178,9 @@ Open points and ideas:
   in sequence, an activity per step, Reject with a reason; a newer version supersedes a pending
   one. With steps configured, Accept needs an approved CS including the quotation. Demo steps
   (standard_group_demo `pkg_cs_approval_data.xml`, noupdate): Farhana checks, Shahidul approves.
+  Signatures (VendorBid 20.0.1.36.0): `res.users.cs_signature` (user-writeable, Preferences / user
+  form; no Sign app needed), copied when printing (Prepared by) and approving (the step), the PDF
+  printed again at each approval with them and the dates.
 - Manager activities (VendorBid 20.0.1.21.0): with the submission and recommendation emails, an
   activity for each manager (not who raised it), due in 3 days, done by the decision. The demo
   managers handle notifications in Odoo (`notification_type` inbox, standard_group_demo 20.0.2.25.0).

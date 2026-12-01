@@ -46,6 +46,7 @@ class SuppliesCs(models.Model):
     current_approver_id = fields.Many2one('res.users', string='Waiting For', related='current_approval_id.user_id')
     can_approve = fields.Boolean(compute='_compute_current_approval')
     lowest_partner_id = fields.Many2one('res.partner', string='Lowest Offer (L1)', readonly=True)
+    prepared_signature = fields.Binary(string="Prepared By's Signature", attachment=True, readonly=True, copy=False)
     fingerprint = fields.Char(readonly=True, copy=False,
                               help="What the CS printed (prices, terms, scores, status): printed again unchanged, the same version")
     note = fields.Text(string='Note')
@@ -105,6 +106,7 @@ class SuppliesCs(models.Model):
             'order_ids': [fields.Command.set(orders.ids)],
             'lowest_partner_id': statement['lowest']['order'].partner_id.id if statement['lowest'] else False,
             'fingerprint': self._fingerprint(orders),
+            'prepared_signature': self.env.user.sudo().cs_signature,
             'approval_ids': [fields.Command.create({
                 'sequence': step.sequence, 'name': step.name, 'user_id': step.user_id.id,
             }) for step in steps],
@@ -115,15 +117,7 @@ class SuppliesCs(models.Model):
             older.approval_ids.filtered(lambda a: a.state in ('pending', 'waiting')).state = 'cancelled'
             older._done_activities(self.env._("Superseded by %s", cs.name))
             older.state = 'superseded'
-        pdf = self.env['ir.actions.report'].with_context(cs_id=cs.id)._render_qweb_pdf(
-            'VendorBid.action_report_comparative_statement', orders.ids)[0]
-        cs.attachment_id = self.env['ir.attachment'].sudo().create({
-            'name': f"Comparative Statement {rfp.rfp_number} v{version}.pdf",
-            'raw': pdf,
-            'mimetype': 'application/pdf',
-            'res_model': cs._name,
-            'res_id': cs.id,
-        })
+        cs._render_pdf()
         cs.message_post(body=self.env._(
             "CS printed by %(user)s with %(count)s quotation(s): %(orders)s.",
             user=self.env.user.name, count=len(orders), orders=', '.join(orders.mapped('name'))),
@@ -135,6 +129,23 @@ class SuppliesCs(models.Model):
         else:  # no approval step configured: approved as printed
             cs.state = 'approved'
         return cs
+
+    def _render_pdf(self):
+        """(Re)print the PDF of this version: when printed, then with each approval's signature"""
+        self.ensure_one()
+        cs = self.sudo()
+        pdf = self.env['ir.actions.report'].sudo().with_context(cs_id=cs.id)._render_qweb_pdf(
+            'VendorBid.action_report_comparative_statement', cs.order_ids.ids)[0]
+        if cs.attachment_id:
+            cs.attachment_id.raw = pdf
+        else:
+            cs.attachment_id = self.env['ir.attachment'].sudo().create({
+                'name': f"Comparative Statement {cs.rfp_id.rfp_number} v{cs.version}.pdf",
+                'raw': pdf,
+                'mimetype': 'application/pdf',
+                'res_model': cs._name,
+                'res_id': cs.id,
+            })
 
     # ---- approval ------------------------------------------------------------------------------
 
@@ -171,10 +182,12 @@ class SuppliesCs(models.Model):
         for cs in self:
             cs._check_approver()
             step = cs.current_approval_id
-            step.sudo().write({'state': 'approved', 'date': fields.Datetime.now()})
+            step.sudo().write({'state': 'approved', 'date': fields.Datetime.now(),
+                               'signature': self.env.user.sudo().cs_signature})
             cs.sudo()._done_activities(self.env._("%s: approved", step.name))
             cs.sudo().message_post(body=self.env._("%(step)s: approved by %(user)s.", step=step.name, user=self.env.user.name))
             cs.sudo()._next_approval()
+            cs._render_pdf()  # with the approver's signature
         return True
 
     def action_reject(self):
@@ -237,3 +250,5 @@ class SuppliesCsApproval(models.Model):
     ], default='waiting', required=True)
     date = fields.Datetime(string='Date')
     comment = fields.Text(string='Comment')
+    signature = fields.Binary(attachment=True, readonly=True, copy=False,
+                              help="The approver's signature when they approved (printed on the CS)")

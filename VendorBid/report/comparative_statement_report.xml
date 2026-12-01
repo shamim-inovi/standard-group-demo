@@ -296,22 +296,38 @@
                         </p>
 
                         <!-- signatures: Prepared by, then the CS approval steps in their order -->
-                        <table t-if="cs_version and cs_version.approval_ids" style="width: 100%; margin-top: 35px; page-break-inside: avoid;">
+                        <table t-if="cs_version and cs_version.approval_ids" style="width: 100%; margin-top: 20px; page-break-inside: avoid;">
                             <t t-set="steps" t-value="cs_version.approval_ids.sorted(lambda a: (a.sequence, a.id))"/>
+                            <!-- the signatures: who printed it (Prepared by), then each approver once approved -->
                             <tr>
-                                <td t-attf-style="width: {{ 100 // (len(steps) + 1) }}%; padding: 0 15px;"><div class="o_vb_cs_sign">
-                                    Prepared by<br/><span class="small" t-out="prepared_by.name"/>
+                                <td t-attf-style="width: {{ 100 // (len(steps) + 1) }}%; padding: 0 15px; height: 50px; vertical-align: bottom; text-align: center;">
+                                    <img t-if="cs_version.prepared_signature" t-att-src="image_data_uri(cs_version.prepared_signature)" style="max-height: 45px; max-width: 160px;" alt="Signature"/>
+                                </td>
+                                <td t-foreach="steps" t-as="step" t-attf-style="width: {{ 100 // (len(steps) + 1) }}%; padding: 0 15px; height: 50px; vertical-align: bottom; text-align: center;">
+                                    <img t-if="step.state == 'approved' and step.signature" t-att-src="image_data_uri(step.signature)" style="max-height: 45px; max-width: 160px;" alt="Signature"/>
+                                    <span t-elif="step.state == 'approved'" class="small" style="color: #1e7e34;">Approved in Odoo</span>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td style="padding: 0 15px;"><div class="o_vb_cs_sign">
+                                    Prepared by<br/><span class="small" t-out="cs_version.create_uid.name"/>
+                                    <br/><span class="small text-muted" t-out="cs_version.create_date" t-options="{'widget': 'date'}"/>
                                 </div></td>
-                                <td t-foreach="steps" t-as="step" t-attf-style="width: {{ 100 // (len(steps) + 1) }}%; padding: 0 15px;"><div class="o_vb_cs_sign">
+                                <td t-foreach="steps" t-as="step" style="padding: 0 15px;"><div class="o_vb_cs_sign">
                                     <t t-out="step.name"/><br/><span class="small" t-out="step.user_id.name"/>
+                                    <t t-if="step.state == 'approved' and step.date"><br/><span class="small text-muted" t-out="step.date" t-options="{'widget': 'date'}"/></t>
                                 </div></td>
                             </tr>
                         </table>
                         <!-- signatures (no approval step) -->
                         <table t-else="" style="width: 100%; margin-top: 35px; page-break-inside: avoid;">
                             <tr>
-                                <td style="width: 25%; padding: 0 15px;"><div class="o_vb_cs_sign">
-                                    Prepared by<br/><span class="small" t-out="prepared_by.name"/>
+                                <td style="width: 25%; padding: 0 15px;">
+                                    <div t-if="cs_version and cs_version.prepared_signature" style="text-align: center;">
+                                        <img t-att-src="image_data_uri(cs_version.prepared_signature)" style="max-height: 45px; max-width: 160px;" alt="Signature"/>
+                                    </div>
+                                    <div class="o_vb_cs_sign">
+                                    Prepared by<br/><span class="small" t-out="(cs_version.create_uid if cs_version else prepared_by).name"/>
                                 </div></td>
                                 <td style="width: 25%; padding: 0 15px;"><div class="o_vb_cs_sign">
                                     Procurement Officer<br/><span class="small">Recommended by</span>

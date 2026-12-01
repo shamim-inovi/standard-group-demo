@@ -1,6 +1,13 @@
+import base64
+
 from odoo.exceptions import UserError
 from odoo.fields import Command
 from odoo.tests import TransactionCase, tagged
+
+
+PNG = base64.b64encode(
+    b'\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x06\x00\x00\x00\x1f'
+    b'\x15\xc4\x89\x00\x00\x00\rIDATx\x9cc\xf8\x0f\x00\x00\x01\x01\x00\x05\x18\xd8N\x00\x00\x00\x00IEND\xaeB`\x82').decode()
 
 
 @tagged('post_install', '-at_install')
@@ -50,6 +57,7 @@ class TestCsApproval(TransactionCase):
         self.assertEqual(cs.approval_ids.mapped('state'), ['pending', 'waiting'])
         self.assertEqual(cs.activity_ids.user_id, self.checker)
         self.assertEqual(self.rfp.cs_count, 1)
+        self.assertFalse(cs.prepared_signature)  # the printing user has none
         # printed again, nothing changed: the same version
         self.assertEqual(self._print(two), cs)
         # a quotation changed: a new version, the earlier one superseded
@@ -61,7 +69,14 @@ class TestCsApproval(TransactionCase):
         # in their order: not the head first
         with self.assertRaises(UserError):
             cs2.with_user(self.head).action_approve()
+        self.checker.cs_signature = PNG
+        pdf_before = cs2.attachment_id.raw
         cs2.with_user(self.checker).action_approve()
+        # the approver's signature kept on the step, the PDF printed again with it
+        self.assertTrue(cs2.approval_ids[0].signature)
+        self.assertNotEqual(cs2.attachment_id.raw, pdf_before)
+        html = cs2.attachment_id.raw.content.decode()  # HTML in tests (no wkhtmltopdf)
+        self.assertIn(PNG, html)
         self.assertEqual(cs2.approval_ids.mapped('state'), ['approved', 'pending'])
         self.assertEqual(cs2.activity_ids.user_id, self.head)
         self.assertTrue(cs2.approval_ids[0].date)
@@ -72,6 +87,13 @@ class TestCsApproval(TransactionCase):
         two[0]._check_cs_approved()
         with self.assertRaises(UserError):
             self.orders[2]._check_cs_approved()
+
+    def test_prepared_signature(self):
+        self.env.user.cs_signature = PNG
+        cs = self._print(self.orders)
+        self.assertTrue(cs.prepared_signature)
+        # the user's own field: they can write it
+        self.checker.with_user(self.checker).write({'cs_signature': PNG})
 
     def test_reject(self):
         cs = self._print(self.orders)

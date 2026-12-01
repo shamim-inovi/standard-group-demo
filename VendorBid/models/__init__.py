@@ -13,3 +13,4 @@ from . import account_tax
 from . import supplies_requester
 from . import supplies_profile_edit_req
 from . import portal_entry
+from . import res_users
