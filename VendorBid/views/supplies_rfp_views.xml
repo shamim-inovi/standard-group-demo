@@ -123,6 +123,11 @@
                         </button>
                         <button type="object" name="action_view_purchase_order" class="oe_stat_button" icon="shopping_cart"
                                 invisible="state != 'accepted'">View Purchase Order </button>
+                        <!-- the Comparative Statements printed: versions, approval -->
+                        <button type="object" name="action_view_cs" class="oe_stat_button" icon="fact_check"
+                                invisible="not cs_count">
+                            <field widget="statinfo" name="cs_count" string="CS Versions"/>
+                        </button>
                     </div>
                     <div class="oe_title">
                         <h1>

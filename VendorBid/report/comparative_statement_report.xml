@@ -16,7 +16,7 @@
         <field name="css_margins" eval="True"/>
     </record>
 
-    <!-- Print menu of quotations / purchase orders, and the requisition's button -->
+    <!-- the requisition's button, the quotations' button and Actions menu (supplies.cs: versions) -->
     <record id="action_report_comparative_statement" model="ir.actions.report">
         <field name="name">Comparative Statement (CS)</field>
         <field name="model">purchase.order</field>
@@ -24,8 +24,9 @@
         <field name="report_name">VendorBid.report_comparative_statement</field>
         <field name="print_report_name">'Comparative Statement - %s' % (object.rfp_id.rfp_number or object.name)</field>
         <field name="paperformat_id" ref="paperformat_comparative_statement"/>
-        <field name="binding_model_id" ref="purchase.model_purchase_order"/>
-        <field name="binding_type">report</field>
+        <!-- not in the Print menu: printed through action_print_comparative_statement, which keeps
+             it as a version of the requisition's CS (Actions > Comparative Statement (CS)) -->
+        <field name="binding_model_id" eval="False"/>
     </record>
 
     <!-- No repeated page header (web.external_layout puts it on every page, where a tall
@@ -44,6 +45,8 @@
             <t t-set="recommended" t-value="cs['recommended']"/>
             <t t-set="accepted" t-value="cs['accepted']"/>
             <t t-set="prepared_by" t-value="cs['prepared_by']"/>
+            <!-- printed as a version of the requisition's CS (supplies.cs): its number and approval steps -->
+            <t t-set="cs_version" t-value="docs.env['supplies.cs'].sudo().browse(docs.env.context.get('cs_id')).exists() if docs.env.context.get('cs_id') else False"/>
             <t t-call="web.basic_layout">
                 <!-- every page (wkhtmltopdf footer): Odoo fills .page and .topage -->
                 <div class="footer" style="font-size: 10px; color: #6c757d; border-top: 1px solid #ccc; padding-top: 3px;">
@@ -84,7 +87,7 @@
                             </td>
                             <td class="text-center" style="width: 40%;">
                                 <div style="font-size: 20px; font-weight: bold; letter-spacing: 1px;">COMPARATIVE STATEMENT</div>
-                                <div t-if="rfp" style="font-size: 13px;">Requisition <strong t-out="rfp.rfp_number"/></div>
+                                <div t-if="rfp" style="font-size: 13px;">Requisition <strong t-out="rfp.rfp_number"/><t t-if="cs_version"> | Version <strong>v<t t-out="cs_version.version"/></strong></t></div>
                             </td>
                             <td class="text-end" style="width: 30%;">
                                 <div style="font-size: 14px; font-weight: bold;" t-out="company.name"/>
@@ -292,8 +295,20 @@
                             <span style="display: inline-block; width: 85%; border-bottom: 1px dotted #666;">&#160;</span>
                         </p>
 
-                        <!-- signatures -->
-                        <table style="width: 100%; margin-top: 35px; page-break-inside: avoid;">
+                        <!-- signatures: Prepared by, then the CS approval steps in their order -->
+                        <table t-if="cs_version and cs_version.approval_ids" style="width: 100%; margin-top: 35px; page-break-inside: avoid;">
+                            <t t-set="steps" t-value="cs_version.approval_ids.sorted(lambda a: (a.sequence, a.id))"/>
+                            <tr>
+                                <td t-attf-style="width: {{ 100 // (len(steps) + 1) }}%; padding: 0 15px;"><div class="o_vb_cs_sign">
+                                    Prepared by<br/><span class="small" t-out="prepared_by.name"/>
+                                </div></td>
+                                <td t-foreach="steps" t-as="step" t-attf-style="width: {{ 100 // (len(steps) + 1) }}%; padding: 0 15px;"><div class="o_vb_cs_sign">
+                                    <t t-out="step.name"/><br/><span class="small" t-out="step.user_id.name"/>
+                                </div></td>
+                            </tr>
+                        </table>
+                        <!-- signatures (no approval step) -->
+                        <table t-else="" style="width: 100%; margin-top: 35px; page-break-inside: avoid;">
                             <tr>
                                 <td style="width: 25%; padding: 0 15px;"><div class="o_vb_cs_sign">
                                     Prepared by<br/><span class="small" t-out="prepared_by.name"/>

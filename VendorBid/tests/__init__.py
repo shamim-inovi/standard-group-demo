@@ -16,3 +16,4 @@ from . import test_rfp_manager_activity
 from . import test_quotation_currency
 from . import test_vendor_notifications
 from . import test_quotation_incoterm
+from . import test_cs_approval

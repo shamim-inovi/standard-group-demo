@@ -10,6 +10,8 @@ class TestVendorNotifications(TransactionCase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
+        # no CS approval here (test_cs_approval): a quotation is accepted without an approved CS
+        cls.env['supplies.cs.approver'].search([]).active = False
         Users = cls.env['res.users'].with_context(no_reset_password=True)
         purchase = cls.env.ref('purchase.group_purchase_user')
         officer_group = cls.env.ref('VendorBid.group_supplies_reviewer') | purchase

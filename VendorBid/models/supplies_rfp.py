@@ -70,6 +70,8 @@ class SuppliesRfp(models.Model):
     visible_to_reviewer = fields.Boolean(compute='_compute_visible_to_reviewer', search='_search_visible_to_reviewer')
     submitted_by = fields.Many2one('res.users', string='Submitted By', readonly=True)
     # the Comparative Statement's AI summary (Odoo AI), generated on demand, editable, printed on the CS
+    cs_ids = fields.One2many('supplies.cs', 'rfp_id', string='Comparative Statements')
+    cs_count = fields.Integer(compute='_compute_cs_count', string='CS')
     cs_ai_summary = fields.Html(string='AI Summary', copy=False, sanitize=True)
     cs_ai_summary_date = fields.Datetime(string='AI Summary Generated On', readonly=True, copy=False)
 
@@ -501,6 +503,22 @@ class SuppliesRfp(models.Model):
         self._schedule_manager_activity(
             'VendorBid.mail_activity_type_rfp_acceptance',
             f"Quotations recommended for {self.rfp_number}: compare them and accept one.")
+
+    @api.depends('cs_ids')
+    def _compute_cs_count(self):
+        for rfp in self:
+            rfp.cs_count = len(rfp.cs_ids)
+
+    def action_view_cs(self):
+        self.ensure_one()
+        return {
+            'type': 'ir.actions.act_window',
+            'name': self.env._("Comparative Statements of %s", self.rfp_number),
+            'res_model': 'supplies.cs',
+            'view_mode': 'list,form',
+            'domain': [('rfp_id', '=', self.id)],
+            'context': {'create': False},
+        }
 
     def action_print_comparative_statement(self):
         """

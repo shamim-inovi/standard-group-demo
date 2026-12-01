@@ -24,4 +24,16 @@
         <field name="category">default</field>
         <field name="sequence">51</field>
     </record>
+    <!-- a Comparative Statement step: its approver's to-do, done by the approval or the rejection -->
+    <record id="mail_activity_type_cs_approval" model="mail.activity.type">
+        <field name="name">CS Approval</field>
+        <field name="summary">Approve or reject the Comparative Statement</field>
+        <field name="res_model">supplies.cs</field>
+        <field name="delay_count">2</field>
+        <field name="delay_unit">days</field>
+        <field name="delay_from">current_date</field>
+        <field name="icon">fact_check</field>
+        <field name="category">default</field>
+        <field name="sequence">52</field>
+    </record>
 </odoo>

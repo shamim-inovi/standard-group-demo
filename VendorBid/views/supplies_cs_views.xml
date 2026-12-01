@@ -1,0 +1,182 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Configuration: who approves a Comparative Statement, in which order -->
+    <record id="supplies_cs_approver_view_list" model="ir.ui.view">
+        <field name="name">supplies.cs.approver.list</field>
+        <field name="model">supplies.cs.approver</field>
+        <field name="arch" type="xml">
+            <list string="CS Approval Steps" editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="user_id" options="{'no_create': True}"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+                <field name="active" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+    <record id="supplies_cs_approver_action" model="ir.actions.act_window">
+        <field name="name">CS Approval Steps</field>
+        <field name="res_model">supplies.cs.approver</field>
+        <field name="view_mode">list</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Add the approvers of the Comparative Statement</p>
+            <p>Each printed CS goes to them in this order (drag to reorder). With no step, a CS is
+               approved as printed and a quotation can be accepted without it.</p>
+        </field>
+    </record>
+
+    <!-- Comparative Statements: the versions printed -->
+    <record id="supplies_cs_view_list" model="ir.ui.view">
+        <field name="name">supplies.cs.list</field>
+        <field name="model">supplies.cs</field>
+        <field name="arch" type="xml">
+            <list string="Comparative Statements" create="0" decoration-success="state == 'approved'"
+                  decoration-danger="state == 'rejected'" decoration-muted="state == 'superseded'">
+                <field name="name"/>
+                <field name="rfp_id"/>
+                <field name="version" string="Version"/>
+                <field name="create_date" string="Printed On"/>
+                <field name="create_uid" string="Prepared By"/>
+                <field name="order_ids" widget="many2many_tags" string="Quotations"/>
+                <field name="lowest_partner_id" optional="show"/>
+                <field name="current_approver_id" optional="show"/>
+                <field name="state" widget="badge" decoration-success="state == 'approved'"
+                       decoration-info="state == 'to_approve'" decoration-danger="state == 'rejected'"/>
+                <button name="action_download" type="object" string="PDF" icon="download" class="btn-link"/>
+            </list>
+        </field>
+    </record>
+    <record id="supplies_cs_view_form" model="ir.ui.view">
+        <field name="name">supplies.cs.form</field>
+        <field name="model">supplies.cs</field>
+        <field name="arch" type="xml">
+            <form string="Comparative Statement" create="0">
+                <header>
+                    <button name="action_approve" type="object" string="Approve" class="btn-primary"
+                            invisible="not can_approve"/>
+                    <button name="action_reject" type="object" string="Reject" invisible="not can_approve"/>
+                    <button name="action_download" type="object" string="Download PDF" icon="download"/>
+                    <field name="state" widget="statusbar" statusbar_visible="to_approve,approved"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button type="object" name="action_view_quotations" class="oe_stat_button" icon="format_list_bulleted">
+                            <span>Quotations</span>
+                        </button>
+                    </div>
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="1"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="rfp_id" readonly="1"/>
+                            <field name="version" readonly="1"/>
+                            <field name="lowest_partner_id" readonly="1"/>
+                        </group>
+                        <group>
+                            <field name="create_uid" string="Prepared By" readonly="1"/>
+                            <field name="create_date" string="Printed On" readonly="1"/>
+                            <field name="current_approver_id" invisible="state != 'to_approve'"/>
+                            <field name="attachment_id" readonly="1"/>
+                            <field name="can_approve" invisible="1"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Approvals" name="approvals">
+                            <field name="approval_ids" readonly="1">
+                                <list decoration-success="state == 'approved'" decoration-danger="state == 'rejected'"
+                                      decoration-info="state == 'pending'" decoration-muted="state == 'cancelled'">
+                                    <field name="sequence" column_invisible="1"/>
+                                    <field name="name"/>
+                                    <field name="user_id"/>
+                                    <field name="state" widget="badge" decoration-success="state == 'approved'"
+                                           decoration-danger="state == 'rejected'" decoration-info="state == 'pending'"/>
+                                    <field name="date"/>
+                                    <field name="comment"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Quotations" name="quotations">
+                            <field name="order_ids" readonly="1">
+                                <list>
+                                    <field name="name" string="Quotation"/>
+                                    <field name="partner_id" string="Vendor"/>
+                                    <field name="currency_id" column_invisible="1"/>
+                                    <field name="amount_total" string="Total"/>
+                                    <field name="state" widget="badge"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Note" name="note">
+                            <field name="note"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+    <record id="supplies_cs_view_search" model="ir.ui.view">
+        <field name="name">supplies.cs.search</field>
+        <field name="model">supplies.cs</field>
+        <field name="arch" type="xml">
+            <search string="Comparative Statements">
+                <field name="name"/>
+                <field name="rfp_id"/>
+                <field name="current_approver_id"/>
+                <filter string="To Approve" name="to_approve" domain="[('state', '=', 'to_approve')]"/>
+                <filter string="Waiting for Me" name="my_approval" domain="[('approval_ids', 'any', [('state', '=', 'pending'), ('user_id', '=', uid)])]"/>
+                <filter string="Approved" name="approved" domain="[('state', '=', 'approved')]"/>
+                <filter string="Rejected" name="rejected" domain="[('state', '=', 'rejected')]"/>
+                <group>
+                    <filter string="Requisition" name="group_rfp" context="{'group_by': 'rfp_id'}"/>
+                    <filter string="Status" name="group_state" context="{'group_by': 'state'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+    <record id="supplies_cs_action" model="ir.actions.act_window">
+        <field name="name">Comparative Statements</field>
+        <field name="res_model">supplies.cs</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_to_approve': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No Comparative Statement yet</p>
+            <p>Print the CS from a requisition's quotations: each print of a new selection is kept
+               here, with its version, and goes for approval.</p>
+        </field>
+    </record>
+
+    <!-- Reject: the reason -->
+    <record id="supplies_cs_reject_wizard_view_form" model="ir.ui.view">
+        <field name="name">supplies.cs.reject.wizard.form</field>
+        <field name="model">supplies.cs.reject.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Reject the Comparative Statement">
+                <field name="cs_id" invisible="1"/>
+                <field name="reason" placeholder="Why: the prepared-by sees it in the CS and the requisition"/>
+                <footer>
+                    <button name="action_reject" type="object" string="Reject" class="btn-primary" data-hotkey="q"/>
+                    <button string="Cancel" special="cancel" data-hotkey="x"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <!-- Print the CS from the Purchase app's lists too (Actions): kept as a version -->
+    <record id="action_server_print_cs" model="ir.actions.server">
+        <field name="name">Comparative Statement (CS)</field>
+        <field name="model_id" ref="purchase.model_purchase_order"/>
+        <field name="binding_model_id" ref="purchase.model_purchase_order"/>
+        <field name="binding_view_types">list</field>
+        <field name="state">code</field>
+        <field name="code">action = records.action_print_comparative_statement()</field>
+    </record>
+
+    <menuitem id="supplies_cs_menu" name="Comparative Statements" parent="supplies_menu"
+              action="supplies_cs_action" sequence="7" groups="VendorBid.group_supplies_reviewer"/>
+    <menuitem id="supplies_config_menu" name="Configuration" parent="supplies_menu" sequence="90"
+              groups="VendorBid.group_supplies_approver"/>
+    <menuitem id="supplies_cs_approver_menu" name="CS Approval Steps" parent="supplies_config_menu"
+              action="supplies_cs_approver_action" sequence="10"/>
+</odoo>

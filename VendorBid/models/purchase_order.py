@@ -149,9 +149,26 @@ class PurchaseOrder(models.Model):
         return action
 
     def action_print_comparative_statement(self):
-        """The Comparative Statement (CS) of the selected quotations"""
+        """The Comparative Statement (CS) of the selected quotations, kept on the requisition: a
+        new version (its PDF, sent for approval) unless the latest one has the same quotations,
+        unchanged since"""
         self._get_comparative_statement()  # refuses quotations of several requisitions
-        return self.env.ref('VendorBid.action_report_comparative_statement').report_action(self)
+        if len(self.rfp_id) != 1:
+            return self.env.ref('VendorBid.action_report_comparative_statement').report_action(self)
+        return self.env['supplies.cs']._for_quotations(self).action_download()
+
+    def _check_cs_approved(self):
+        """With CS approval steps configured, a quotation is accepted on an approved CS that
+        includes it"""
+        self.ensure_one()
+        if not self.env['supplies.cs.approver'].sudo().search_count([('company_id', 'in', (False, self.company_id.id))]):
+            return
+        approved = self.env['supplies.cs'].sudo().search(
+            [('rfp_id', '=', self.rfp_id.id), ('state', '=', 'approved'), ('order_ids', 'in', self.ids)], limit=1)
+        if not approved:
+            raise UserError(_("%(order)s is on no approved Comparative Statement of %(rfp)s: print the CS "
+                              "(it goes for approval) and accept once it is approved.",
+                              order=self.name, rfp=self.rfp_id.rfp_number))
 
     def action_accept_quotation(self):
         """Manager, from the requisition's quotations: accept the selected recommended one"""
@@ -159,6 +176,7 @@ class PurchaseOrder(models.Model):
             raise UserError(_("Select the one quotation to accept."))
         if not self.recommended or self.rfp_id.state != 'recommendation':
             raise UserError(_("Accept a recommended quotation of a requisition in Recommendation."))
+        self._check_cs_approved()
         self.action_accept()
         return {'type': 'ir.actions.client', 'tag': 'soft_reload'}
 

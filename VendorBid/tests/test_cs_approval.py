@@ -1,0 +1,92 @@
+from odoo.exceptions import UserError
+from odoo.fields import Command
+from odoo.tests import TransactionCase, tagged
+
+
+@tagged('post_install', '-at_install')
+class TestCsApproval(TransactionCase):
+    """A printed Comparative Statement is kept on the requisition as a version and approved by the
+    CS approval steps in their order; a quotation is accepted on an approved CS"""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.env['supplies.cs.approver'].search([]).active = False
+        groups = cls.env.ref('VendorBid.group_supplies_approver')
+        Users = cls.env['res.users'].with_context(no_reset_password=True)
+        cls.checker = Users.create({'name': 'Checker', 'login': 'cs_checker', 'group_ids': [Command.set(groups.ids)]})
+        cls.head = Users.create({'name': 'Head', 'login': 'cs_head', 'group_ids': [Command.set(groups.ids)]})
+        cls.Step = cls.env['supplies.cs.approver']
+        cls.Step.create([
+            {'sequence': 10, 'name': 'Checked by', 'user_id': cls.checker.id},
+            {'sequence': 20, 'name': 'Approved by', 'user_id': cls.head.id},
+        ])
+        category = cls.env['product.category'].create({'name': 'Kraft Paper'})
+        cls.product = cls.env['product.product'].create({'name': 'Liner', 'categ_id': category.id,
+                                                      'supplier_taxes_id': [Command.clear()]})
+        cls.rfp = cls.env['supplies.rfp'].create({
+            'product_category_id': category.id,
+            'required_date': '2099-12-31',
+            'product_line_ids': [Command.create({'product_id': cls.product.id, 'product_qty': 10})],
+        })
+        cls.rfp.write({'state': 'approved'})
+        vendors = cls.env['res.partner'].create([
+            {'name': f'Mill {n}', 'email': f'mill{n}@example.com', 'supplier_rank': 1} for n in range(3)])
+        cls.orders = cls.env['purchase.order'].create([{
+            'partner_id': vendor.id, 'rfp_id': cls.rfp.id,
+            'order_line': [Command.create({'product_id': cls.product.id, 'product_qty': 10, 'price_unit': 100 + n})],
+        } for n, vendor in enumerate(vendors)])
+
+    def _print(self, orders):
+        action = orders.action_print_comparative_statement()
+        self.assertEqual(action['type'], 'ir.actions.act_url')
+        return self.rfp.cs_ids.sorted('version', reverse=True)[:1]
+
+    def test_versions_and_approval(self):
+        two = self.orders[:2]
+        cs = self._print(two)
+        self.assertEqual((cs.version, cs.state, cs.order_ids), (1, 'to_approve', two))
+        self.assertEqual(cs.attachment_id.mimetype, 'application/pdf')
+        self.assertEqual(cs.approval_ids.mapped('state'), ['pending', 'waiting'])
+        self.assertEqual(cs.activity_ids.user_id, self.checker)
+        self.assertEqual(self.rfp.cs_count, 1)
+        # printed again, nothing changed: the same version
+        self.assertEqual(self._print(two), cs)
+        # a quotation changed: a new version, the earlier one superseded
+        two[0].score = 80
+        cs2 = self._print(two)
+        self.assertEqual(cs2.version, 2)
+        self.assertEqual(cs.state, 'superseded')
+        self.assertEqual(set(cs.approval_ids.mapped('state')), {'cancelled'})
+        # in their order: not the head first
+        with self.assertRaises(UserError):
+            cs2.with_user(self.head).action_approve()
+        cs2.with_user(self.checker).action_approve()
+        self.assertEqual(cs2.approval_ids.mapped('state'), ['approved', 'pending'])
+        self.assertEqual(cs2.activity_ids.user_id, self.head)
+        self.assertTrue(cs2.approval_ids[0].date)
+        cs2.with_user(self.head).action_approve()
+        self.assertEqual(cs2.state, 'approved')
+        self.assertIn(cs2.name, self.rfp.message_ids[0].body)
+        # accepted on an approved CS only
+        two[0]._check_cs_approved()
+        with self.assertRaises(UserError):
+            self.orders[2]._check_cs_approved()
+
+    def test_reject(self):
+        cs = self._print(self.orders)
+        wizard = self.env['supplies.cs.reject.wizard'].with_user(self.checker).create(
+            {'cs_id': cs.id, 'reason': 'Prices of Mill 2 to check'})
+        wizard.action_reject()
+        self.assertEqual(cs.state, 'rejected')
+        self.assertEqual(cs.approval_ids.mapped('state'), ['rejected', 'cancelled'])
+        self.assertEqual(cs.approval_ids[0].comment, 'Prices of Mill 2 to check')
+        self.assertFalse(cs.activity_ids)
+        # printed again: a new version for approval
+        self.assertEqual(self._print(self.orders).version, 2)
+
+    def test_no_step(self):
+        self.Step.search([]).active = False
+        cs = self._print(self.orders)
+        self.assertEqual(cs.state, 'approved')
+        self.orders[0]._check_cs_approved()  # no approval configured: no CS needed

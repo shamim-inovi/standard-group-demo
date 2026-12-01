@@ -170,6 +170,14 @@ Open points and ideas:
   the page numbers. Values in
   `purchase.order._get_comparative_statement()` (no `report.VendorBid.*` model: Odoo 20 refuses
   upper case in model names).
+- CS versions and approval (VendorBid 20.0.1.35.0, `models/supplies_cs.py`): printing the CS (buttons,
+  Actions > Comparative Statement (CS); no Print menu binding any more) keeps it as `supplies.cs` on
+  the requisition (REQ0001 / CS v1, its PDF, its quotations): a new version unless the latest has
+  the same fingerprint (hash of prices, terms, scores, status, AI summary; timestamps fail within a
+  transaction). Approved by Procurement > Configuration > CS Approval Steps (`supplies.cs.approver`)
+  in sequence, an activity per step, Reject with a reason; a newer version supersedes a pending
+  one. With steps configured, Accept needs an approved CS including the quotation. Demo steps
+  (standard_group_demo `pkg_cs_approval_data.xml`, noupdate): Farhana checks, Shahidul approves.
 - Manager activities (VendorBid 20.0.1.21.0): with the submission and recommendation emails, an
   activity for each manager (not who raised it), due in 3 days, done by the decision. The demo
   managers handle notifications in Odoo (`notification_type` inbox, standard_group_demo 20.0.2.25.0).

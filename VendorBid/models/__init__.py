@@ -7,6 +7,7 @@ from . import res_partner_bank
 from . import purchase_order
 from . import supplies_rfp_product_line
 from . import supplies_rfp
+from . import supplies_cs
 from . import purchase_order_line
 from . import account_tax
 from . import supplies_requester
