@@ -40,6 +40,8 @@ class AccountMove(models.Model):
 
     def write(self, vals):
         res = super().write(vals)
+        if vals.get('mushok_file') and not self.env.context.get('deemed_no_file_copy'):
+            self._deemed_file_copies({'mushok_file': self.env._("Mushok 6.3")})
         if {'mushok_file', 'state'} & set(vals):
             self.filtered(lambda m: m.move_type == 'out_invoice')._deemed_sync_mushok()
         return res
@@ -58,8 +60,10 @@ class AccountMove(models.Model):
             content, report_format = self.env['ir.actions.report']._render_qweb_pdf(
                 'bd_proforma_invoice.action_report_mushok_63', move.ids)
             name = 'Mushok 6.3 %s.%s' % (move.mushok_number.replace('/', '-'), report_format)
-            move.write({'mushok_file': BinaryBytes(content, filename=name), 'mushok_filename': name})
-            move.message_post(body=self.env._("Mushok 6.3 %s generated.", move.mushok_number))
+            move.with_context(deemed_no_file_copy=True).write(
+                {'mushok_file': BinaryBytes(content, filename=name), 'mushok_filename': name})
+            move._deemed_file_copies({'mushok_file': self.env._("Mushok 6.3")},
+                                     body=self.env._("Mushok 6.3 %s generated.", move.mushok_number))
         return self.env.ref('bd_proforma_invoice.action_report_mushok_63').report_action(self)
 
     def _mushok_lines(self):

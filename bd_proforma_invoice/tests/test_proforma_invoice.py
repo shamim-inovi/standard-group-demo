@@ -269,9 +269,11 @@ class TestProformaInvoice(ProformaCommon):
         # downloaded: the PDF kept, not printed again
         report = self.env.ref('bd_proforma_invoice.action_report_pi_version')
         self.assertEqual(report.retrieve_attachment(first), first.attachment_id)
-        # again: no new version
+        # again, nothing changed: no new version, the same one printed
         order.action_generate_pi()
+        order.action_new_pi_version()
         self.assertEqual(len(order.pi_version_ids), 1)
+        self.assertTrue(first.content_hash)
         # the order changed: version 2, the same number
         order.order_line.product_uom_qty = 12000
         order.action_new_pi_version(note='Quantity revised')
@@ -282,6 +284,13 @@ class TestProformaInvoice(ProformaCommon):
         self.assertEqual(second.note, 'Quantity revised')
         self.assertAlmostEqual(second.amount_total, order.amount_total)
         self.assertNotAlmostEqual(first.amount_total, second.amount_total)
+        # Generate PI again: a version only for a change of what the PI shows
+        order.action_generate_pi()
+        self.assertEqual(len(order.pi_version_ids), 2)
+        order.client_order_ref = 'PO-REVISED'
+        order.action_generate_pi()
+        self.assertEqual(len(order.pi_version_ids), 3)
+        order._latest_pi_version().unlink()
         html = self.env['ir.actions.report'].with_context(pi_version=2)._render_qweb_html(
             'bd_proforma_invoice.action_report_proforma_invoice_bd', order.ids)[0].decode()
         self.assertIn('v2', html)

@@ -32,3 +32,30 @@ class DeemedDocumentActivityMixin(models.AbstractModel):
     def _deemed_cancel(self, keys=None):
         self.activity_ids.filtered(
             lambda a: a.deemed_doc_key and (keys is None or a.deemed_doc_key in keys)).unlink()
+
+    def _deemed_file_copies(self, fields_labels, body=None):
+        """A copy of each uploaded document in the chatter (a file of the record, not of its
+        field), so that it is found with the record's attachments and, with Documents, filed in
+        the record's folder. `fields_labels`: {binary field: label}. A file there already (the
+        same content on the record) is not copied again."""
+        Attachment = self.env['ir.attachment'].sudo()
+        for record in self:
+            files = []
+            for field, label in fields_labels.items():
+                value = record[field]
+                if not value:
+                    continue
+                content = bytes(value)
+                filename_field = field.removesuffix('_file') + '_filename'
+                name = (filename_field in record._fields and record[filename_field]) or label
+                checksum = Attachment._compute_checksum(content)
+                if Attachment.search_count([('res_model', '=', record._name), ('res_id', '=', record.id),
+                                            ('res_field', '=', False), ('checksum', '=', checksum)], limit=1):
+                    continue
+                files.append((label, name, content))
+            if files:
+                record.message_post(
+                    body=body or self.env._("Uploaded: %s", ', '.join(
+                        '%s (%s)' % (label, name) for label, name, _content in files)),
+                    attachments=[(name, content) for _label, name, content in files],
+                    message_type='comment', subtype_xmlid='mail.mt_note')

@@ -167,11 +167,26 @@ class SaleOrder(models.Model):
     @api.model_create_multi
     def create(self, vals_list):
         orders = super().create(vals_list)
+        labels = self._deemed_file_labels()
+        for order, vals in zip(orders, vals_list):
+            if uploaded := {f: label for f, label in labels.items() if vals.get(f)}:
+                order._deemed_file_copies(uploaded)
         orders.filtered(lambda o: o.sale_type == 'deemed_export')._deemed_sync_activities()
         return orders
 
+    def _deemed_file_labels(self):
+        return {
+            'customer_po_file': self.env._("Customer PO"),
+            'btb_lc_file': self.env._("LC Copy"),
+            'ud_file': self.env._("UD Copy"),
+            'up_file': self.env._("UP Copy"),
+        }
+
     def write(self, vals):
         res = super().write(vals)
+        uploaded = {f: label for f, label in self._deemed_file_labels().items() if vals.get(f)}
+        if uploaded and not self.env.context.get('deemed_no_file_copy'):
+            self._deemed_file_copies(uploaded)
         if self._DEEMED_TRIGGERS & set(vals):
             self.filtered(lambda o: o.sale_type == 'deemed_export' or o.activity_ids.filtered('deemed_doc_key')
                           )._deemed_sync_activities()

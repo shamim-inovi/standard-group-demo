@@ -80,13 +80,27 @@ class TestDeemedExportFlow(ProformaCommon):
         with self.assertRaises(UserError):
             order.action_send_export_documents()
 
-        order.write({'up_number': 'UP-77/2026', 'up_date': fields.Date.today(), 'up_file': self.png})
+        order.write({'up_number': 'UP-77/2026', 'up_date': fields.Date.today(),
+                     'up_file': self.png, 'up_filename': 'UP-77.png'})
         self.assertFalse(order.activity_ids)
+        # each document uploaded: a copy in the chatter (a file of the order, for Documents),
+        # the same content once (the PO, the LC and the UD here are the same PDF)
+        copies = order.message_ids.attachment_ids
+        self.assertEqual(sorted(copies.mapped('name')), ['Customer PO', 'UP-77.png'])
+        self.assertFalse(copies.filtered('res_field'))
+        self.assertEqual(bytes(copies.filtered(lambda a: a.name == 'UP-77.png').raw), bytes(self.png))
+        if 'order_documents_folder_id' in order._fields:  # Order Document Folders installed
+            documents = self.env['documents.document'].search(
+                [('folder_id', '=', order.order_documents_folder_id.id)])
+            self.assertEqual(sorted(documents.mapped('name')), ['Customer PO', 'UP-77.png'])
         # Mushok generated here (numbered), then a PDF in place of the test-mode html
         invoice.action_generate_mushok()
         self.assertRegex(invoice.mushok_number, r'^MUSHOK/\d{4}/\d{5}$')
         self.assertFalse(invoice.activity_ids)
-        invoice.mushok_file = self.pdf
+        self.assertIn('generated', str(invoice.message_ids[:1].body))
+        self.assertEqual(len(invoice.message_ids[:1].attachment_ids), 1)
+        invoice.write({'mushok_file': self.pdf, 'mushok_filename': 'Mushok signed.pdf'})
+        self.assertEqual(invoice.message_ids[:1].attachment_ids.name, 'Mushok signed.pdf')
         self.assertEqual(order.export_status, 'ready')
 
         names = [name for name, __ in order._export_document_parts()]

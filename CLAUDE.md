@@ -27,7 +27,7 @@ An Odoo 20 Enterprise demo for **Standard Group**, a Bangladesh corrugated carto
   A dependency of `standard_group_demo`; `tools/gen_cartons.py` sets the carton variants' HS code
   (4819.10.00). SO list Actions: Create Master PI (`sale.master.pi`, one PI for several orders of
   one customer) and Record Back-to-Back LC (one LC on several orders, `btb_lc_*` fields).
-  PI versions: Generate PI = v1, New PI Version = v2... (PDF kept in `sale.order.pi.version`);
+  PI versions: Generate PI = v1, again = v2... only when the PI changed (`content_hash` fingerprint, 20.0.1.11.0; else the latest printed; uploads of the Export / LC tab and the Mushok posted as chatter copies, so `order_document_folder` files them) (PDF kept in `sale.order.pi.version`);
   Send PI asks which version to email.
   Record Back-to-Back LC takes the LC documents: a copy on each order and Master PI (so in the
   order's Documents folder: created, not `copy()`, which Documents never files).

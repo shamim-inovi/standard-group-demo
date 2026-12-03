@@ -16,6 +16,8 @@ class SaleOrderPiVersion(models.Model):
     currency_id = fields.Many2one('res.currency', readonly=True)
     amount_total = fields.Monetary(string="Total", readonly=True)
     attachment_id = fields.Many2one('ir.attachment', string="PDF", readonly=True)
+    content_hash = fields.Char(readonly=True, copy=False,
+                               help="What the PI showed: the next version is issued only when it changes")
     note = fields.Char(string="What Changed", help="E.g. the quantity revised at the customer's request")
     create_uid = fields.Many2one('res.users', string="Issued By", readonly=True)
     create_date = fields.Datetime(string="Issued On", readonly=True)

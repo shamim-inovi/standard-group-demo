@@ -1,3 +1,6 @@
+import hashlib
+import json
+
 from odoo import api, fields, models
 from odoo.exceptions import UserError
 from odoo.tools import format_date
@@ -76,8 +79,9 @@ class SaleOrder(models.Model):
             order.pi_version_count = len(order.pi_version_ids)
 
     def action_generate_pi(self):
-        """Give the orders their PI number (and date) and issue their first version (the PDF kept),
-        then download it. An order issued already gives its latest version."""
+        """Give the orders their PI number (and date) and issue their PI, then download it. Issued
+        already: a new version (v2, v3...) only when the PI changed since the latest one, else the
+        latest one printed again."""
         if any(order.state == 'cancel' for order in self):
             raise UserError(self.env._("A cancelled order has no Proforma Invoice."))
         for order in self.filtered(lambda o: not o.pi_number):
@@ -87,19 +91,48 @@ class SaleOrder(models.Model):
                 'pi_number': self.env['ir.sequence'].with_company(order.company_id).next_by_code(
                     'sale.order.proforma.bd', sequence_date=pi_date),
             })
-        for order in self.filtered(lambda o: not o.pi_version_ids):
-            order._issue_pi_version()
+        for order in self:
+            if order._pi_changed():
+                order._issue_pi_version()
         return self._pi_download_action()
 
     def action_new_pi_version(self, note=False):
-        """The order changed after its PI was issued: issue the next version (v2, v3...)"""
+        """The order changed after its PI was issued: issue the next version (v2, v3...). Nothing
+        on the PI changed: the latest version, printed again."""
         self.ensure_one()
         if self.state == 'cancel':
             raise UserError(self.env._("A cancelled order has no Proforma Invoice."))
         if not self.pi_number:
             return self.action_generate_pi()
-        self._issue_pi_version(note=note)
+        if self._pi_changed():
+            self._issue_pi_version(note=note)
         return self._pi_download_action()
+
+    def _pi_fingerprint(self):
+        """A hash of what the PI shows: header, lines, terms, amounts, banks, buyer, date"""
+        self.ensure_one()
+        lines = [(
+            line.display_type or '', line.name or '', line.product_id.id, line.hs_code or '',
+            line.product_uom_id.id, line.product_uom_qty, line.price_reduce_taxexcl, line.price_subtotal,
+        ) for group in self._get_pi_line_groups() for line in group[1]]
+        data = {
+            'header': self._get_pi_header(),
+            'lines': lines,
+            'terms': self._get_pi_terms(),
+            'amounts': [self.amount_untaxed, self.amount_tax, self.amount_total],
+            'currency': self.currency_id.id,
+            'partner': [self.partner_id.id, self.partner_id.commercial_partner_id.id],
+            'banks': [self.lc_advising_bank_id.id, self.lc_opening_bank_id.id],
+            'pi': [self.pi_number, str(self.pi_date)],
+            'note': str(self.note or ''),
+        }
+        return hashlib.sha256(json.dumps(data, sort_keys=True, default=str).encode()).hexdigest()
+
+    def _pi_changed(self):
+        """No PI issued yet, or the PI now differs from its latest version"""
+        self.ensure_one()
+        latest = self._latest_pi_version()
+        return not latest or latest.content_hash != self._pi_fingerprint()
 
     def _issue_pi_version(self, note=False):
         """Print the PI as it is now, with the next version number, and keep its PDF"""
@@ -115,6 +148,7 @@ class SaleOrder(models.Model):
             'currency_id': self.currency_id.id,
             'amount_total': self.amount_total,
             'note': note,
+            'content_hash': self._pi_fingerprint(),
         })
         record.attachment_id = self.env['ir.attachment'].create({
             'name': 'Proforma Invoice %s v%s.pdf' % (self.pi_number.replace('/', '-'), version),

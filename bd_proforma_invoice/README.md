@@ -16,8 +16,10 @@ Depends on `sale` and `stock_delivery`. `stock_delivery` provides the product's 
 ## PI versions and Send PI
 
 - **Generate PI** gives the number and issues **version 1**: the PDF is kept
-  (`sale.order.pi.version`, its attachment) and downloaded. The order changed? **New PI Version**
-  issues v2, v3... (same PI number, "Version: v2" printed). The **PI Versions** smart button lists
+  (`sale.order.pi.version`, its attachment) and downloaded. **Generate PI** again
+  issues v2, v3... (same PI number, "Version: v2" printed) only when what the PI shows changed
+  (lines, amounts, terms, references, banks: a fingerprint kept on the version); nothing changed,
+  the latest version is printed again. The **PI Versions** smart button lists
   them, with their total, who issued them, a "What Changed" note and their PDF.
 - **Send PI**: choose the version (the latest by default, a warning for an older one), then the
   email composer with that version's PDF attached and its total in the text.
@@ -45,6 +47,11 @@ Depends on `sale` and `stock_delivery`. `stock_delivery` provides the product's 
   Documents folder too.
 
 ## Deemed export flow (customer PO to payment)
+
+- Each document uploaded on the Export / LC tab (customer PO, LC, UD, UP) or on the invoice
+  (Mushok 6.3) is also posted as a note with a copy of the file (a file of the record, not of its
+  field), so it is found with the record's attachments and, with Order Document Folders, filed in
+  the order's Documents folder. The same content is copied once.
 
 **Sale Type** on the order (*Deemed Export*, *Direct Export*, *Local Sale*), by default the
 customer's. For a deemed export:

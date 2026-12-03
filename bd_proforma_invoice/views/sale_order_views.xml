@@ -7,11 +7,8 @@
         <field name="arch" type="xml">
             <xpath expr="//header/button[@name='action_unlock']" position="before">
                 <button name="action_generate_pi" type="object" string="Generate PI"
-                        invisible="pi_number or state == 'cancel'"
-                        help="Give the order its Proforma Invoice number (PI/year/number) and issue its version 1"/>
-                <button name="action_new_pi_version" type="object" string="New PI Version"
-                        invisible="not pi_number or state == 'cancel'"
-                        help="The order changed: issue the PI's next version (v2, v3...), its PDF kept"/>
+                        invisible="state == 'cancel'"
+                        help="Issue the Proforma Invoice (PI/year/number, version 1) and print it. Again: a new version (v2, v3...) only when the PI changed, else the latest version printed"/>
                 <button name="action_send_pi" type="object" string="Send PI"
                         invisible="not pi_version_count or state == 'cancel'"
                         help="Email the customer a PI version (the latest by default)"/>
