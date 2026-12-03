@@ -44,6 +44,40 @@ Depends on `sale` and `stock_delivery`. `stock_delivery` provides the product's 
   order and its Master PI (chatter); with Order Document Folders, it lands in each order's
   Documents folder too.
 
+## Deemed export flow (customer PO to payment)
+
+**Sale Type** on the order (*Deemed Export*, *Direct Export*, *Local Sale*), by default the
+customer's. For a deemed export:
+
+1. **Documents asked for in turn**: an *Upload Document* activity (to the salesperson) for each
+   document when it is due, marked done as soon as its file is on the order (Export / LC tab):
+
+   | Document | Asked for when | Deadline |
+   |---|---|---|
+   | Customer PO (no in *Customer Reference*, date, file) | the order is a deemed export | 3 days |
+   | Back-to-back LC copy | the PI is generated | PI date + LC opening days (else 7 days) |
+   | UD copy | the LC copy is uploaded | 7 days |
+   | UP (Utilization Permission), collected by the seller | the UD copy is uploaded | 7 days |
+   | Mushok 6.3, one per invoice (on the invoice, Other Info) | the invoice is posted | the invoice date |
+
+   The LC copy uploaded in **Record Back-to-Back LC** counts as the order's LC copy.
+2. **Mushok 6.3** (VAT tax invoice, rule 40 of the VAT and SD Rules 2016, issued by the seller):
+   upload the one from your VAT software, or click **Generate Mushok 6.3** on the posted invoice:
+   numbered (`MUSHOK/2026/00001`, sequence `account.move.mushok.bd`), printed in the NBR format
+   (seller and buyer BIN, vehicle, the 11 columns: value, SD, VAT, total) and kept on the invoice.
+   Print menu: *Mushok 6.3 (VAT Tax Invoice)*.
+3. **Export Status** (stored, on the Export / LC tab, the list and the filters):
+   *Documents Pending* (the tab lists what is missing: a document, the delivery or the invoice of
+   the whole order, a Mushok) > *Ready to Send* > *Sent to Buyer* > *Accepted* > *Paid* (all its
+   invoices paid), with *Amendment Requested* when the buyer asks for a change.
+4. **Send Documents**: one PDF, kept on the order, of the PI (latest version), every delivery
+   challan, every invoice, the UP and every Mushok (images are converted to PDF pages), in the email
+   composer to the buyer. Sent, the order waits for the buyer, who checks the delivered quantities
+   against the order.
+5. **Buyer Accepted** (the acceptance date) or **Amendment Requested** (what to amend; send again
+   once fixed). The **maturity date** comes from the payment term: the acceptance date for an LC
+   at sight, else its tenor from the acceptance date or the last delivery date.
+
 ## What Odoo already has (reused, not duplicated)
 
 | Need | Existing field |
@@ -94,6 +128,17 @@ Depends on `sale` and `stock_delivery`. `stock_delivery` provides the product's 
 | `sale.order` | `master_pi_id` | Many2one `sale.master.pi` | The Master PI the order is merged into |
 | `sale.order` | `btb_lc_number`, `btb_lc_date`, `btb_lc_amount` | Char, Date, Monetary | The back-to-back LC received (the amount is the whole LC's) |
 | `sale.order` | `country_of_origin_id` | Many2one `res.country` (default Bangladesh) | Country of origin |
+| `res.partner` | `sale_type` | Selection | Default Sale Type of their orders |
+| `sale.order` | `sale_type` | Selection: Deemed Export / Direct Export / Local Sale | The deemed export flow applies to Deemed Export |
+| `sale.order` | `customer_po_date`, `customer_po_file` | Date, Binary | The customer's PO (its number: `client_order_ref`) |
+| `sale.order` | `btb_lc_file`, `ud_file` | Binary | LC and UD copies |
+| `sale.order` | `up_number`, `up_date`, `up_file` | Char, Date, Binary | UP (Utilization Permission) |
+| `sale.order` | `export_status` | Selection, computed, stored | Documents Pending ... Paid |
+| `sale.order` | `export_stage`, `export_sent_date`, `amendment_reason` | Selection, Date, Text | The buyer's answers |
+| `sale.order` | `acceptance_date`, `maturity_date` | Date | Acceptance, and maturity from the LC tenor |
+| `sale.order` | `export_documents_id` | Many2one `ir.attachment` | The last document set (PDF) |
+| `account.move` | `mushok_number`, `mushok_datetime`, `mushok_vehicle`, `mushok_file` | Char, Datetime, Char, Binary | Mushok 6.3 |
+| `mail.activity` | `deemed_doc_key` | Char | Which document an activity asks for |
 | `lc.required.document` (new) | `name`, `sequence`, `active` | Char, Integer, Boolean | Delivery Challan, Commercial Invoice, Packing List, Truck Receipt, Acknowledgement of Receipt, Beneficiary Certificate (data, `noupdate`) |
 
 Access to `lc.required.document`: internal users can read it, Sales Administrators can manage it.

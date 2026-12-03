@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="sale_export_stage_wizard_form" model="ir.ui.view">
+        <field name="name">sale.export.stage.wizard.form</field>
+        <field name="model">sale.export.stage.wizard</field>
+        <field name="arch" type="xml">
+            <form>
+                <field name="order_id" invisible="1"/>
+                <field name="mode" invisible="1"/>
+                <group>
+                    <field name="acceptance_date" invisible="mode != 'accepted'" required="mode == 'accepted'"/>
+                    <field name="reason" invisible="mode != 'amendment'" required="mode == 'amendment'"
+                           placeholder="e.g. Challan 2 shows 30 pcs, received 28 pcs"/>
+                </group>
+                <footer>
+                    <button name="action_apply" type="object" string="Confirm" class="btn-primary"/>
+                    <button string="Cancel" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

@@ -4,8 +4,7 @@ from odoo.fields import Command
 from odoo.tests import TransactionCase, tagged
 
 
-@tagged('post_install', '-at_install')
-class TestProformaInvoice(TransactionCase):
+class ProformaCommon(TransactionCase):
 
     @classmethod
     def setUpClass(cls):
@@ -73,6 +72,11 @@ class TestProformaInvoice(TransactionCase):
             'order_line': [Command.create({'product_id': self.carton.id, 'product_uom_qty': 10000, 'price_unit': 0.85})],
             **vals,
         })
+
+
+
+@tagged('post_install', '-at_install')
+class TestProformaInvoice(ProformaCommon):
 
     def test_identifiers(self):
         """BIN is the Tax ID, the others are Odoo 20 additional identifiers"""

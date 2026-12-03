@@ -31,6 +31,12 @@ An Odoo 20 Enterprise demo for **Standard Group**, a Bangladesh corrugated carto
   Send PI asks which version to email.
   Record Back-to-Back LC takes the LC documents: a copy on each order and Master PI (so in the
   order's Documents folder: created, not `copy()`, which Documents never files).
+  Deemed export flow (bd_proforma_invoice 20.0.1.10.0, `models/sale_order_export.py`,
+  `models/account_move.py`, same code as the store's `deemed_proforma_lc`): Sale Type on the order
+  (from the customer); Upload Document activities (`mail.activity.deemed_doc_key`) for the customer
+  PO, LC, UD, UP (collected by Standard Group itself) and each invoice's Mushok 6.3 (uploaded or
+  Generate Mushok 6.3, sequence MUSHOK/year/); Export Status pending > ready > sent > accepted >
+  paid (amendment); Send Documents merges PI, OUT challans, invoices, UP and Mushoks in one PDF.
 - `sale_price_margin/`: Action > Update Sales Price on products / variants: Sales Price
   (`lst_price`, per variant in Odoo 20) = cost x (1 + margin %, 1-100), 0 without a cost. The
   carton prices of `standard_group_demo` are `noupdate` pricelist rules (a module update keeps

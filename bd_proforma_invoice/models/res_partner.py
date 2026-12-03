@@ -1,6 +1,8 @@
 from odoo import api, fields, models
 from odoo.tools.translate import LazyTranslate
 
+from .sale_type import SALE_TYPES
+
 _lt = LazyTranslate(__name__)
 
 # Bangladesh registrations, kept as Odoo 20 "additional identifiers" of the partner (the BIN is
@@ -66,6 +68,8 @@ class ResPartner(models.Model):
         'lc.required.document', 'res_partner_lc_document_rel', 'partner_id', 'document_id',
         string="Default LC Documents",
         help="The documents their LCs usually require: the default of their Proforma Invoices.")
+    sale_type = fields.Selection(SALE_TYPES, string="Sale Type",
+                                 help="The default Sale Type of their orders")
 
     def _get_all_additional_identifiers_metadata(self):
         return {**super()._get_all_additional_identifiers_metadata(), **BD_IDENTIFIERS_METADATA}
@@ -84,4 +88,4 @@ class ResPartner(models.Model):
 
     @api.model
     def _commercial_fields(self):
-        return super()._commercial_fields() + ['lc_opening_bank_id', 'lc_document_ids']
+        return super()._commercial_fields() + ['lc_opening_bank_id', 'lc_document_ids', 'sale_type']

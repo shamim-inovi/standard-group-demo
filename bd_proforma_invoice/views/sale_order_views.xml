@@ -15,6 +15,15 @@
                 <button name="action_send_pi" type="object" string="Send PI"
                         invisible="not pi_version_count or state == 'cancel'"
                         help="Email the customer a PI version (the latest by default)"/>
+                <button name="action_send_export_documents" type="object" string="Send Documents" class="btn-primary"
+                        invisible="export_status not in ('ready', 'amendment')"
+                        help="Email the buyer one PDF: PI, delivery challans, invoices, UP and Mushok 6.3"/>
+                <button name="action_send_export_documents" type="object" string="Resend Documents"
+                        invisible="export_status != 'sent'"/>
+                <button name="action_export_accepted" type="object" string="Buyer Accepted" class="btn-primary"
+                        invisible="export_status != 'sent'"/>
+                <button name="action_export_amendment" type="object" string="Amendment Requested"
+                        invisible="export_status != 'sent'"/>
             </xpath>
             <div name="button_box" position="inside">
                 <button name="action_view_pi_versions" type="object" class="oe_stat_button" icon="description"
@@ -29,11 +38,48 @@
                     </div>
                 </button>
             </div>
+            <xpath expr="//field[@name='payment_term_id']" position="after">
+                <field name="sale_type"/>
+            </xpath>
             <xpath expr="//list[@name='sol_list']/column[@name='product_and_description']" position="after">
                 <field name="hs_code" optional="show"/>
             </xpath>
             <xpath expr="//page[@name='other_information']" position="before">
                 <page string="Export / LC" name="bd_export_lc">
+                    <div invisible="sale_type != 'deemed_export' or not export_status" class="mb-3">
+                        <field name="export_status" widget="statusbar" class="o_field_statusbar"
+                               statusbar_visible="pending,ready,sent,accepted,paid"/>
+                    </div>
+                    <div class="alert alert-warning" role="alert" invisible="not export_missing">
+                        <strong>Before sending the documents to the buyer:</strong>
+                        <field name="export_missing" class="d-block" style="white-space: pre-line"/>
+                    </div>
+                    <div class="alert alert-info" role="alert" invisible="export_status != 'amendment'">
+                        <strong>The buyer asks for an amendment:</strong>
+                        <field name="amendment_reason" class="d-block" style="white-space: pre-line"/>
+                    </div>
+                    <group invisible="sale_type != 'deemed_export'">
+                        <group string="Deemed Export Documents" name="deemed_documents">
+                            <field name="client_order_ref" string="Customer PO No"/>
+                            <field name="customer_po_date"/>
+                            <field name="customer_po_file" filename="customer_po_filename"/>
+                            <field name="customer_po_filename" invisible="1"/>
+                            <field name="btb_lc_file" filename="btb_lc_filename"/>
+                            <field name="btb_lc_filename" invisible="1"/>
+                            <field name="ud_file" filename="ud_filename"/>
+                            <field name="ud_filename" invisible="1"/>
+                            <field name="up_number"/>
+                            <field name="up_date"/>
+                            <field name="up_file" filename="up_filename"/>
+                            <field name="up_filename" invisible="1"/>
+                        </group>
+                        <group string="Buyer Acceptance" name="deemed_acceptance">
+                            <field name="export_sent_date"/>
+                            <field name="export_documents_id" invisible="not export_documents_id"/>
+                            <field name="acceptance_date"/>
+                            <field name="maturity_date"/>
+                        </group>
+                    </group>
                     <group>
                         <group string="Proforma Invoice" name="bd_pi">
                             <field name="pi_number" invisible="not pi_number"/>
@@ -78,6 +124,14 @@
                 <field name="master_pi_id" optional="show"/>
                 <field name="btb_lc_number" optional="show"/>
             </field>
+            <field name="invoice_status" position="after">
+                <field name="sale_type" optional="hide"/>
+                <field name="export_status" optional="show" widget="badge"
+                       decoration-warning="export_status in ('pending', 'amendment')"
+                       decoration-info="export_status in ('ready', 'sent')"
+                       decoration-success="export_status in ('accepted', 'paid')"/>
+                <field name="maturity_date" optional="hide"/>
+            </field>
         </field>
     </record>
 
@@ -91,7 +145,21 @@
                 <field name="export_lc_number"/>
                 <field name="master_pi_id"/>
                 <field name="btb_lc_number"/>
+                <field name="up_number"/>
             </field>
+            <filter name="my_sale_orders_filter" position="after">
+                <separator/>
+                <filter name="deemed_export" string="Deemed Export" domain="[('sale_type', '=', 'deemed_export')]"/>
+                <filter name="export_documents_pending" string="Documents Pending"
+                        domain="[('export_status', '=', 'pending')]"/>
+                <filter name="export_ready" string="Ready to Send" domain="[('export_status', '=', 'ready')]"/>
+                <filter name="export_waiting_acceptance" string="Waiting Acceptance"
+                        domain="[('export_status', '=', 'sent')]"/>
+                <filter name="export_amendment" string="Amendment Requested"
+                        domain="[('export_status', '=', 'amendment')]"/>
+                <filter name="export_accepted" string="Accepted, Not Paid" domain="[('export_status', '=', 'accepted')]"/>
+                <filter name="group_export_status" string="Export Status" context="{'group_by': 'export_status'}"/>
+            </filter>
         </field>
     </record>
 </odoo>

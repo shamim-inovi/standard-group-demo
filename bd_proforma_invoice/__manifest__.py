@@ -6,10 +6,16 @@ Proforma Invoice (PI) for a Bangladeshi deemed exporter selling to garment facto
 local back-to-back LC: PI number and date on the Sales Order, LC terms on the payment term,
 BIN / TIN / Bond License / ERC / IRC on the company and the customers, bank branch and
 routing number, the HS code on the sales lines, and the "Proforma Invoice (BD)" report.
+
+Deemed export flow: a Sale Type on the order; for a deemed export, Upload Document activities ask
+for the customer PO, the back-to-back LC, the UD and the UP in turn, and for the Mushok 6.3 of each
+invoice (uploaded, or generated and printed here); then one click emails the buyer one PDF of the
+PI, the delivery challans, the invoices, the UP and the Mushoks, and the order waits for the
+buyer's acceptance (or an amendment), its maturity date from the LC tenor, until it is paid.
     """,
     'author': "Shamim Hossen",
     'category': 'Sales/Sales',
-    'version': '20.0.1.9.0',
+    'version': '20.0.1.10.0',
     'license': 'LGPL-3',
     'depends': [
         'sale',
@@ -27,8 +33,11 @@ routing number, the HS code on the sales lines, and the "Proforma Invoice (BD)" 
         'views/res_partner_bank_views.xml',
         'views/account_payment_term_views.xml',
         'views/sale_order_views.xml',
+        'views/account_move_views.xml',
         'report/proforma_invoice_report.xml',
+        'report/mushok_63_report.xml',
         'wizard/btb_lc_wizard_views.xml',
+        'wizard/export_stage_wizard_views.xml',
         'views/master_pi_views.xml',
         'views/pi_version_views.xml',
     ],

@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_move_form_mushok" model="ir.ui.view">
+        <field name="name">account.move.form.mushok</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="account.view_move_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <field name="is_deemed_export" invisible="1"/>
+                <button name="action_generate_mushok" type="object" string="Generate Mushok 6.3"
+                        invisible="not is_deemed_export or state != 'posted' or move_type != 'out_invoice' or mushok_file"
+                        help="Number the Mushok 6.3 (VAT tax invoice), print it and keep it on the invoice"/>
+            </xpath>
+            <xpath expr="//page[@name='other_info']//group[@name='sale_info_group']" position="after">
+                <group string="Mushok 6.3 (VAT Tax Invoice)" name="mushok"
+                       invisible="not is_deemed_export or move_type != 'out_invoice'">
+                    <field name="mushok_number"/>
+                    <field name="mushok_datetime"/>
+                    <field name="mushok_vehicle"/>
+                    <field name="mushok_file" filename="mushok_filename"/>
+                    <field name="mushok_filename" invisible="1"/>
+                </group>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_out_invoice_tree_mushok" model="ir.ui.view">
+        <field name="name">account.move.list.mushok</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="account.view_out_invoice_tree"/>
+        <field name="arch" type="xml">
+            <field name="name" position="after">
+                <field name="mushok_number" optional="hide"/>
+            </field>
+        </field>
+    </record>
+</odoo>

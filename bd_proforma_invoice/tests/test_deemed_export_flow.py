@@ -1,0 +1,140 @@
+import io
+from datetime import timedelta
+
+from PIL import Image
+
+from odoo import fields
+from odoo.exceptions import UserError
+from odoo.fields import Command
+from odoo.tests import tagged
+from odoo.tools.binary import BinaryBytes
+
+from .test_proforma_invoice import ProformaCommon
+
+
+def _file(fmt):
+    buffer = io.BytesIO()
+    Image.new('RGB', (40, 20), 'white').save(buffer, fmt)
+    return BinaryBytes(buffer.getvalue(), filename='file.' + fmt.lower())
+
+
+@tagged('post_install', '-at_install')
+class TestDeemedExportFlow(ProformaCommon):
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.customer.sale_type = 'deemed_export'
+        # deliveries in one step (a database may deliver in 2 or 3: pick, pack, ship)
+        cls.env['stock.warehouse'].search([('company_id', '=', cls.company.id)]).delivery_steps = 'ship_only'
+        cls.pdf = _file('PDF')
+        cls.png = _file('PNG')
+
+    def _keys(self, record):
+        return sorted(record.activity_ids.mapped('deemed_doc_key'))
+
+    def _deliver(self, order, quantity):
+        picking = order.picking_ids.filtered(lambda p: p.state not in ('done', 'cancel'))
+        picking.move_ids.write({'quantity': quantity, 'picked': True})
+        picking._action_done()
+        return picking
+
+    def test_sale_type_default(self):
+        self.assertEqual(self._order().sale_type, 'deemed_export')
+        local = self.env['res.partner'].create({'name': 'Local Shop'})
+        order = self._order(partner_id=local.id)
+        self.assertEqual(order.sale_type, 'local')
+        self.assertFalse(order.activity_ids)
+        # changed to deemed export: the PO asked for; back to local: no more
+        order.sale_type = 'deemed_export'
+        self.assertEqual(self._keys(order), ['customer_po'])
+        order.sale_type = 'local'
+        self.assertFalse(order.activity_ids)
+
+    def test_flow(self):
+        order = self._order(lc_open_days=7)
+        self.assertEqual(self._keys(order), ['customer_po'])
+        order.write({'client_order_ref': 'APX-PO-5521', 'customer_po_file': self.pdf})
+        self.assertFalse(order.activity_ids, "the PO uploaded: its activity done")
+        order.action_generate_pi()
+        lc_activity = order.activity_ids
+        self.assertEqual(lc_activity.deemed_doc_key, 'btb_lc')
+        self.assertEqual(lc_activity.date_deadline, order.pi_date + timedelta(days=7))
+        order.btb_lc_file = self.pdf
+        self.assertEqual(self._keys(order), ['ud'])
+        order.write({'ud_number': 'UD-1/2026', 'ud_file': self.pdf})
+        self.assertEqual(self._keys(order), ['up'])
+
+        order.action_confirm()
+        self.assertEqual(order.export_status, 'pending')
+        # three deliveries of the 10,000 pcs, then one invoice
+        for quantity in (4000, 3000, 3000):
+            self._deliver(order, quantity)
+        self.assertEqual(order.delivery_status, 'full')
+        self.assertEqual(len(order._export_deliveries()), 3)
+        invoice = order._create_invoices()
+        invoice.action_post()
+        self.assertEqual(self._keys(invoice), ['mushok'])
+        self.assertIn('Mushok 6.3 of %s' % invoice.name, order.export_missing)
+        self.assertIn('UP copy', order.export_missing)
+        with self.assertRaises(UserError):
+            order.action_send_export_documents()
+
+        order.write({'up_number': 'UP-77/2026', 'up_date': fields.Date.today(), 'up_file': self.png})
+        self.assertFalse(order.activity_ids)
+        # Mushok generated here (numbered), then a PDF in place of the test-mode html
+        invoice.action_generate_mushok()
+        self.assertRegex(invoice.mushok_number, r'^MUSHOK/\d{4}/\d{5}$')
+        self.assertFalse(invoice.activity_ids)
+        invoice.mushok_file = self.pdf
+        self.assertEqual(order.export_status, 'ready')
+
+        names = [name for name, __ in order._export_document_parts()]
+        self.assertEqual(names[0], 'Proforma Invoice')
+        self.assertEqual(len([n for n in names if n.startswith('Delivery Challan')]), 3)
+        self.assertIn('Invoice %s' % invoice.name, names)
+        self.assertEqual(names[-2:], ['UP', 'Mushok 6.3 of %s' % invoice.name])
+
+        self._send(order)
+        self.assertEqual(order.export_status, 'sent')
+        self.assertTrue(bytes(order.export_documents_id.raw).startswith(b'%PDF'))
+
+        # the buyer counts 9,800 pcs: an amendment, then sent again and accepted
+        self._answer(order, 'amendment', reason='Challan 2: 2,800 pcs received')
+        self.assertEqual(order.export_status, 'amendment')
+        self.assertEqual(order.amendment_reason, 'Challan 2: 2,800 pcs received')
+        self._send(order)
+        self.assertEqual(order.export_status, 'sent')
+        accepted_on = fields.Date.today()
+        self._answer(order, 'accepted', acceptance_date=accepted_on)
+        self.assertEqual(order.export_status, 'accepted')
+        last_challan = max(order._export_deliveries().mapped('date_done')).date()
+        self.assertEqual(order.maturity_date, last_challan + timedelta(days=120), "tenor from the challan date")
+
+        self.env['account.payment.register'].with_context(
+            active_model='account.move', active_ids=invoice.ids).create({})._create_payments()
+        self.assertEqual(order.export_status, 'paid')
+
+    def _send(self, order):
+        action = order.action_send_export_documents()
+        composer = self.env['mail.compose.message'].with_context(action['context']).browse(action['res_id'])
+        self.assertTrue(composer.attachment_ids)
+        composer.action_send_mail()
+
+    def _answer(self, order, mode, **vals):
+        action = getattr(order, 'action_export_accepted' if mode == 'accepted' else 'action_export_amendment')()
+        self.env[action['res_model']].with_context(action['context']).create(vals).action_apply()
+
+    def test_mushok_report(self):
+        order = self._order()
+        order.action_confirm()
+        self._deliver(order, 10000)
+        invoice = order._create_invoices()
+        invoice.action_post()
+        lines = invoice._mushok_lines()
+        self.assertEqual(lines[0]['quantity'], 10000)
+        self.assertEqual(lines[0]['vat_rate'], 0, "a deemed export is zero-rated")
+        html = self.env['ir.actions.report']._render_qweb_html(
+            'bd_proforma_invoice.action_report_mushok_63', invoice.ids)[0].decode()
+        self.assertIn('Mushok-6.3', html)
+        self.assertIn('Tax Invoice', html)

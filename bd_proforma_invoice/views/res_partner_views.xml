@@ -10,6 +10,7 @@
                     <!-- the BIN is the Tax ID (vat) at the top of the form -->
                     <field name="bd_bond_license"/>
                     <field name="bd_erc"/>
+                    <field name="sale_type"/>
                     <field name="lc_opening_bank_id" context="{'default_partner_id': commercial_partner_id}"/>
                     <field name="lc_document_ids" widget="many2many_tags"/>
                 </group>

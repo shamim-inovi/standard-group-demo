@@ -9,4 +9,14 @@
         <field name="use_date_range" eval="True"/>
         <field name="company_id" eval="False"/>
     </record>
+
+    <!-- the Mushok 6.3 (VAT tax invoice) number: MUSHOK/2026/00001 -->
+    <record id="seq_account_move_mushok_bd" model="ir.sequence">
+        <field name="name">Mushok 6.3</field>
+        <field name="code">account.move.mushok.bd</field>
+        <field name="prefix">MUSHOK/%(range_year)s/</field>
+        <field name="padding">5</field>
+        <field name="use_date_range" eval="True"/>
+        <field name="company_id" eval="False"/>
+    </record>
 </odoo>

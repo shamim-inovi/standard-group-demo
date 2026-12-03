@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_report_mushok_63" model="ir.actions.report">
+        <field name="name">Mushok 6.3 (VAT Tax Invoice)</field>
+        <field name="model">account.move</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">bd_proforma_invoice.report_mushok_63</field>
+        <field name="print_report_name">'Mushok 6.3 - %s' % (object.mushok_number or object.name).replace('/', '-')</field>
+        <field name="paperformat_id" ref="bd_proforma_invoice.paperformat_proforma_invoice_bd"/>
+        <field name="binding_model_id" ref="account.model_account_move"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <!-- Mushok-6.3, the tax invoice of rule 40(1)(ka) and (cha) of the VAT and SD Rules 2016 -->
+    <template id="report_mushok_63_document">
+        <t t-set="company" t-value="o.company_id"/>
+        <t t-set="lines" t-value="o._mushok_lines()"/>
+        <t t-set="cur" t-value="o.currency_id"/>
+        <div class="page" style="font-size: 11px; padding: 0 12mm;">
+            <div class="text-end"><strong>Mushok-6.3</strong></div>
+            <div class="text-center">
+                <div>Government of the People's Republic of Bangladesh</div>
+                <div>National Board of Revenue</div>
+                <h5 class="mt-1 mb-0"><strong>Tax Invoice</strong></h5>
+                <div>[See clauses (ka) and (cha) of sub-rule (1) of rule 40]</div>
+            </div>
+            <table class="table table-sm table-borderless mt-3 mb-2" style="font-size: 11px;">
+                <tr>
+                    <td style="width: 50%;">
+                        <div><strong>Name of the registered person:</strong> <span t-field="company.name"/></div>
+                        <div><strong>BIN of the registered person:</strong> <span t-field="company.vat"/></div>
+                        <div><strong>Address of issuing the invoice:</strong>
+                            <span t-out="', '.join(filter(None, [company.street, company.street2, company.city, company.zip]))"/></div>
+                    </td>
+                    <td>
+                        <div><strong>Invoice No:</strong> <span t-field="o.mushok_number"/></div>
+                        <div><strong>Date of issue:</strong> <span t-field="o.mushok_datetime" t-options="{'widget': 'date'}"/></div>
+                        <div><strong>Time of issue:</strong> <span t-field="o.mushok_datetime" t-options="{'widget': 'datetime', 'format': 'HH:mm'}"/></div>
+                        <div><strong>Our invoice:</strong> <span t-field="o.name"/></div>
+                    </td>
+                </tr>
+                <tr>
+                    <td>
+                        <div><strong>Name of the buyer:</strong> <span t-field="o.commercial_partner_id.name"/></div>
+                        <div><strong>BIN of the buyer:</strong> <span t-field="o.commercial_partner_id.vat"/></div>
+                        <div><strong>Destination of supply:</strong>
+                            <span t-out="', '.join(filter(None, [o.partner_shipping_id.street, o.partner_shipping_id.street2, o.partner_shipping_id.city, o.partner_shipping_id.zip]))"/></div>
+                    </td>
+                    <td>
+                        <div><strong>Type and number of the vehicle:</strong> <span t-field="o.mushok_vehicle"/></div>
+                        <t t-set="orders" t-value="o.invoice_line_ids.sale_line_ids.order_id"/>
+                        <t t-set="lcs" t-value="sorted(set(filter(None, orders.mapped('btb_lc_number'))))"/>
+                        <div t-if="lcs"><strong>Back-to-back LC:</strong> <span t-out="', '.join(lcs)"/></div>
+                        <div t-if="o.invoice_origin"><strong>Order:</strong> <span t-field="o.invoice_origin"/></div>
+                    </td>
+                </tr>
+            </table>
+            <table class="table table-sm table-bordered" style="font-size: 10px;">
+                <thead>
+                    <tr class="text-center align-middle">
+                        <th>SL</th>
+                        <th>Description of goods or services (with brand name, if any)</th>
+                        <th>Unit of supply</th>
+                        <th>Quantity</th>
+                        <th>Unit price (<span t-out="cur.name"/>)</th>
+                        <th>Total value (<span t-out="cur.name"/>)</th>
+                        <th>Supplementary duty rate</th>
+                        <th>Supplementary duty amount</th>
+                        <th>Value added tax rate / specific tax</th>
+                        <th>Value added tax / specific tax amount</th>
+                        <th>Total price including all duties and taxes</th>
+                    </tr>
+                    <tr class="text-center">
+                        <t t-foreach="range(1, 12)" t-as="n"><td>(<t t-out="n"/>)</td></t>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr t-foreach="lines" t-as="line">
+                        <td class="text-center"><t t-out="line_index + 1"/></td>
+                        <td><t t-out="line['name']"/></td>
+                        <td class="text-center"><t t-out="line['uom']"/></td>
+                        <td class="text-end"><t t-out="line['quantity']" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                        <td class="text-end"><t t-out="line['price_unit']" t-options="{'widget': 'float', 'precision': 4}"/></td>
+                        <td class="text-end"><t t-out="line['subtotal']" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                        <td class="text-end"><t t-out="('%g' % line['sd_rate']) + '%'"/></td>
+                        <td class="text-end"><t t-out="line['sd_amount']" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                        <td class="text-end"><t t-out="('%g' % line['vat_rate']) + '%'"/></td>
+                        <td class="text-end"><t t-out="line['vat_amount']" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                        <td class="text-end"><t t-out="line['total']" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                    </tr>
+                    <tr>
+                        <td colspan="5" class="text-end"><strong>Total</strong></td>
+                        <td class="text-end"><strong t-out="sum(l['subtotal'] for l in lines)" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                        <td/>
+                        <td class="text-end"><strong t-out="sum(l['sd_amount'] for l in lines)" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                        <td/>
+                        <td class="text-end"><strong t-out="sum(l['vat_amount'] for l in lines)" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                        <td class="text-end"><strong t-out="sum(l['total'] for l in lines)" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                    </tr>
+                </tbody>
+            </table>
+            <div t-if="cur != company.currency_id">
+                Total in <t t-out="company.currency_id.name"/>:
+                <strong t-out="abs(o.amount_total_signed)" t-options="{'widget': 'monetary', 'display_currency': company.currency_id}"/>
+                (exchange rate of the invoice date).
+            </div>
+            <div t-if="o.amount_total_words">In words: <t t-out="o.amount_total_words"/></div>
+            <div class="row" style="margin-top: 22mm;">
+                <div class="col-6">
+                    <div>Name of the authorized person: <span t-out="o.invoice_user_id.name or user.name"/></div>
+                    <div>Designation:</div>
+                </div>
+                <div class="col-6 text-end">
+                    <div style="border-top: 1px solid #000; display: inline-block; min-width: 55mm;" class="text-center">Signature &amp; Seal</div>
+                </div>
+            </div>
+        </div>
+    </template>
+
+    <template id="report_mushok_63">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="web.basic_layout">
+                    <t t-call="bd_proforma_invoice.report_mushok_63_document" t-lang="o.partner_id.lang"/>
+                </t>
+            </t>
+        </t>
+    </template>
+</odoo>

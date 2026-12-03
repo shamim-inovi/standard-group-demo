@@ -75,6 +75,9 @@ class BtbLcWizard(models.TransientModel):
             "Back-to-back LC %(number)s dated %(date)s recorded on %(orders)s.",
             number=self.btb_lc_number, date=format_date(self.env, self.btb_lc_date),
             orders=', '.join(self.order_ids.mapped('name')))
+        if lc_copy := self.lc_attachment_ids[:1]:
+            # the LC copy of a deemed export: its Upload LC activity done
+            self.order_ids.write({'btb_lc_file': lc_copy.raw, 'btb_lc_filename': lc_copy.name})
         for record in [*self.order_ids, *self.order_ids.master_pi_id]:
             record.message_post(body=body, attachment_ids=self._copy_lc_attachments(record).ids)
         return {'type': 'ir.actions.act_window_close'}
