@@ -197,6 +197,23 @@ class TestProformaInvoice(ProformaCommon):
         self.assertIn(pi.pi_number, html)
         self.assertIn(first.name, html)
         self.assertIn(second.name, html)
+        # the LC terms: the first order's; set on the Master PI, every order's
+        self.assertEqual(pi.partial_delivery, first.partial_delivery)
+        self.assertEqual(pi.lc_document_ids, first.lc_document_ids)
+        pi.write({'lc_tolerance': 5, 'lc_open_days': 10, 'lc_expiry_date': '2027-03-31', 'partial_delivery': False})
+        self.assertEqual(orders.mapped('lc_tolerance'), [5, 5])
+        self.assertEqual(orders.mapped('lc_open_days'), [10, 10])
+        self.assertEqual(set(orders.mapped('partial_delivery')), {False})
+        self.assertEqual(str(second.lc_expiry_date), '2027-03-31')
+        # Send PI: the composer on the Master PI, to the customer, its PDF attached
+        action = pi.action_send_pi()
+        composer = self.env['mail.compose.message'].browse(action['res_id'])
+        self.assertIn(pi.pi_number, composer.subject)
+        self.assertEqual(composer.partner_ids, pi.partner_id)
+        self.assertEqual(len(composer.attachment_ids), 1)
+        self.assertIn(first.name, str(composer.body))
+        composer.action_send_mail()
+        self.assertEqual(pi.message_ids[:1].attachment_ids.res_model, 'sale.master.pi')
         # once only
         with self.assertRaises(UserError):
             first.action_create_master_pi()

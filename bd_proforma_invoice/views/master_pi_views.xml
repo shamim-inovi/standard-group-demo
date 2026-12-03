@@ -23,7 +23,9 @@
         <field name="arch" type="xml">
             <form string="Master PI">
                 <header>
-                    <button name="action_print" type="object" string="Print PI" class="btn-primary" icon="print"/>
+                    <button name="action_send_pi" type="object" string="Send PI" class="btn-primary"
+                            invisible="not order_ids" help="Email the customer this Master PI (its PDF attached)"/>
+                    <button name="action_print" type="object" string="Print PI" icon="print"/>
                     <button name="action_record_lc" type="object" string="Record Back-to-Back LC"
                             invisible="not order_ids"/>
                 </header>
@@ -46,8 +48,29 @@
                         </group>
                         <group>
                             <field name="amount_total"/>
-                            <field name="btb_lc_number" invisible="not btb_lc_number"/>
-                            <field name="btb_lc_date" invisible="not btb_lc_date"/>
+                        </group>
+                    </group>
+                    <group>
+                        <group string="Letter of Credit" name="bd_lc">
+                            <field name="partner_commercial_id" invisible="1"/>
+                            <field name="company_partner_id" invisible="1"/>
+                            <field name="btb_lc_number"/>
+                            <field name="btb_lc_date" invisible="not btb_lc_number"/>
+                            <field name="btb_lc_amount" invisible="not btb_lc_number"/>
+                            <field name="lc_opening_bank_id" context="{'default_partner_id': partner_commercial_id}"/>
+                            <field name="lc_advising_bank_id" context="{'default_partner_id': company_partner_id}"/>
+                            <field name="lc_open_days"/>
+                            <field name="delivery_lead_days"/>
+                        </group>
+                        <group string="Terms" name="bd_lc_terms">
+                            <field name="lc_expiry_date"/>
+                            <field name="lc_tolerance"/>
+                            <field name="partial_delivery"/>
+                            <field name="lc_document_ids" widget="many2many_tags"/>
+                            <div colspan="2" class="text-muted">
+                                The terms of the first order, printed on the Master PI: set here, they
+                                are set on all its orders. The LC: Record Back-to-Back LC.
+                            </div>
                         </group>
                     </group>
                     <notebook>
