@@ -14,7 +14,7 @@
                         help="Email the customer a PI version (the latest by default)"/>
                 <button name="action_send_export_documents" type="object" string="Send Documents" class="btn-primary"
                         invisible="export_status not in ('ready', 'amendment')"
-                        help="Email the buyer one PDF: PI, delivery challans, invoices, UP and Mushok 6.3"/>
+                        help="Email the buyer one PDF: PI (or Master PI), customer PO, LC, UD, UP, delivery challans, invoices and Mushok 6.3"/>
                 <button name="action_send_export_documents" type="object" string="Resend Documents"
                         invisible="export_status != 'sent'"/>
                 <button name="action_export_accepted" type="object" string="Buyer Accepted" class="btn-primary"

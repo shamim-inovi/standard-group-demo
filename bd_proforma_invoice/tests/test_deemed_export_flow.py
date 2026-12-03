@@ -104,10 +104,11 @@ class TestDeemedExportFlow(ProformaCommon):
         self.assertEqual(order.export_status, 'ready')
 
         names = [name for name, __ in order._export_document_parts()]
-        self.assertEqual(names[0], 'Proforma Invoice')
+        self.assertEqual(names[:5], ['Proforma Invoice', 'Customer PO', 'LC Copy', 'UD Copy', 'UP Copy'])
         self.assertEqual(len([n for n in names if n.startswith('Delivery Challan')]), 3)
         self.assertIn('Invoice %s' % invoice.name, names)
-        self.assertEqual(names[-2:], ['UP', 'Mushok 6.3 of %s' % invoice.name])
+        self.assertEqual(names[-1], 'Mushok 6.3 of %s' % invoice.name)
+        self.assertEqual(len(names), 10)
 
         self._send(order)
         self.assertEqual(order.export_status, 'sent')

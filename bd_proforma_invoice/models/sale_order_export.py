@@ -195,7 +195,11 @@ class SaleOrder(models.Model):
     # ---- documents to the buyer ----------------------------------------------------------
 
     def _export_pi_pdf(self):
+        """The PI the buyer opened the LC against: the Master PI the order is merged into, else
+        the order's latest PI version (its PDF kept), else the PI printed now"""
         self.ensure_one()
+        if self.master_pi_id:
+            return self._export_render('bd_proforma_invoice.action_report_master_pi_bd', self.master_pi_id)
         version = self._latest_pi_version()
         if version.attachment_id:
             return bytes(version.attachment_id.raw)
@@ -222,20 +226,27 @@ class SaleOrder(models.Model):
         raise UserError(self.env._("%s: upload a PDF or an image to merge it with the documents.", name))
 
     def _export_document_parts(self):
-        """The documents sent to the buyer, in order: a list of (name, pdf)"""
+        """The documents sent to the buyer, in order: a list of (name, pdf). The PI (or the Master
+        PI), the customer PO, the LC, the UD and the UP, then the delivery challans, the invoices
+        and their Mushok 6.3."""
         self.ensure_one()
-        parts = [(self.env._("Proforma Invoice"), self._export_pi_pdf())]
+        pi_name = (self.env._("Master PI %s", self.master_pi_id.pi_number) if self.master_pi_id
+                   else self.env._("Proforma Invoice"))
+        parts = [(pi_name, self._export_pi_pdf())]
+        for field, label in self._deemed_file_labels().items():
+            if self[field]:
+                parts.append((label, self._export_file_pdf(self[field], label)))
         parts += [(self.env._("Delivery Challan %s", p.name), self._export_render('stock.action_report_delivery', p))
                   for p in self._export_deliveries()]
         parts += [(self.env._("Invoice %s", m.name), self._export_render('account.account_invoices', m))
                   for m in self._export_invoices()]
-        parts.append((self.env._("UP"), self._export_file_pdf(self.up_file, self.env._("UP"))))
         parts += [(self.env._("Mushok 6.3 of %s", m.name), self._export_file_pdf(m.mushok_file, m.name))
                   for m in self._export_invoices()]
         return parts
 
     def action_send_export_documents(self):
-        """One PDF of the PI, the delivery challans, the invoices, the UP and the Mushoks, emailed
+        """One PDF of the PI (or Master PI), the customer PO, LC, UD and UP, the delivery challans,
+        the invoices and the Mushoks, emailed
         to the buyer: the order then waits for the buyer's acceptance"""
         self.ensure_one()
         if self.sale_type != 'deemed_export' or self.state != 'sale':

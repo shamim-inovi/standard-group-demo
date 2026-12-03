@@ -205,6 +205,8 @@ class TestProformaInvoice(ProformaCommon):
         self.assertEqual(orders.mapped('lc_open_days'), [10, 10])
         self.assertEqual(set(orders.mapped('partial_delivery')), {False})
         self.assertEqual(str(second.lc_expiry_date), '2027-03-31')
+        # the documents to the buyer: the Master PI, not the order's own PI
+        self.assertEqual(first._export_document_parts()[0][0], 'Master PI %s' % pi.pi_number)
         # Send PI: the composer on the Master PI, to the customer, its PDF attached
         action = pi.action_send_pi()
         composer = self.env['mail.compose.message'].browse(action['res_id'])

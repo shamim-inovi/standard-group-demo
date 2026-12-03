@@ -77,8 +77,9 @@ customer's. For a deemed export:
    *Documents Pending* (the tab lists what is missing: a document, the delivery or the invoice of
    the whole order, a Mushok) > *Ready to Send* > *Sent to Buyer* > *Accepted* > *Paid* (all its
    invoices paid), with *Amendment Requested* when the buyer asks for a change.
-4. **Send Documents**: one PDF, kept on the order, of the PI (latest version), every delivery
-   challan, every invoice, the UP and every Mushok (images are converted to PDF pages), in the email
+4. **Send Documents**: one PDF, kept on the order, of the PI (the Master PI when the order is
+   merged into one, else its latest version), the customer PO, the LC, the UD and the UP, every
+   delivery challan, every invoice and every Mushok (images are converted to PDF pages), in the email
    composer to the buyer. Sent, the order waits for the buyer, who checks the delivered quantities
    against the order.
 5. **Buyer Accepted** (the acceptance date) or **Amendment Requested** (what to amend; send again
