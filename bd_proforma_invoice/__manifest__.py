@@ -15,7 +15,7 @@ buyer's acceptance (or an amendment), its maturity date from the LC tenor, until
     """,
     'author': "Shamim Hossen",
     'category': 'Sales/Sales',
-    'version': '20.0.1.11.3',
+    'version': '20.0.1.12.1',
     'license': 'LGPL-3',
     'depends': [
         'sale',
@@ -34,6 +34,8 @@ buyer's acceptance (or an amendment), its maturity date from the LC tenor, until
         'views/account_payment_term_views.xml',
         'views/sale_order_views.xml',
         'views/account_move_views.xml',
+        'views/stock_picking_views.xml',
+        'views/res_users_views.xml',
         'report/proforma_invoice_report.xml',
         'report/mushok_63_report.xml',
         'wizard/btb_lc_wizard_views.xml',

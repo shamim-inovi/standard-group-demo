@@ -23,7 +23,7 @@
         <field name="purchase_ok" eval="True"/>
         <field name="landed_cost_ok" eval="True"/>
         <field name="split_method_landed_cost">by_quantity</field>
-        <field name="description_purchase">Truck trip: purchased goods to the Standard Group warehouse</field>
+        <field name="description_purchase">Truck trip: purchased goods to the StandardMH Group warehouse</field>
     </record>
 
     <!-- Imports: what the buyer pays on top of the supplier's price, by Incoterm.

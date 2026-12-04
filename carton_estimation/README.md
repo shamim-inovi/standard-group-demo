@@ -120,3 +120,17 @@ Go to **Sales > Configuration > Settings > Carton Estimation** and set:
 
 The products, variants, BoMs and pricelist rules are created as superuser, so a salesperson can
 insert an estimated carton.
+
+## Conversion cost, Sales Price and Expected Revenue
+
+- **Conversion Cost** (machines and labour): the operations the new carton's BoM gets (another
+  carton BoM's, `_copy_operations`), at their work centers' cost per hour, per carton. In the cost
+  per carton, as Odoo's BoM cost has it, so the carton's cost (Compute Price from BoM) is the
+  estimation's. The scrap's cost share applies to materials and conversion, as in Odoo.
+- A carton created from the Estimation gets the estimation's price as its **Sales Price**.
+- A saved estimation sets its lead's **Expected Revenue** (its amount); its quotation then sets it
+  to the quotation's amount (our price or the customer's offer).
+
+- 20.0.1.18.0: the Sales Price of a new carton is the customer's offer when one is registered;
+  *Margin on Price* (as the sales order's Margin) beside the *Markup on Cost*, for our price and
+  the offer.

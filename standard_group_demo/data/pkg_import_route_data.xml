@@ -182,4 +182,8 @@ Security Gate Entry Slip</field>
                eval="obj(ref('stock.warehouse0')).wh_input_stock_loc_id.id"/>
         <field name="picking_type_id" ref="pkg_picking_type_import_gate"/>
     </record>
+    <!-- the lists above as document lines, once per operation type (then edited there) -->
+    <function model="stock.picking.type" name="_sg_convert_document_names"/>
+    <!-- warehouse name, landed cost numbers (LDC/), MPS rows with the right BoM -->
+    <function model="res.company" name="_sg_setup_import_data" eval="[[ref('base.main_company')]]"/>
 </odoo>

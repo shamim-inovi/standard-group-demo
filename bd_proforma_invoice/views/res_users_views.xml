@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- the designation of the authorized person printed on the Mushok 6.3 -->
+    <record id="view_users_form_designation" model="ir.ui.view">
+        <field name="name">res.users.form.designation</field>
+        <field name="model">res.users</field>
+        <field name="inherit_id" ref="base.view_users_form"/>
+        <field name="arch" type="xml">
+            <div name="phone" position="after">
+                <label for="function" class="d-md-none"/>
+                <div name="function" class="d-flex align-items-baseline w-md-50 gap-2">
+                    <i class="oi oi-filled d-none d-md-block" data-icon="badge" title="Job Position"/>
+                    <field name="function" placeholder="Job Position (designation on the Mushok 6.3)"/>
+                </div>
+            </div>
+        </field>
+    </record>
+</odoo>

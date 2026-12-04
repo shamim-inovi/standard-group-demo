@@ -3,8 +3,8 @@
     <!-- Quality checks at WH/Quality Control (3-step receipt: Input > Quality Control > Stock),
          for every receipt of raw materials, imported or local. The transfer cannot be validated
          before its checks are done; a failed check raises a quality alert.
-         Kraft paper reels: each reel's condition (one check per reel, i.e. per lot), moisture,
-         GSM and deckle on a sample reel, the strength against the mill test certificate.
+         Kraft paper reels: per reel (per lot, so every check is linked to its lot): condition,
+         moisture, GSM, deckle, the strength against the mill test certificate.
          Starch, ink, wire: packing, labels and certificate of analysis. -->
 
     <record id="pkg_quality_reel_condition" model="quality.point">
@@ -28,7 +28,7 @@
         <field name="title">Moisture</field>
         <field name="sequence">20</field>
         <field name="test_type_id" ref="quality_control.test_type_measure"/>
-        <field name="measure_on">product</field>
+        <field name="measure_on">move_line</field>
         <field name="norm">7.5</field>
         <field name="tolerance_min">6</field>
         <field name="tolerance_max">9</field>
@@ -45,7 +45,7 @@
         <field name="title">GSM deviation</field>
         <field name="sequence">30</field>
         <field name="test_type_id" ref="quality_control.test_type_measure"/>
-        <field name="measure_on">product</field>
+        <field name="measure_on">move_line</field>
         <field name="norm">0</field>
         <field name="tolerance_min">-4</field>
         <field name="tolerance_max">4</field>
@@ -62,7 +62,7 @@
         <field name="title">Deckle width deviation</field>
         <field name="sequence">40</field>
         <field name="test_type_id" ref="quality_control.test_type_measure"/>
-        <field name="measure_on">product</field>
+        <field name="measure_on">move_line</field>
         <field name="norm">0</field>
         <field name="tolerance_min">-3</field>
         <field name="tolerance_max">3</field>
@@ -79,7 +79,7 @@
         <field name="title">Strength test (mill test certificate)</field>
         <field name="sequence">50</field>
         <field name="test_type_id" ref="quality_control.test_type_passfail"/>
-        <field name="measure_on">product</field>
+        <field name="measure_on">move_line</field>
         <field name="picking_type_ids" model="stock.warehouse"
                eval="[Command.set([obj(ref('stock.warehouse0')).qc_type_id.id])]"/>
         <field name="product_ids" model="product.template"
@@ -92,7 +92,7 @@
         <field name="title">Packing, labels and certificate of analysis</field>
         <field name="sequence">60</field>
         <field name="test_type_id" ref="quality_control.test_type_passfail"/>
-        <field name="measure_on">product</field>
+        <field name="measure_on">move_line</field>
         <field name="picking_type_ids" model="stock.warehouse"
                eval="[Command.set([obj(ref('stock.warehouse0')).qc_type_id.id])]"/>
         <field name="product_ids" model="product.template"

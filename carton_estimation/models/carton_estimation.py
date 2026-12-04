@@ -7,7 +7,7 @@ ESTIMATION_FIELDS = [
     'lead_id', 'order_id', 'company_id', 'sale_currency_id', 'length', 'width', 'height', 'ply_value_id',
     'liner_gsm_value_id', 'fluting_gsm_value_id', 'deckle_value_id', 'quantity', 'margin_percent', 'exchange_rate',
     'liner_price', 'fluting_price', 'deckle', 'cut_summary', 'blank_size', 'blank_area', 'board_area', 'board_gsm',
-    'weight', 'total_weight', 'material_cost', 'scrap_credit', 'unit_cost', 'unit_price', 'amount',
+    'weight', 'total_weight', 'material_cost', 'conversion_cost', 'scrap_credit', 'unit_cost', 'unit_price', 'amount',
     'unit_price_sale', 'amount_sale', 'breakdown', 'deckle_comparison', 'variant_id',
 ]
 
@@ -55,6 +55,7 @@ class CartonEstimation(models.Model):
     weight = fields.Float(string="Carton Weight (kg)", digits=(16, 3), readonly=True)
     total_weight = fields.Float(string="Total Weight (kg)", digits=(16, 1), readonly=True)
     material_cost = fields.Monetary(string="Material Cost", readonly=True)
+    conversion_cost = fields.Monetary(string="Conversion Cost", readonly=True)
     scrap_credit = fields.Monetary(string="Scrap Value", readonly=True)
     unit_cost = fields.Monetary(string="Cost per Carton", readonly=True)
     unit_price = fields.Monetary(string="Price per Carton", readonly=True)
@@ -71,8 +72,13 @@ class CartonEstimation(models.Model):
                                            readonly=True, copy=False)
     customer_offer_date = fields.Date(string="Offer Date", readonly=True, copy=False)
     customer_offer_note = fields.Char(string="Offer Note", readonly=True, copy=False)
-    offer_markup = fields.Float(string="Markup at the Offer (%)", digits=(16, 2), compute='_compute_offer_markup',
-                                help="The markup on cost the customer's price leaves")
+    offer_markup = fields.Float(string="Markup on Cost at the Offer (%)", digits=(16, 2), compute='_compute_offer_markup',
+                                help="The markup on cost the customer's price leaves: (price - cost) / cost")
+    offer_margin = fields.Float(string="Margin on Price at the Offer (%)", digits=(16, 2), compute='_compute_offer_markup',
+                                help="(price - cost) / price, as the sales order's Margin")
+    price_margin = fields.Float(string="Margin on Price (%)", digits=(16, 2), compute='_compute_offer_markup',
+                                help="Our price's margin: (price - cost) / price, as the sales order's Margin (the "
+                                     "markup is on cost)")
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -81,7 +87,25 @@ class CartonEstimation(models.Model):
                 vals['name'] = self.env['ir.sequence'].next_by_code('carton.estimation') or 'New'
         estimations = super().create(vals_list)
         estimations._move_lead_to_estimation_stage()
+        estimations._update_lead_revenue()
         return estimations
+
+    def write(self, vals):
+        res = super().write(vals)
+        if {'amount', 'lead_id'} & set(vals):
+            self._update_lead_revenue()
+        return res
+
+    def _update_lead_revenue(self):
+        """The lead's Expected Revenue: the estimated amount saved, until it has its quotation
+        (then the quotation's)"""
+        for estimation in self.filtered(lambda e: e.lead_id and e.amount and not e.order_id):
+            lead = estimation.lead_id
+            if lead.stage_id.is_won or not lead.active:
+                continue
+            lead.expected_revenue = estimation.currency_id._convert(
+                estimation.amount, lead.company_currency or estimation.currency_id,
+                lead.company_id or estimation.company_id, fields.Date.context_today(estimation))
 
     def _move_lead_to_estimation_stage(self):
         """The lead of a new estimation goes to the company's estimation stage (Sales settings),
@@ -103,12 +127,15 @@ class CartonEstimation(models.Model):
             estimation.offer_currency_id = (estimation.sale_currency_id if estimation.foreign_currency
                                             else estimation.currency_id)
 
-    @api.depends('customer_offer_price', 'unit_cost', 'exchange_rate')
+    @api.depends('customer_offer_price', 'unit_cost', 'unit_price', 'exchange_rate')
     def _compute_offer_markup(self):
         for estimation in self:
             price = estimation._to_company_price(estimation.customer_offer_price, estimation.offer_currency_id)
-            estimation.offer_markup = (100 * (price / estimation.unit_cost - 1)
-                                       if estimation.customer_offer_price and estimation.unit_cost else 0.0)
+            cost = estimation.unit_cost
+            estimation.offer_markup = (100 * (price / cost - 1) if estimation.customer_offer_price and cost else 0.0)
+            estimation.offer_margin = (100 * (price - cost) / price if estimation.customer_offer_price and price else 0.0)
+            estimation.price_margin = (100 * (estimation.unit_price - cost) / estimation.unit_price
+                                       if estimation.unit_price else 0.0)
 
     def _to_company_price(self, amount, currency):
         """A price in `currency` in the company's: at the estimation's rate for its sale currency"""
@@ -323,7 +350,8 @@ class CartonEstimation(models.Model):
         self.write({'order_id': order.id, 'variant_id': variant.id})
         order.message_post(body=self.env._("Created from the carton estimation %s.", self.name) if source != 'customer'
                            else self.env._("Created from the carton estimation %s, at the customer's offer.", self.name))
-        if not lead.expected_revenue:
+        if line.price_unit:
+            # the quotation's amount (our price or the customer's offer)
             amount = self._to_company_price(line.price_unit, order.currency_id) * self.quantity
             lead.expected_revenue = self.currency_id._convert(
                 amount, lead.company_currency or self.currency_id, lead.company_id or self.company_id,

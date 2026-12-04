@@ -37,7 +37,8 @@
         <t t-set="money" t-value="{'widget': 'float', 'precision': currency.decimal_places}"/>
         <!-- a sales order or a Master PI (several orders): the same names, these from methods -->
         <t t-set="refs" t-value="doc._get_pi_header()"/>
-        <t t-set="goods" t-value="doc.order_line.filtered(lambda l: not l.display_type)"/>
+        <!-- the goods counted in the total quantity: not the delivery charge -->
+        <t t-set="goods" t-value="doc.order_line.filtered(lambda l: not l.display_type and not l.is_delivery)"/>
         <t t-call="web.basic_layout">
             <!-- every page (wkhtmltopdf footer): Odoo fills .page and .topage -->
             <div class="footer" style="font-size: 10px; color: #6c757d; border-top: 1px solid #ccc; padding-top: 3px;">
@@ -87,10 +88,10 @@
                             </div>
                             <div t-if="company.phone or company.email" t-out="' | '.join(filter(None, [company.phone, company.email]))"/>
                             <div>
-                                <t t-out="' | '.join(filter(None, [
-                                    company.vat and ('BIN: %s' % company.vat),
-                                    company.bd_bond_license and ('Bond License: %s' % company.bd_bond_license),
-                                    company.bd_erc and ('ERC: %s' % company.bd_erc)]))"/>
+                                <t t-out="' | '.join([
+                                    'BIN: %s' % (company.vat or '-'),
+                                    'Bond License: %s' % (company.bd_bond_license or '-'),
+                                    'ERC: %s' % (company.bd_erc or '-')])"/>
                             </div>
                         </td>
                     </tr>
@@ -107,7 +108,7 @@
                             <div class="o_bd_pi_title">Applicant</div>
                             <div style="font-weight: bold;" t-out="applicant.name"/>
                             <div t-out="applicant" t-options="{'widget': 'contact', 'fields': ['address'], 'no_marker': True}"/>
-                            <div t-if="applicant.vat">BIN: <span t-out="applicant.vat"/></div>
+                            <div>BIN: <span t-out="applicant.vat or '-'"/></div>
                             <div t-if="applicant.bd_bond_license">Bond License: <span t-out="applicant.bd_bond_license"/></div>
                         </td>
                         <td style="width: 42%;">
@@ -126,7 +127,7 @@
                 </table>
 
                 <!-- the banks -->
-                <table t-if="opening_bank or advising_bank" class="o_bd_pi_box" style="margin-bottom: 8px;">
+                <table class="o_bd_pi_box" style="margin-bottom: 8px;">
                     <tr>
                         <td style="width: 50%;">
                             <div class="o_bd_pi_title">Applicant's Bank (LC Opening Bank)</div>
@@ -147,7 +148,7 @@
                                 <div>A/C Name: <span t-out="advising_bank.holder_name or company.name"/></div>
                                 <div>A/C No: <strong t-out="advising_bank.account_number"/></div>
                                 <div t-if="advising_bank.routing_number">Routing No: <span t-out="advising_bank.routing_number"/></div>
-                                <div t-if="advising_bank.bank_bic">SWIFT: <span t-out="advising_bank.bank_bic"/></div>
+                                <div>SWIFT: <span t-out="advising_bank.bank_bic or '-'"/></div>
                             </t>
                             <div t-else="">-</div>
                         </td>

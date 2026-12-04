@@ -7,8 +7,16 @@
         <field name="arch" type="xml">
             <group name="second" position="after">
                 <group string="Documents to Upload">
-                    <field name="sg_document_names" nolabel="1" colspan="2"
-                           placeholder="One document per line: an Upload Document activity for each, on every transfer"/>
+                    <field name="sg_document_ids" nolabel="1" colspan="2">
+                        <list editable="bottom">
+                            <field name="sequence" widget="handle"/>
+                            <field name="name"/>
+                            <field name="incoterm_ids" widget="many2many_tags" options="{'no_create': True}"/>
+                            <field name="optional"/>
+                            <field name="date_reference"/>
+                            <field name="days"/>
+                        </list>
+                    </field>
                 </group>
             </group>
         </field>

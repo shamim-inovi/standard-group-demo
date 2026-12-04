@@ -153,3 +153,55 @@ class TestDeemedExportFlow(ProformaCommon):
             'bd_proforma_invoice.action_report_mushok_63', invoice.ids)[0].decode()
         self.assertIn('Mushok-6.3', html)
         self.assertIn('Tax Invoice', html)
+        self.assertIn('In words (%s)' % self.company.currency_id.name, html)
+        self.assertIn('10,000', html)
+        self.assertNotIn('10,000.0', html, "a whole quantity without decimals")
+        # the vehicle: from the delivery; no BIN, no Mushok
+        order.picking_ids.bd_vehicle = 'Covered Van, Dhaka Metro-U 11-2233'
+        self.env.user.function = 'Commercial Manager'
+        self.customer.vat = False
+        with self.assertRaises(UserError):
+            invoice.action_generate_mushok()
+        with self.assertRaises(UserError):
+            self.env['ir.actions.report']._render_qweb_html('bd_proforma_invoice.action_report_mushok_63', invoice.ids)
+        self.customer.vat = '000987654-0202'
+        invoice.action_generate_mushok()
+        self.assertEqual(invoice.mushok_vehicle, 'Covered Van, Dhaka Metro-U 11-2233')
+        html = self.env['ir.actions.report']._render_qweb_html(
+            'bd_proforma_invoice.action_report_mushok_63', invoice.ids)[0].decode()
+        self.assertIn('Commercial Manager', html)
+
+    def test_mushok_per_invoice(self):
+        """Partial deliveries invoiced one by one: one Mushok 6.3 each, its own number"""
+        self.carton.invoice_policy = 'delivery'
+        order = self._order()
+        order.action_confirm()
+        numbers = []
+        for quantity in (4000, 6000):
+            self._deliver(order, quantity)
+            invoice = order._create_invoices()
+            invoice.action_post()
+            invoice.action_generate_mushok()
+            numbers.append(invoice.mushok_number)
+            invoice.action_generate_mushok()
+            self.assertEqual(invoice.mushok_number, numbers[-1], "generated again: the same number")
+        self.assertEqual(len(set(numbers)), 2)
+
+    def test_zero_rated_and_maturity(self):
+        """A deemed export takes the zero-rated tax; its maturity: the payment term's days
+        from the acceptance when the term has no LC tenor"""
+        vat15 = self.env['account.tax'].create({'name': 'Test VAT 15', 'amount': 15, 'type_tax_use': 'sale'})
+        zero = self.env['account.tax'].create({'name': 'Test Zero-rated', 'amount': 0, 'type_tax_use': 'sale'})
+        self.company.deemed_export_tax_id = zero
+        self.carton.taxes_id = vat15
+        local = self.env['res.partner'].create({'name': 'Local Shop'})
+        order = self._order(partner_id=local.id)
+        self.assertEqual(order.order_line.tax_ids, vat15)
+        order.sale_type = 'deemed_export'
+        self.assertEqual(order.order_line.tax_ids, zero)
+        order.sale_type = 'local'
+        self.assertEqual(order.order_line.tax_ids, vat15)
+        term = self.env['account.payment.term'].create({
+            'name': '90 Days', 'line_ids': [Command.create({'value': 'percent', 'value_amount': 100, 'nb_days': 90})]})
+        order.write({'payment_term_id': term.id, 'acceptance_date': fields.Date.to_date('2026-12-01')})
+        self.assertEqual(str(order.maturity_date), '2027-03-01')

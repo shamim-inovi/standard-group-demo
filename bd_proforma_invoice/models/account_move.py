@@ -46,11 +46,34 @@ class AccountMove(models.Model):
             self.filtered(lambda m: m.move_type == 'out_invoice')._deemed_sync_mushok()
         return res
 
+    def _mushok_check(self):
+        """The Mushok 6.3 names the seller and the buyer by their BIN: both are mandatory"""
+        for move in self:
+            missing = []
+            if not move.company_id.vat:
+                missing.append(self.env._("the company's BIN (%s: Tax ID)", move.company_id.name))
+            if not move.commercial_partner_id.vat:
+                missing.append(self.env._("the buyer's BIN (%s: Tax ID)", move.commercial_partner_id.name))
+            if missing:
+                raise UserError(self.env._("Mushok 6.3 of %(invoice)s: set %(missing)s first.",
+                                           invoice=move.name, missing=self.env._(" and ").join(missing)))
+
+    def _mushok_deliveries(self):
+        """The deliveries of the invoiced goods (done, to the customer)"""
+        self.ensure_one()
+        return self.invoice_line_ids.sale_line_ids.move_ids.picking_id.filtered(
+            lambda p: p.state == 'done' and p.picking_type_code == 'outgoing')
+
     def action_generate_mushok(self):
         """Give the invoice its Mushok 6.3 number and keep the printed Mushok as its file"""
         for move in self:
             if move.state != 'posted' or move.move_type != 'out_invoice':
                 raise UserError(self.env._("Only a posted customer invoice has a Mushok 6.3."))
+            move._mushok_check()
+            if not move.mushok_vehicle:
+                vehicles = move._mushok_deliveries().mapped('bd_vehicle')
+                if vehicles := ', '.join(dict.fromkeys(v for v in vehicles if v)):
+                    move.mushok_vehicle = vehicles
             if not move.mushok_number:
                 move.write({
                     'mushok_number': self.env['ir.sequence'].with_company(move.company_id).next_by_code(
@@ -66,22 +89,43 @@ class AccountMove(models.Model):
                                      body=self.env._("Mushok 6.3 %s generated.", move.mushok_number))
         return self.env.ref('bd_proforma_invoice.action_report_mushok_63').report_action(self)
 
-    def _mushok_lines(self):
-        """The lines of the Mushok 6.3: description, unit, quantity, unit price, value, SD, VAT"""
+    def _mushok_designation(self):
+        """The authorized person's designation: their employee's job title, else their Job
+        Position (user form)"""
         self.ensure_one()
+        user = self.invoice_user_id or self.env.user
+        employee = user.employee_ids[:1] if 'employee_ids' in user._fields else False
+        return (employee and employee.job_title) or user.partner_id.function or ''
+
+    def _mushok_rate(self):
+        """Invoice currency to company currency (BDT): the invoice's rate"""
+        self.ensure_one()
+        if self.currency_id == self.company_id.currency_id or not self.invoice_currency_rate:
+            return 1.0
+        return 1.0 / self.invoice_currency_rate
+
+    def _mushok_lines(self):
+        """The lines of the Mushok 6.3, in the company currency (BDT): description, unit,
+        quantity, unit price, value, SD, VAT, total; `*_cur`: in the invoice currency (reference)"""
+        self.ensure_one()
+        rate = self._mushok_rate()
+        company_currency = self.company_id.currency_id
         lines = []
         for line in self.invoice_line_ids.filtered(lambda l: l.display_type == 'product'):
             taxes = line.tax_ids.filtered(lambda t: t.amount_type == 'percent')
+            vat = line.price_total - line.price_subtotal
             lines.append({
                 'name': line.name or line.product_id.display_name,
                 'uom': line.product_uom_id.name,
                 'quantity': line.quantity,
-                'price_unit': line.price_unit * (1 - (line.discount or 0) / 100),
-                'subtotal': line.price_subtotal,
+                'price_unit': line.price_unit * (1 - (line.discount or 0) / 100) * rate,
+                'subtotal': company_currency.round(line.price_subtotal * rate),
                 'sd_rate': 0.0,
                 'sd_amount': 0.0,
                 'vat_rate': sum(taxes.mapped('amount')),
-                'vat_amount': line.price_total - line.price_subtotal,
-                'total': line.price_total,
+                'vat_amount': company_currency.round(vat * rate),
+                'total': company_currency.round(line.price_total * rate),
+                'subtotal_cur': line.price_subtotal,
+                'total_cur': line.price_total,
             })
         return lines

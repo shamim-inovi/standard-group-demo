@@ -20,6 +20,7 @@
                         <group string="Proforma Invoice">
                             <field name="factory_address" placeholder="Factory address, printed under the office address"/>
                             <field name="lc_advising_bank_id" context="{'default_partner_id': partner_id}"/>
+                            <field name="deemed_export_tax_id" placeholder="0 Export (Bangladesh chart)"/>
                         </group>
                     </group>
                 </page>

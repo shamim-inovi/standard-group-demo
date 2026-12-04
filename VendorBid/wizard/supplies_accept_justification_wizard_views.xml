@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="supplies_accept_justification_wizard_view_form" model="ir.ui.view">
+        <field name="name">supplies.accept.justification.wizard.form</field>
+        <field name="model">supplies.accept.justification.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Not the lowest offer">
+                <field name="order_id" invisible="1"/>
+                <div class="alert alert-warning" role="alert">
+                    <field name="lowest_text" readonly="1"/>
+                    Accepting another quotation needs a justification: it is kept on the requisition and in its chatter.
+                </div>
+                <field name="reason" placeholder="E.g. earlier delivery, longer usance LC, quality of the last shipments"/>
+                <footer>
+                    <button name="action_accept" type="object" string="Accept" class="btn-primary" data-hotkey="q"/>
+                    <button string="Cancel" special="cancel" data-hotkey="x"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

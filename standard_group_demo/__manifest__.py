@@ -8,7 +8,7 @@ Odoo.sh production build.
     """,
     'author': "Shamim Hossen",
     'category': 'Hidden',
-    'version': '20.0.2.57.0',
+    'version': '20.0.2.59.0',
     'license': 'LGPL-3',
     'depends': [
         'contacts',
@@ -31,6 +31,7 @@ Odoo.sh production build.
         'order_document_folder',  # a Documents folder per SO / PO with its files (in this repo)
     ],
     'data': [
+        'security/ir.access.csv',
         'data/pkg_company_data.xml',
         'data/pkg_uom_data.xml',
         'data/pkg_vendor_data.xml',
@@ -65,6 +66,8 @@ Odoo.sh production build.
         'data/pkg_user_signature_data.xml',
         # the bond license 2026-27: liner, fluting, starch (after the users: its groups)
         'data/pkg_bond_license_data.xml',
+        # deemed export: registrations, advising bank, LC 120 days term, a local garment buyer
+        'data/pkg_deemed_export_data.xml',
         # Goods Receipt Note: the receipts' Print button
         'report/grn_report.xml',
         # operation types: the documents to upload (an activity for each, on every transfer)

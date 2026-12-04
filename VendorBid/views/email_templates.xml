@@ -156,15 +156,36 @@
         <field name="body_html" type="html">
             <h3>Dear <t t-out="ctx.get('supplier_name') or 'Supplier'"/>,</h3>
             <p>
-                A new Purchase Requisition
-                <t t-out="ctx.get('rfp_number') or not_available"/>
-                is available now.
-                Please visit the portal and see if you can provide the requested items. We are looking forward to your
-                submission.
+                A new Purchase Requisition <strong t-out="object.rfp_number"/> is open for quotations.
+                We are looking forward to your submission.
+            </p>
+            <table style="border-collapse: collapse; margin: 8px 0;">
+                <tr><td style="padding: 2px 12px 2px 0; color: #555;">Required date</td>
+                    <td t-out="format_date(object.required_date) if object.required_date else '-'"/></tr>
+                <tr t-if="object.incoterm_id"><td style="padding: 2px 12px 2px 0; color: #555;">Preferred Incoterm</td>
+                    <td t-out="object.incoterm_id.code or object.incoterm_id.name"/></tr>
+            </table>
+            <table style="border-collapse: collapse; margin: 8px 0; min-width: 60%;">
+                <tr style="background: #f2f2f2;">
+                    <th style="padding: 4px 8px; text-align: left; border: 1px solid #ddd;">Item</th>
+                    <th style="padding: 4px 8px; text-align: right; border: 1px solid #ddd;">Quantity</th>
+                    <th style="padding: 4px 8px; text-align: left; border: 1px solid #ddd;">Unit</th>
+                </tr>
+                <tr t-foreach="object.product_line_ids" t-as="line">
+                    <td style="padding: 4px 8px; border: 1px solid #ddd;" t-out="line.product_id.display_name"/>
+                    <td style="padding: 4px 8px; text-align: right; border: 1px solid #ddd;" t-out="line.product_qty"/>
+                    <td style="padding: 4px 8px; border: 1px solid #ddd;" t-out="line.product_uom.name or line.product_id.uom_id.name"/>
+                </tr>
+            </table>
+            <p style="margin: 16px 0;">
+                <a t-att-href="'%s/my/supplies/%s' % (object.get_base_url(), object.rfp_number)"
+                   style="background-color: #875A7B; padding: 8px 16px; color: #fff; text-decoration: none; border-radius: 5px;">
+                    View the requisition and quote
+                </a>
             </p>
             <p>Regards</p>
             <p>
-                <t t-out="ctx.get('company_name') or not_available"/>
+                <t t-out="ctx.get('company_name') or user.company_id.name"/>
             </p>
         </field>
     </record>

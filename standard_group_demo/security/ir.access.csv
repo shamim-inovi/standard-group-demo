@@ -1,0 +1,3 @@
+id,name,model_id,group_id/id,operation,domain
+access_sg_document_requirement_user,access.sg.document.requirement.user,sg.document.requirement,base.group_user,r,
+access_sg_document_requirement_manager,access.sg.document.requirement.manager,sg.document.requirement,stock.group_stock_manager,crud,

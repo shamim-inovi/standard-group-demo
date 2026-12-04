@@ -97,6 +97,8 @@ class CartonEstimationWizard(models.TransientModel):
     total_weight = fields.Float(string="Total Weight (kg)", compute='_compute_estimate', digits=(16, 1))
     material_cost = fields.Monetary(string="Material Cost", compute='_compute_estimate', currency_field='currency_id',
                                     help="Per carton")
+    conversion_cost = fields.Monetary(string="Conversion Cost", compute='_compute_estimate', currency_field='currency_id',
+                                      help="Per carton: the machines and labour of the carton's operations")
     scrap_credit = fields.Monetary(string="Scrap Value", compute='_compute_estimate', currency_field='currency_id',
                                    help="Per carton: the trim and slots sold as scrap")
     unit_cost = fields.Monetary(string="Cost per Carton", compute='_compute_estimate', currency_field='currency_id')
@@ -308,7 +310,7 @@ class CartonEstimationWizard(models.TransientModel):
     def _compute_estimate(self):
         empty = {
             'error': False, 'deckle': False, 'ups': 0, 'trim_percent': 0, 'blank_size': False, 'blank_area': 0,
-            'board_area': 0, 'board_gsm': 0, 'weight': 0, 'total_weight': 0, 'material_cost': 0,
+            'board_area': 0, 'board_gsm': 0, 'weight': 0, 'total_weight': 0, 'material_cost': 0, 'conversion_cost': 0,
             'scrap_credit': 0, 'unit_cost': 0, 'unit_price': 0, 'amount': 0, 'breakdown': False,
             'unit_price_sale': 0, 'amount_sale': 0,
             'variant_id': False, 'liner_reel_id': False, 'fluting_reel_id': False,
@@ -341,6 +343,7 @@ class CartonEstimationWizard(models.TransientModel):
                 'weight': result['weight'],
                 'total_weight': result['weight'] * wizard.quantity,
                 'material_cost': estimate['gross'],
+                'conversion_cost': estimate['conversion'],
                 'scrap_credit': estimate['scrap'],
                 'unit_cost': estimate['cost'],
                 'unit_price': estimate['price'],
@@ -392,12 +395,17 @@ class CartonEstimationWizard(models.TransientModel):
         # Odoo refuses a by-product cost share over 100 %: the scrap would be worth more than the
         # materials (a wrong scrap or paper price), told by _compute_estimate
         cost_share = min(cost_share, 100.0)
-        cost = gross100 / 100 * (1 - cost_share / 100)
+        # the machines and labour of the operations the carton's BoM gets (_copy_operations), at
+        # their work centers' cost per hour: Odoo's BoM cost has them, the cost share applies to all
+        conversion100 = self._conversion_cost100()
+        cost = (gross100 + conversion100) / 100 * (1 - cost_share / 100)
         price_digits = self.env['decimal.precision'].precision_get('Product Price')
         return {
             'lines': lines,
             'gross': gross100 / 100,
-            'scrap': gross100 / 100 - cost,
+            'conversion': conversion100 / 100,
+            'conversion100': conversion100,
+            'scrap': (gross100 + conversion100) / 100 - cost,
             'scrap100': result['scrap100'],
             'scrap_price': scrap_price,
             'cost_share': cost_share,
@@ -486,6 +494,20 @@ class CartonEstimationWizard(models.TransientModel):
                 extra='%.2f' % (chosen['scrap100'] - best['scrap100']),
                 more=format_amount(self.env, chosen['cost'] - best['cost'], currency))
 
+    def _operations_bom(self):
+        """The carton BoM whose operations a new carton's BoM gets (see _copy_operations)"""
+        return self.env['mrp.bom'].sudo().search([
+            ('product_tmpl_id', '=', self.company_id.carton_tmpl_id.id),
+            ('operation_ids', '!=', False), ('company_id', 'in', (False, self.company_id.id)),
+        ], order='id', limit=1)
+
+    def _conversion_cost100(self):
+        """The cost of the operations (machines and labour) for 100 cartons"""
+        bom = self._operations_bom()
+        if not bom or not bom.product_qty:
+            return 0.0
+        return sum(bom.operation_ids.mapped('cost')) / bom.product_qty * 100
+
     def _breakdown_html(self, estimate):
         labels = {
             'liner': self.env._("Liner paper"), 'fluting': self.env._("Fluting paper"),
@@ -499,6 +521,12 @@ class CartonEstimationWizard(models.TransientModel):
                 '<td class="text-end">%s</td><td class="text-end">%s</td></tr>') % (
                 labels[key], product.display_name or self.env._("no reel of this paper and width"),
                 '%.2f' % qty, format_amount(self.env, price, currency), format_amount(self.env, qty * price, currency)))
+        if estimate['conversion100']:
+            rows.append(Markup(
+                '<tr><td>%s<div class="text-muted small">%s</div></td><td/><td/><td class="text-end">%s</td></tr>') % (
+                self.env._("Conversion (machines and labour)"),
+                self.env._("the operations of the carton's BoM, at the work centers' cost per hour"),
+                format_amount(self.env, estimate['conversion100'], currency)))
         rows.append(Markup(
             '<tr class="text-muted"><td>%s</td><td class="text-end">%s</td><td class="text-end">%s</td>'
             '<td class="text-end">-%s</td></tr>') % (
@@ -594,6 +622,12 @@ class CartonEstimationWizard(models.TransientModel):
                 # a material not bought yet (no cost): Compute Price from BoM would leave it out,
                 # the estimate's cost has it at its vendor price
                 variant.standard_price = self.unit_cost
+        if created:
+            # its Sales Price: the estimation's price, or the customer's offer when one is registered
+            # (a quotation without the pricelist too)
+            estimation = self.estimation_id
+            variant.lst_price = estimation._quotation_price(company.currency_id, 'customer') \
+                if estimation and estimation.customer_offer_price else self.unit_price
         if created and company.carton_pricelist_id:
             pricelist = company.carton_pricelist_id.sudo()
             price = self._from_company(self.unit_price, pricelist.currency_id)
@@ -637,7 +671,7 @@ class CartonEstimationWizard(models.TransientModel):
         source = model.search([
             ('product_tmpl_id', '=', bom.product_tmpl_id.id), ('id', '!=', bom.id),
             ('operation_ids', '!=', False), ('company_id', 'in', (False, bom.company_id.id)),
-        ], limit=1)
+        ], order='id', limit=1)
         if not source:
             return
         operations = {}

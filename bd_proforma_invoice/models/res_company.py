@@ -15,3 +15,17 @@ class ResCompany(models.Model):
         domain="[('partner_id', '=', partner_id)]",
         help="The company's account at the bank that advises and receives the LCs: the default "
              "advising (beneficiary's) bank of the Proforma Invoices.")
+    deemed_export_tax_id = fields.Many2one(
+        'account.tax', string="Deemed Export Tax", domain="[('type_tax_use', '=', 'sale')]",
+        help="The sales tax of a deemed export order's lines (zero-rated VAT), in place of the "
+             "products' taxes. Empty: the Bangladesh chart's \"0 Export\" tax, when installed.")
+
+    def _deemed_export_tax(self):
+        """The zero-rated sales tax of the deemed export orders"""
+        self.ensure_one()
+        if self.deemed_export_tax_id:
+            return self.deemed_export_tax_id
+        if 'account.chart.template' not in self.env:
+            return self.env['account.tax']
+        return self.env['account.chart.template'].with_company(self).ref(
+            'bd_sale_tax_0', raise_if_not_found=False) or self.env['account.tax']

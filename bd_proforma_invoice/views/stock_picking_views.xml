@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_picking_form_bd_vehicle" model="ir.ui.view">
+        <field name="name">stock.picking.form.bd.vehicle</field>
+        <field name="model">stock.picking</field>
+        <field name="inherit_id" ref="stock.view_picking_form"/>
+        <field name="arch" type="xml">
+            <field name="origin" position="after">
+                <field name="bd_vehicle" invisible="picking_type_code != 'outgoing'"
+                       placeholder="e.g. Covered Van, Dhaka Metro-U 11-2233"/>
+            </field>
+        </field>
+    </record>
+</odoo>

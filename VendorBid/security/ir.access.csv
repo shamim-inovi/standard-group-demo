@@ -20,3 +20,4 @@ access_supplies_cs_officer,access.supplies.cs.officer,supplies.cs,group_supplies
 access_supplies_cs_approval_user,access.supplies.cs.approval.user,supplies.cs.approval,base.group_user,r,
 access_supplies_cs_approval_officer,access.supplies.cs.approval.officer,supplies.cs.approval,group_supplies_reviewer,cru,
 access_supplies_cs_reject_wizard,access.supplies.cs.reject.wizard,supplies.cs.reject.wizard,base.group_user,crud,
+access_supplies_accept_justification_wizard,access.supplies.accept.justification.wizard,supplies.accept.justification.wizard,group_supplies_approver,crud,

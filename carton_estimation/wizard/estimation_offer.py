@@ -19,7 +19,7 @@ class CartonEstimationOfferWizard(models.TransientModel):
     offer_price = fields.Monetary(string="Customer's Offer (per carton)", required=True)
     offer_date = fields.Date(string="Offer Date", required=True, default=fields.Date.context_today)
     note = fields.Char(string="Note", help="E.g. the customer's email: \"we can pay 0.80\"")
-    offer_markup = fields.Float(string="Markup at the Offer (%)", digits=(16, 2), compute='_compute_figures')
+    offer_markup = fields.Float(string="Markup on Cost at the Offer (%)", digits=(16, 2), compute='_compute_figures')
     below_cost = fields.Boolean(compute='_compute_figures')
 
     @api.model

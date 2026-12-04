@@ -12,22 +12,26 @@ class StockPicking(models.Model):
     sg_documents_requested = fields.Boolean(copy=False)
 
     def _sg_schedule_document_uploads(self):
-        """An Upload Document activity per document its operation type asks for, for the PO's
-        buyer (else whoever made the transfer), due on the scheduled date. Once per transfer,
-        when its moves are confirmed (then it knows its order)."""
+        """An Upload Document activity per document its operation type asks for (for the PO's
+        Incoterm), for the PO's buyer (else whoever made the transfer), due the document's days
+        after its reference date. Once per transfer, when its moves are confirmed (then it knows
+        its order)."""
         if not self.env.ref('mail.mail_activity_data_upload_document', raise_if_not_found=False):
             return
         for picking in self.filtered(lambda p: p.state not in ('done', 'cancel') and not p.sg_documents_requested):
-            names = picking.picking_type_id.sudo()._sg_document_list()
-            if not names:
+            order = picking._order_documents_order()
+            documents = picking.picking_type_id.sudo()._sg_documents(order if order and order._name == 'purchase.order' else False)
+            if not documents:
                 continue
             picking.sg_documents_requested = True
-            order = picking._order_documents_order()
             user = (order.user_id if order else False) or picking.user_id or self.env.user
-            for name in names:
+            for document in documents:
+                summary = self.env._("Upload: %s", document.name)
+                if document.optional:
+                    summary = self.env._("Upload (optional): %s", document.name)
                 picking.activity_schedule(
-                    'mail.mail_activity_data_upload_document', summary=self.env._("Upload: %s", name),
-                    date_deadline=(picking.scheduled_date or picking.create_date).date(),
+                    'mail.mail_activity_data_upload_document', summary=summary,
+                    date_deadline=document._deadline(picking, order if order and order._name == 'purchase.order' else False),
                     user_id=user.id)
 
     def do_print_picking(self):

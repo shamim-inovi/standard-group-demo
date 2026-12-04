@@ -46,6 +46,21 @@ Depends on `sale` and `stock_delivery`. `stock_delivery` provides the product's 
   order and its Master PI (chatter); with Order Document Folders, it lands in each order's
   Documents folder too.
 
+## Deemed export: tax, maturity, PI and Mushok details
+
+- **Zero-rated VAT**: the lines of a deemed export order take the company's *Deemed Export Tax*
+  (company form; empty: the Bangladesh chart's "0 Export") in place of the products' taxes. A local
+  sale keeps them.
+- **Maturity**: acceptance date + the LC tenor; a payment term without LC terms: its own days
+  (e.g. 90 days) from the acceptance.
+- **PI**: the beneficiary's BIN, Bond License and ERC, the banks and SWIFT always printed ("-" when
+  empty); delivery date (commitment date, else the expected date) and place of delivery (the
+  delivery address) in the terms; the delivery charge line not counted in the total quantity.
+- **Mushok 6.3**: in the company currency (BDT) at the invoice's rate, "In words" in BDT, the
+  invoice currency as a reference line; refused (Generate and Print) without the seller's and the
+  buyer's BIN; the vehicle from the deliveries (*Vehicle Type & No* on the delivery), the
+  designation from the user's *Job Position* (user form).
+
 ## Deemed export flow (customer PO to payment)
 
 - Each document uploaded on the Export / LC tab (customer PO, LC, UD, UP) or on the invoice
@@ -179,3 +194,9 @@ Run `--test-tags /bd_proforma_invoice`. The tests cover:
 - the terms;
 - the report HTML;
 - the views.
+
+## Changes (review of 4 Dec 2026)
+
+- A Master PI merges only the orders of one delivery address.
+- Mushok 6.3: whole quantities without decimals; the designation from the user's employee (job
+  title), else the user's Job Position; one Mushok number per invoice (partial deliveries).

@@ -1,5 +1,6 @@
 from odoo.addons.portal.controllers.portal import CustomerPortal, pager as portal_pager
 from odoo import http, fields
+from odoo.fields import Command
 from odoo import _
 from odoo.tools import groupby as groupbyelem
 from operator import itemgetter
@@ -223,8 +224,16 @@ class SuppliesPortal(CustomerPortal):
                     # link tax_ids
                     tax_amount = line.pop('tax')
                     tax_id = False
+                    if rfq._is_import():
+                        # an import: no VAT on the quotation (nor in the stock's value)
+                        tax_amount = 0
+                        line['tax_ids'] = [Command.clear()]
                     if tax_amount:
-                        if ac_tax := request.env['account.tax'].sudo().search([('amount', '=', tax_amount)], limit=1):
+                        if ac_tax := request.env['account.tax'].sudo().search([
+                            ('amount', '=', tax_amount), ('type_tax_use', '=', 'purchase'),
+                            ('price_include', '=', False), ('amount_type', '=', 'percent'),
+                            ('company_id', 'in', (False, rfq.company_id.id)),
+                        ], limit=1):
                             tax_id = ac_tax.id
                         else:
                             tax_data = {
@@ -235,7 +244,7 @@ class SuppliesPortal(CustomerPortal):
                             ac_tax = request.env['account.tax'].sudo().create(tax_data)
                             tax_id = ac_tax.id
                     if tax_id:
-                        line['tax_ids'] = [(4, tax_id)]
+                        line['tax_ids'] = [Command.set([tax_id])]
                     # create the PO line
                     request.env['purchase.order.line'].sudo().create(line)
                 success_list.append('Quotation submitted successfully.')

@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- The deemed export demo (fictitious numbers): the company's registrations and advising
+         bank, filled when empty on every update (models/res_company.py), a usance LC payment term
+         and a local garment buyer to try the PI and the Mushok 6.3 with. -->
+    <data noupdate="1">
+        <record id="pkg_payment_term_lc_120" model="account.payment.term">
+            <field name="name">LC 120 Days from Acceptance</field>
+            <field name="lc_type">usance</field>
+            <field name="lc_tenor_days">120</field>
+            <field name="lc_tenor_basis">acceptance</field>
+            <field name="line_ids" eval="[Command.clear(), Command.create({'value': 'percent', 'value_amount': 100, 'nb_days': 120})]"/>
+        </record>
+
+        <record id="pkg_customer_rupsha_knit" model="res.partner">
+            <field name="name">Rupsha Knit Fashions Ltd</field>
+            <field name="is_company" eval="True"/>
+            <field name="street">Plot 14, Konabari Industrial Area</field>
+            <field name="city">Gazipur</field>
+            <field name="zip">1700</field>
+            <field name="state_id" ref="base.state_bd_c"/>
+            <field name="country_id" ref="base.bd"/>
+            <field name="phone">+880 2 4928 1150</field>
+            <field name="email">commercial@rupshaknit.example.com</field>
+            <field name="vat">004512398-0103</field>
+            <field name="bd_bond_license">BL/DHK/2026/1182</field>
+            <field name="sale_type">deemed_export</field>
+            <field name="property_payment_term_id" ref="pkg_payment_term_lc_120"/>
+            <field name="customer_rank">1</field>
+        </record>
+
+        <record id="pkg_bank_rupsha_knit" model="res.partner.bank">
+            <field name="partner_id" ref="pkg_customer_rupsha_knit"/>
+            <field name="bank_name">Pubali Bank PLC</field>
+            <field name="branch_name">Gazipur Branch</field>
+            <field name="account_number">0412901018834</field>
+            <field name="bank_bic">PUBABDDH</field>
+            <field name="routing_number">175331243</field>
+        </record>
+
+        <function model="res.partner" name="write">
+            <value eval="[ref('pkg_customer_rupsha_knit')]"/>
+            <value eval="{'lc_opening_bank_id': ref('pkg_bank_rupsha_knit')}"/>
+        </function>
+    </data>
+
+    <function model="res.company" name="_sg_setup_export_data" eval="[[ref('base.main_company')]]"/>
+</odoo>

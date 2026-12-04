@@ -68,6 +68,7 @@
                             <field name="deckle_value_id" options="{'no_open': True}"/>
                             <field name="quantity"/>
                             <field name="margin_percent"/>
+                            <field name="price_margin"/>
                             <field name="exchange_rate" invisible="not foreign_currency"/>
                             <field name="liner_price" widget="monetary" options="{'currency_field': 'currency_id'}"/>
                             <field name="fluting_price" widget="monetary" options="{'currency_field': 'currency_id'}"/>
@@ -90,6 +91,7 @@
                         </group>
                         <group string="Estimate">
                             <field name="material_cost"/>
+                        <field name="conversion_cost" invisible="not conversion_cost"/>
                             <field name="scrap_credit"/>
                             <field name="unit_cost"/>
                             <field name="unit_price" class="fw-bold"/>
@@ -100,6 +102,8 @@
                             <field name="customer_offer_price" class="fw-bold text-warning" invisible="not customer_offer_price"/>
                             <field name="offer_markup" invisible="not customer_offer_price"
                                    decoration-danger="offer_markup &lt; 0"/>
+                            <field name="offer_margin" invisible="not customer_offer_price"
+                                   decoration-danger="offer_margin &lt; 0"/>
                             <field name="customer_offer_date" invisible="not customer_offer_price"/>
                             <field name="customer_offer_note" invisible="not customer_offer_note"/>
                         </group>

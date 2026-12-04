@@ -36,7 +36,11 @@ An Odoo 20 Enterprise demo for **Standard Group**, a Bangladesh corrugated carto
   (from the customer); Upload Document activities (`mail.activity.deemed_doc_key`) for the customer
   PO, LC, UD, UP (collected by Standard Group itself) and each invoice's Mushok 6.3 (uploaded or
   Generate Mushok 6.3, sequence MUSHOK/year/); Export Status pending > ready > sent > accepted >
-  paid (amendment); Send Documents merges PI, OUT challans, invoices, UP and Mushoks in one PDF.
+  paid (amendment); Send Documents merges the PI (Master PI when merged), customer PO, LC, UD, UP, OUT challans, invoices and Mushoks in one PDF.
+  bd_proforma_invoice 20.0.1.12.0: deemed export lines zero-rated (company Deemed Export Tax, else l10n_bd "0 Export"); maturity from a plain payment term's days; PI prints BIN/Bond/ERC/SWIFT always, delivery date and place, total qty without the delivery line; Mushok in BDT (invoice rate), BIN required (generate and print), vehicle from the delivery (`stock.picking.bd_vehicle`), designation = user Job Position.
+  Demo (standard_group_demo 20.0.2.58.0, `pkg_deemed_export_data.xml`, `_sg_setup_export_data`): company StandardMH Group, BIN/Bond/ERC/TIN and DBBL advising bank filled when empty; LC 120 Days from Acceptance term; local buyer Rupsha Knit Fashions Ltd (BIN, deemed export).
+  Review 4 Dec 2026 (fix list Part A): VendorBid 20.0.1.38.0 (invitation link, manager-only Accept, L1 justification, CS closes, relative score 45/25/15/15, normalised landed cost, LC -> payment term, no VAT on imports), standard_group_demo 20.0.2.59.0 (`sg.document.requirement` per operation type with Incoterms/optional/due, QC per lot, LDC/ landed costs, bill posted first, warehouse name, MPS BoM cleanup), standardmh_bond_license 20.0.1.3.1, carton_estimation 20.0.1.18.0 (offer as Sales Price, Margin on Price), bd_proforma_invoice 20.0.1.12.1 (Master PI one address, Mushok qty/designation). Part B/C of the list wait for the client.
+  carton_estimation 20.0.1.17.0: Conversion Cost (BoM operations x work center cost/hour) in the cost per carton (so product cost = estimation cost); new carton Sales Price = estimation price; saved estimation sets the lead's Expected Revenue.
 - `sale_price_margin/`: Action > Update Sales Price on products / variants: Sales Price
   (`lst_price`, per variant in Odoo 20) = cost x (1 + margin %, 1-100), 0 without a cost. The
   carton prices of `standard_group_demo` are `noupdate` pricelist rules (a module update keeps

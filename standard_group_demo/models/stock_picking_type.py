@@ -1,15 +1,76 @@
-from odoo import fields, models
+from datetime import timedelta
+
+from odoo import api, fields, models
+
+# documents asked only for some Incoterms: who insures, who ships (by the first words of the name)
+SG_DOCUMENT_INCOTERMS = {
+    'marine insurance': ('CFR', 'CPT', 'FOB', 'FCA', 'EXW', 'FAS'),
+}
+
+
+class SgDocumentRequirement(models.Model):
+    """A document an operation type asks for: an Upload Document activity on its transfers"""
+    _name = 'sg.document.requirement'
+    _description = 'Document to Upload on an Operation Type'
+    _order = 'picking_type_id, sequence, id'
+
+    picking_type_id = fields.Many2one('stock.picking.type', required=True, ondelete='cascade', index=True)
+    sequence = fields.Integer(default=10)
+    name = fields.Char(string='Document', required=True)
+    incoterm_ids = fields.Many2many(
+        'account.incoterms', string='Only for Incoterms',
+        help="Asked only when the purchase order has one of these Incoterms (e.g. the marine insurance in "
+             "CFR or FOB, where the buyer insures). Empty: always.")
+    optional = fields.Boolean(help="Asked, but the transfer can go on without it (the activity says optional)")
+    date_reference = fields.Selection([
+        ('start', "Step start (the previous step done)"),
+        ('scheduled', "Transfer's scheduled date (ETA)"),
+        ('order', "Purchase order confirmation"),
+    ], string='Due From', default='start', required=True)
+    days = fields.Integer(string='Days', default=2, help="Due this many days after the reference date")
+
+    def _applies(self, order):
+        self.ensure_one()
+        return not self.incoterm_ids or (order and order.incoterm_id in self.incoterm_ids)
+
+    def _deadline(self, picking, order):
+        self.ensure_one()
+        if self.date_reference == 'scheduled' and picking.scheduled_date:
+            start = picking.scheduled_date.date()
+        elif self.date_reference == 'order' and order and order.date_approve:
+            start = order.date_approve.date()
+        else:
+            start = fields.Date.context_today(picking)
+        return start + timedelta(days=self.days)
 
 
 class StockPickingType(models.Model):
     _inherit = 'stock.picking.type'
 
     sg_document_names = fields.Text(
-        string='Documents to Upload',
-        help="One document per line. Every transfer of this type gets an Upload Document activity "
-             "for each (the import route: bill of lading, bill of entry...); uploading the file from "
-             "the activity marks it done.")
+        string='Documents to Upload (list)',
+        help="Superseded by the document lines (Documents to Upload): the lines are made from it once.")
+    sg_document_ids = fields.One2many('sg.document.requirement', 'picking_type_id', string='Documents to Upload')
 
-    def _sg_document_list(self):
+    def _sg_documents(self, order):
+        """The documents asked on a transfer of this type for this purchase order"""
         self.ensure_one()
-        return [name.strip() for name in (self.sg_document_names or '').splitlines() if name.strip()]
+        return self.sg_document_ids.filtered(lambda d: d._applies(order))
+
+    @api.model
+    def _sg_convert_document_names(self):
+        """The document lists (text, one per line) as document lines, once per operation type: the
+        marine insurance only for the Incoterms where the buyer insures"""
+        Incoterm = self.env['account.incoterms'].sudo()
+        for picking_type in self.sudo().with_context(active_test=False).search(
+                [('sg_document_names', '!=', False), ('sg_document_ids', '=', False)]):
+            lines = []
+            for sequence, name in enumerate(n.strip() for n in picking_type.sg_document_names.splitlines()):
+                if not name:
+                    continue
+                vals = {'name': name, 'sequence': sequence}
+                for prefix, codes in SG_DOCUMENT_INCOTERMS.items():
+                    if name.lower().startswith(prefix):
+                        vals['incoterm_ids'] = [fields.Command.set(Incoterm.search([('code', 'in', codes)]).ids)]
+                lines.append(fields.Command.create(vals))
+            picking_type.sg_document_ids = lines

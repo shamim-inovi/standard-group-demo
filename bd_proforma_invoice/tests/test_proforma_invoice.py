@@ -155,9 +155,18 @@ class TestProformaInvoice(ProformaCommon):
                      '456/CUS/SBW/2021', 'ERC: RA-0123456', 'Tongi, Gazipur', '481910',
                      'Dutch-Bangla Bank PLC', '060261726', 'BRAKBDDH', 'Unit Price (USD)',
                      '8,500.00', 'Eight thousand, five hundred dollars only.', 'Authorized Signatory', 'H&amp;M Hennes',
-                     'Tolerance: 5%', 'LC must mention']:
+                     'Tolerance: 5%', 'LC must mention', 'Bond License:', 'SWIFT:', 'Place of delivery:',
+                     'Delivery date:']:
             self.assertIn(text, html)
         self.assertNotIn('(DRAFT)', html)
+        # the delivery charge: a line, not counted in the total quantity
+        delivery = self.env['product.product'].create({'name': 'Delivery', 'type': 'service'})
+        self.env['sale.order.line'].create({'order_id': order.id, 'product_id': delivery.id, 'product_uom_qty': 1,
+                                            'price_unit': 10, 'is_delivery': True})
+        html = self.env['ir.actions.report']._render_qweb_html(
+            'bd_proforma_invoice.action_report_proforma_invoice_bd', order.ids)[0].decode()
+        self.assertIn('10,000.00', html)
+        self.assertNotIn('10,001', html)
 
     def test_views(self):
         """The views load"""
@@ -219,6 +228,18 @@ class TestProformaInvoice(ProformaCommon):
         # once only
         with self.assertRaises(UserError):
             first.action_create_master_pi()
+
+    def test_master_pi_one_address(self):
+        """A Master PI merges the orders of one delivery address only"""
+        site = self.env['res.partner'].create({'name': 'Unit 2', 'type': 'delivery', 'parent_id': self.customer.id})
+        other = self._order()
+        other.partner_shipping_id = site
+        first = self._order()
+        first.partner_shipping_id = self.customer
+        orders = first | other
+        self.assertEqual(len(orders.partner_shipping_id), 2)
+        with self.assertRaises(UserError):
+            orders.action_create_master_pi()
 
     def test_master_pi_one_customer(self):
         other = self.env['res.partner'].create({'name': 'Other Garments'})

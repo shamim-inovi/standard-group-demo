@@ -79,6 +79,15 @@ class PurchaseOrder(models.Model):
     lc_tenor_days = fields.Integer(string='LC Tenor (days)', help="Days of a usance LC")
     score = fields.Float(string='Score', default=0)
     system_score = fields.Float(string='System Score', compute='_compute_system_score')
+    system_score_detail = fields.Char(string='Score Breakdown', compute='_compute_system_score',
+                                      help="Price 45, delivery date 25, credit (LC tenor / payment days) 15, "
+                                           "warranty 15: each against the requisition's best quotation")
+    amount_landed_cc = fields.Monetary(
+        string='Landed Cost (normalised)', compute='_compute_amount_landed_cc', currency_field='company_currency_id',
+        help="The total in the company currency with the marine insurance (CFR, CPT, FOB, FCA, EXW) and the "
+             "freight (FOB, FCA, EXW) the vendor does not pay, at the company's estimated rates: quotations of "
+             "different Incoterms compare like for like")
+    is_l1 = fields.Boolean(string='Lowest (L1)', compute='_compute_system_score')
     recommended = fields.Boolean(string='Recommended', default=False)
     last_changed_status_date = fields.Datetime(
         string='Last Updated Date of Quotation Status',
@@ -153,6 +162,10 @@ class PurchaseOrder(models.Model):
         new version (its PDF, sent for approval) unless the latest one has the same quotations,
         unchanged since"""
         self._get_comparative_statement()  # refuses quotations of several requisitions
+        if len(self.rfp_id) == 1 and self.rfp_id.state in ('approved', 'reopened'):
+            # the CS is the evaluation: no more quotations from then on
+            self.rfp_id.sudo().write({'state': 'closed'})
+            self.rfp_id.message_post(body=_("Closed: the Comparative Statement was printed."))
         if len(self.rfp_id) != 1:
             return self.env.ref('VendorBid.action_report_comparative_statement').report_action(self)
         return self.env['supplies.cs']._for_quotations(self).action_download()
@@ -170,13 +183,33 @@ class PurchaseOrder(models.Model):
                               "(it goes for approval) and accept once it is approved.",
                               order=self.name, rfp=self.rfp_id.rfp_number))
 
+    def _check_accept_rights(self):
+        if not self.env.user.has_group('VendorBid.group_supplies_approver'):
+            raise UserError(_("Only a Procurement Manager accepts a quotation: the officer scores and recommends."))
+
     def action_accept_quotation(self):
-        """Manager, from the requisition's quotations: accept the selected recommended one"""
+        """Manager, from the requisition's quotations: accept the selected recommended one. Not
+        the lowest offer (L1): a justification first."""
         if len(self) != 1:
             raise UserError(_("Select the one quotation to accept."))
+        self._check_accept_rights()
         if not self.recommended or self.rfp_id.state != 'recommendation':
             raise UserError(_("Accept a recommended quotation of a requisition in Recommendation."))
         self._check_cs_approved()
+        justification = self.env.context.get('accept_justification')
+        if not self.is_l1 and not justification:
+            return {
+                'type': 'ir.actions.act_window',
+                'name': _("Not the lowest offer: why?"),
+                'res_model': 'supplies.accept.justification.wizard',
+                'view_mode': 'form',
+                'target': 'new',
+                'context': {'default_order_id': self.id},
+            }
+        if justification:
+            self.rfp_id.sudo().accept_justification = justification
+            self.rfp_id.message_post(body=_("%(order)s (%(vendor)s) accepted, not the lowest offer (L1): %(reason)s",
+                                            order=self.name, vendor=self.partner_id.name, reason=justification))
         self.action_accept()
         return {'type': 'ir.actions.client', 'tag': 'soft_reload'}
 
@@ -193,6 +226,7 @@ class PurchaseOrder(models.Model):
         return dict(self._fields['lc_type']._description_selection(self.env)).get(self.lc_type, '')
 
     def action_accept(self):
+        self._check_accept_rights()
         # maker-checker: not by who raised the requisition
         self.rfp_id._check_maker_checker('accept its quotation')
         self.rfp_id.write({
@@ -264,7 +298,38 @@ class PurchaseOrder(models.Model):
     def write(self, vals):
         if 'score' in vals and vals['score'] is not None and vals['score'] < 0:
             raise ValidationError(_("Score of this Quotation can not be negative"))
-        return super(PurchaseOrder, self).write(vals)
+        res = super(PurchaseOrder, self).write(vals)
+        if {'lc_type', 'lc_tenor_days', 'payment_term_id'} & set(vals):
+            self._sync_lc_payment_term()
+        return res
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        orders = super().create(vals_list)
+        orders._sync_lc_payment_term()
+        return orders
+
+    def _lc_payment_term(self):
+        """The payment term of the LC: at sight (0 days) or usance (its tenor), made the first time"""
+        self.ensure_one()
+        days = self.lc_tenor_days if self.lc_type == 'usance' else 0
+        name = _("Usance LC %s days", days) if self.lc_type == 'usance' else _("LC at sight")
+        Term = self.env['account.payment.term'].sudo()
+        term = Term.search([('name', '=', name), ('company_id', 'in', (False, self.company_id.id))], limit=1)
+        return term or Term.create({
+            'name': name,
+            'line_ids': [Command.create({'value': 'percent', 'value_amount': 100, 'nb_days': days})],
+        })
+
+    def _sync_lc_payment_term(self):
+        """An LC chosen: the payment term is the LC's (sight, or usance and its tenor), never
+        another one that conflicts with it"""
+        for order in self.filtered(lambda o: o.lc_type and o.state in ('draft', 'sent', 'to approve')):
+            days = order.lc_tenor_days if order.lc_type == 'usance' else 0
+            current = order.payment_term_id
+            if current and max(current.line_ids.mapped('nb_days') or [0]) == days:
+                continue  # the term picked matches the LC
+            super(PurchaseOrder, order).write({'payment_term_id': order._lc_payment_term().id})
 
     @api.model
     def _vendor_quotation_currencies(self, partner):
@@ -283,28 +348,80 @@ class PurchaseOrder(models.Model):
         company = self.company_id or self.env.company
         return self.currency_id._convert(amount, company.currency_id, company, fields.Date.context_today(self))
 
-    @api.depends('order_line.price_unit', 'order_line.delivery_charge', 'warrenty_period')
+    # incoterms whose price leaves the insurance, or the freight too, to the buyer
+    INSURANCE_INCOTERMS = ('CFR', 'CPT', 'FOB', 'FCA', 'EXW', 'FAS')
+    FREIGHT_INCOTERMS = ('FOB', 'FCA', 'EXW', 'FAS')
+
+    @api.depends('amount_total_cc', 'incoterm_id', 'company_id')
+    def _compute_amount_landed_cc(self):
+        for order in self:
+            company = order.company_id or self.env.company
+            code = (order.incoterm_id.code or '').upper()
+            rate = 0.0
+            if code in self.INSURANCE_INCOTERMS:
+                rate += company.vb_insurance_percent
+            if code in self.FREIGHT_INCOTERMS:
+                rate += company.vb_freight_percent
+            order.amount_landed_cc = order.amount_total_cc * (1 + rate / 100)
+
+    def _credit_days(self):
+        """The days the vendor gives to pay: the usance LC's tenor, else the payment term's"""
+        self.ensure_one()
+        if self.lc_type == 'usance':
+            return self.lc_tenor_days or 0
+        if self.lc_type == 'sight':
+            return 0
+        return max(self.payment_term_id.line_ids.mapped('nb_days') or [0])
+
+    @api.depends('order_line.price_unit', 'order_line.product_qty', 'order_line.delivery_charge', 'warrenty_period',
+                 'date_planned', 'lc_type', 'lc_tenor_days', 'payment_term_id', 'incoterm_id', 'amount_total_cc',
+                 'rfp_id.rfq_ids.amount_total_cc', 'rfp_id.rfq_ids.date_planned', 'rfp_id.rfq_ids.state')
     def _compute_system_score(self):
+        """Each quotation against the requisition's others: price 45 (the lowest landed cost
+        gets all), delivery date 25 (the earliest), credit 15 (the longest LC tenor or payment
+        days), warranty 15 (the longest)"""
+        today = fields.Date.context_today(self)
+
+        def days(quotation):
+            planned = quotation.date_planned.date() if quotation.date_planned else today
+            return max((planned - today).days, 0) + 1
+
         for order in self:
             if not order.order_line:
                 order.system_score = 0
+                order.system_score_detail = False
+                order.is_l1 = False
                 continue
+            peers = order.rfp_id.rfq_ids.filtered(lambda q: q.state != 'cancel' and q.order_line) | order
+            landed = {q: q.amount_landed_cc for q in peers}
+            positive = [v for v in landed.values() if v > 0]
+            best_price = min(positive) if positive else 0.0
+            price = best_price / landed[order] if landed[order] > 0 else 0.0
+            delivery = min(days(q) for q in peers) / days(order)
+            credits = {q: q._credit_days() for q in peers}
+            credit = credits[order] / max(credits.values()) if max(credits.values()) else 1.0
+            warranties = {q: q.warrenty_period or 0 for q in peers}
+            warranty = warranties[order] / max(warranties.values()) if max(warranties.values()) else 1.0
+            order.system_score = round(45 * price + 25 * delivery + 15 * credit + 15 * warranty, 1)
+            order.system_score_detail = self.env._(
+                "Price %(price)s/45, delivery %(delivery)s/25, credit %(credit)s/15, warranty %(warranty)s/15",
+                price=round(45 * price, 1), delivery=round(25 * delivery, 1),
+                credit=round(15 * credit, 1), warranty=round(15 * warranty, 1))
+            order.is_l1 = bool(best_price) and abs(landed[order] - best_price) < 0.01
 
-            # in the company's currency: a USD price is not comparable as such with a BDT one
-            price = [order._to_company_currency(line.price_unit) for line in order.order_line]
-            deliveries = [order._to_company_currency(line.delivery_charge) for line in order.order_line]
-            warranty = order.warrenty_period or 0
+    def _is_import(self):
+        """Bought from a vendor abroad (an import, under bond): no VAT on the order"""
+        self.ensure_one()
+        country = self.partner_id.commercial_partner_id.country_id
+        company_country = (self.company_id or self.env.company).country_id
+        return bool(country and company_country and country != company_country)
 
-            sum_price = sum(price)
-            sum_delivery = sum(deliveries)
 
-            max_price, max_delivery, max_warranty = 100000000, 1000000, 100
+class PurchaseOrderLine(models.Model):
+    _inherit = 'purchase.order.line'
 
-            normalized_price = min(sum_price / max_price, 1.0)
-            normalized_delivery = min(sum_delivery / max_delivery, 1.0)
-            normalized_warranty = min(warranty / max_warranty, 1.0)
-
-            order.system_score = 100 * round(
-                0.4 * (1 - normalized_price) +
-                0.3 * (1 - normalized_delivery) +
-                0.3 * normalized_warranty, 3)
+    def _compute_tax_id(self):
+        """An import (a vendor abroad): no VAT, so none in the stock's value either"""
+        super()._compute_tax_id()
+        for line in self.filtered(lambda l: l.order_id and l.order_id._is_import()):
+            line.tax_ids = False

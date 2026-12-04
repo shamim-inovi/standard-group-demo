@@ -10,3 +10,5 @@ from . import sale_order_export
 from . import account_move
 from . import master_pi
 from . import pi_version
+from . import stock_picking
+from . import mushok_report

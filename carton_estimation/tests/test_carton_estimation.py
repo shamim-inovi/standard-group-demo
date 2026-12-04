@@ -139,6 +139,7 @@ class TestCartonEstimation(TransactionCase):
         self.assertEqual(bom.byproduct_ids.product_id, self.env.company.carton_scrap_product_id)
         self.assertAlmostEqual(new.standard_price, wizard.unit_cost, places=1, msg="Compute Price from BoM: the same cost")
         self.assertAlmostEqual(self.pricelist._get_product_price(new, 1.0), wizard.unit_price, places=2)
+        self.assertAlmostEqual(new.lst_price, wizard.unit_price, places=2, msg="its Sales Price: the estimation's")
 
         # the other ply with the new size and grade: one more variant, no more
         self._wizard((600, 500, 400), '5 Ply', '200', '120').save().action_insert_product()
@@ -277,6 +278,7 @@ class TestCartonEstimation(TransactionCase):
         self.assertIn('<table', estimation.breakdown)
         self.assertTrue(estimation.drawing)
         self.assertEqual(lead.carton_estimation_count, 1)
+        self.assertAlmostEqual(lead.expected_revenue, estimation.amount, places=2, msg="the lead's revenue: the estimate")
         # saved again from the same Estimation: the same one, updated
         wizard.margin_percent = 40.0
         wizard.action_save()
@@ -423,6 +425,11 @@ class TestCartonEstimation(TransactionCase):
         self.assertEqual(estimation.customer_offer_price, offer)
         self.assertIn('Asked by email', lead.message_ids[:1].body)
         self.assertLess(estimation.offer_markup, estimation.margin_percent)
+        # the margin on price (as the order's Margin) beside the markup on cost
+        price = estimation.unit_price
+        self.assertAlmostEqual(estimation.price_margin, 100 * (price - estimation.unit_cost) / price, places=2)
+        self.assertLess(estimation.price_margin, estimation.margin_percent, "a margin on price is below the markup")
+        self.assertLess(estimation.offer_margin, estimation.offer_markup)
 
         # with an offer, Create Quotation asks which price
         action = estimation.action_create_quotation()
@@ -433,6 +440,9 @@ class TestCartonEstimation(TransactionCase):
         self.assertAlmostEqual(order.order_line.price_unit, estimation._quotation_price(order.currency_id, 'customer'),
                                places=2)
         self.assertLess(order.order_line.price_unit, estimation._quotation_price(order.currency_id), 2)
+        # the carton made with the quotation: the offer as its Sales Price
+        carton = order.order_line.product_id
+        self.assertAlmostEqual(carton.lst_price, estimation._quotation_price(carton.currency_id, 'customer'), places=2)
 
     def test_operations_copied(self):
         """A new carton's BoM gets the operations of another carton's BoM, each material at its
@@ -470,3 +480,22 @@ class TestCartonEstimation(TransactionCase):
         self.assertEqual(reels.operation_id, new_corrugating, "another reel: the same operation")
         self.assertEqual(bom.byproduct_ids.operation_id, new_corrugating)
         self.assertEqual(source.operation_ids, corrugating | stitching, "the other BoM keeps its own")
+
+    def test_conversion_cost(self):
+        """The operations' machines and labour in the estimate's cost, as in the BoM cost: the
+        carton's cost is the estimation's"""
+        corrugator = self.env['mrp.workcenter'].create({'name': 'Corrugator', 'costs_hour': 3000})
+        existing = self.carton.product_variant_ids[:1]
+        self.env['mrp.bom'].create({
+            'product_tmpl_id': self.carton.id, 'product_id': existing.id, 'product_qty': 100,
+            'operation_ids': [Command.create({'name': 'Corrugating', 'workcenter_id': corrugator.id,
+                                              'time_cycle_manual': 2})],
+        })
+        wizard = self._wizard((600, 500, 400), '3 Ply', '200', '120').save()
+        self.assertAlmostEqual(wizard.conversion_cost, 3000 * 2 / 60 / 100, places=2)
+        self.assertAlmostEqual(
+            wizard.unit_cost, (wizard.material_cost + wizard.conversion_cost) - wizard.scrap_credit, places=2)
+        self.assertIn('Conversion', wizard.breakdown)
+        wizard.action_insert_product()
+        new = wizard.variant_id
+        self.assertAlmostEqual(new.standard_price, wizard.unit_cost, places=1, msg="the BoM cost: the same")

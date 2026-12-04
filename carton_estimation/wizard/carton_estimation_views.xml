@@ -87,6 +87,7 @@
                     </group>
                     <group string="Estimate">
                         <field name="material_cost"/>
+                        <field name="conversion_cost" invisible="not conversion_cost"/>
                         <field name="scrap_credit"/>
                         <field name="unit_cost"/>
                         <field name="unit_price" class="fw-bold"/>

@@ -59,7 +59,9 @@ class SuppliesRfp(models.Model):
     # all the quotations of the requisition (the "Recommended" column tells which to look at)
     rfq_ids = fields.One2many('purchase.order', 'rfp_id', string='Quotations')
     num_rfq = fields.Integer(string='Number of Quotations', compute='_compute_num_rfq', store=True)
-    total_amount = fields.Monetary(string='Total Amount', compute='_compute_total_amount', store=True)
+    total_amount = fields.Monetary(string='Total (tax excl.)', compute='_compute_total_amount', store=True)
+    accept_justification = fields.Text(string='Why not the lowest offer', readonly=True, copy=False,
+                                       help="Given by the manager who accepted a quotation other than the lowest (L1)")
     currency_id = fields.Many2one('res.currency', string='Currency', default=lambda self: self.env.company.currency_id)
     date_approve = fields.Date(string='Reviewed On', readonly=True)  # when an approver either approves or rejects
     review_by = fields.Many2one('res.users', string='Review By',

@@ -193,3 +193,25 @@ After the containers are running, follow these steps to complete the Odoo config
 - Provided basic user management with roles for Reviewer and Approver.
 - Established core dependencies including wkhtml2pdf, Pydantic 2, and Pydantic email validator.
 - Licensed under GNU LGPL-3.0.
+
+## Changes 20.0.1.38.0 (review of 4 Dec 2026)
+
+- Invitation email: required date, Incoterm, items and quantities, and a button to the
+  requisition on the portal.
+- Only a Procurement Manager accepts a quotation (checked on the server too); the officer scores
+  and recommends.
+- Accepting a quotation that is not the lowest offer (L1) asks for a justification, kept on the
+  requisition (*Why not the lowest offer*) and in its chatter.
+- Printing the Comparative Statement closes an approved / reopened requisition (no more quotes).
+- System score against the requisition's other quotations: price (normalised landed cost) 45,
+  delivery date 25, credit (usance LC tenor or payment days) 15, warranty 15; the breakdown and
+  L1 in the quotation list.
+- Landed Cost (normalised): the total in the company currency plus the estimated marine
+  insurance (CFR, CPT, FOB, FCA, EXW) and freight (FOB, FCA, EXW), rates on the company form
+  (Procurement page).
+- An LC type on the quotation sets the payment term (LC at sight, Usance LC N days) unless the
+  term picked has the same days.
+- Imports (a vendor abroad): no VAT on the quotation or the PO lines, the portal's tax field
+  replaced by "No VAT (import)"; a local vendor's tax %: a purchase tax, price excluded.
+- Labels: requisition Total (tax excl.) with its currency, quotation totals tax incl., no sum on
+  the company-currency column; the portal counts the days until the required date.

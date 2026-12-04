@@ -15,7 +15,8 @@
     <template id="report_mushok_63_document">
         <t t-set="company" t-value="o.company_id"/>
         <t t-set="lines" t-value="o._mushok_lines()"/>
-        <t t-set="cur" t-value="o.currency_id"/>
+        <t t-set="cur" t-value="company.currency_id"/>
+        <t t-set="foreign" t-value="o.currency_id != company.currency_id"/>
         <div class="page" style="font-size: 11px; padding: 0 12mm;">
             <div class="text-end"><strong>Mushok-6.3</strong></div>
             <div class="text-center">
@@ -79,7 +80,7 @@
                         <td class="text-center"><t t-out="line_index + 1"/></td>
                         <td><t t-out="line['name']"/></td>
                         <td class="text-center"><t t-out="line['uom']"/></td>
-                        <td class="text-end"><t t-out="line['quantity']" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                        <td class="text-end"><t t-if="line['quantity'] == int(line['quantity'])" t-out="'{:,.0f}'.format(line['quantity'])"/><t t-else="" t-out="line['quantity']" t-options="{'widget': 'float', 'precision': 3}"/></td>
                         <td class="text-end"><t t-out="line['price_unit']" t-options="{'widget': 'float', 'precision': 4}"/></td>
                         <td class="text-end"><t t-out="line['subtotal']" t-options="{'widget': 'float', 'precision': 2}"/></td>
                         <td class="text-end"><t t-out="('%g' % line['sd_rate']) + '%'"/></td>
@@ -99,16 +100,20 @@
                     </tr>
                 </tbody>
             </table>
-            <div t-if="cur != company.currency_id">
-                Total in <t t-out="company.currency_id.name"/>:
-                <strong t-out="abs(o.amount_total_signed)" t-options="{'widget': 'monetary', 'display_currency': company.currency_id}"/>
-                (exchange rate of the invoice date).
+            <t t-set="total" t-value="sum(l['total'] for l in lines)"/>
+            <t t-set="words" t-value="cur.amount_to_text(total)"/>
+            <div><strong>In words (<t t-out="cur.name"/>):</strong> <t t-out="words[:1].upper() + words[1:]"/> only.</div>
+            <div t-if="foreign" class="mt-1" style="color: #555;">
+                Reference: invoice <t t-out="o.name"/> in <t t-out="o.currency_id.name"/>,
+                value <span t-out="sum(l['subtotal_cur'] for l in lines)" t-options="{'widget': 'float', 'precision': o.currency_id.decimal_places}"/>,
+                total <span t-out="sum(l['total_cur'] for l in lines)" t-options="{'widget': 'float', 'precision': o.currency_id.decimal_places}"/>
+                <t t-out="o.currency_id.name"/>, at 1 <t t-out="o.currency_id.name"/> =
+                <span t-out="o._mushok_rate()" t-options="{'widget': 'float', 'precision': 4}"/> <t t-out="cur.name"/>.
             </div>
-            <div t-if="o.amount_total_words">In words: <t t-out="o.amount_total_words"/></div>
             <div class="row" style="margin-top: 22mm;">
                 <div class="col-6">
                     <div>Name of the authorized person: <span t-out="o.invoice_user_id.name or user.name"/></div>
-                    <div>Designation:</div>
+                    <div>Designation: <span t-out="o._mushok_designation()"/></div>
                 </div>
                 <div class="col-6 text-end">
                     <div style="border-top: 1px solid #000; display: inline-block; min-width: 55mm;" class="text-center">Signature &amp; Seal</div>

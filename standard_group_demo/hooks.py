@@ -30,4 +30,4 @@ def ensure_usd_rate(env, company):
 
 def _configure_company(env, company):
     if company.name in ('My Company', 'YourCompany'):
-        company.name = "Standard Group"
+        company.name = "StandardMH Group"

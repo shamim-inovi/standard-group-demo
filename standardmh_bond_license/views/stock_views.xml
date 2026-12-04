@@ -6,7 +6,8 @@
         <field name="inherit_id" ref="stock.view_picking_form"/>
         <field name="arch" type="xml">
             <xpath expr="//field[@name='move_ids']/list/field[@name='forecast_availability']" position="before">
-                <field name="bond_balance" optional="show" column_invisible="parent.picking_type_code != 'incoming'"/>
+                <!-- every step of a receipt, the import's internal steps too (the same rule everywhere) -->
+                <field name="bond_balance" optional="show" column_invisible="parent.picking_type_code not in ('incoming', 'internal')"/>
             </xpath>
         </field>
     </record>

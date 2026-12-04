@@ -12,7 +12,8 @@ class TestQuotationIncoterm(HttpCase):
         super().setUpClass()
         cls.fob = cls.env.ref('account.incoterm_FOB')
         cls.cfr = cls.env.ref('account.incoterm_CFR')
-        cls.term = cls.env['account.payment.term'].create({'name': '90 days LC'})
+        cls.term = cls.env['account.payment.term'].create({'name': '90 days LC', 'line_ids': [
+            Command.create({'value': 'percent', 'value_amount': 100, 'nb_days': 90})]})
         cls.category = cls.env['product.category'].create({'name': 'Kraft Paper'})
         cls.product = cls.env['product.product'].create({'name': 'Liner', 'categ_id': cls.category.id,
                                                       'supplier_taxes_id': [Command.clear()]})

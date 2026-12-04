@@ -213,6 +213,10 @@ class SaleOrder(models.Model):
         if not self:
             raise UserError(self.env._("Select the sales orders to merge."))
         self._check_same_customer(self.env._("Master PI"))
+        if len(self.partner_shipping_id) > 1:
+            raise UserError(self.env._(
+                "Master PI: the orders deliver to different addresses (%s). Merge only the orders with one "
+                "delivery address.", ', '.join(self.partner_shipping_id.mapped('display_name'))))
         if merged := self.filtered('master_pi_id'):
             raise UserError(self.env._(
                 "Already in a Master PI: %s. Remove them from the selection.",
@@ -301,6 +305,15 @@ class SaleOrder(models.Model):
                 self.lc_opening_bank_id.bank_name, self.lc_opening_bank_id.branch_name]))))
         if self.delivery_lead_days:
             terms.append(self.env._("Delivery within %s days of receipt of the LC.", self.delivery_lead_days))
+        if delivery_date := self.commitment_date or self.expected_date:
+            terms.append(self.env._("Delivery date: %s.", date(delivery_date.date())))
+        shipping = self.partner_shipping_id
+        if shipping:
+            place = ', '.join(filter(None, [
+                shipping.name if shipping != self.partner_id.commercial_partner_id else False,
+                shipping.street, shipping.street2, shipping.city, shipping.zip, shipping.country_id.name]))
+            if place:
+                terms.append(self.env._("Place of delivery: %s.", place))
         terms.append(self.env._("Partial delivery allowed.") if self.partial_delivery
                      else self.env._("Partial delivery not allowed."))
         if self.lc_tolerance:

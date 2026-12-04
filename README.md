@@ -393,3 +393,15 @@ Odoo creates the accounts after the module data loads, so set these by hand:
 - carton costs, **after** the starch, ink and wire have a cost (first receipt): Inventory >
   Products > Product Variants, filter *Carton Box*, select all > Actions > *Compute Price from
   BoM* (an estimate from the BoM; the first MO's FIFO cost replaces it)
+
+## standard_group_demo changes 20.0.2.58.0 / 20.0.2.59.0 (review of 4 Dec 2026)
+
+- StandardMH Group: the company's name, and the old name replaced in the stored texts (terms,
+  signatures, website name, purchase descriptions); BIN, Bond License, ERC, TIN and the advising
+  bank (SWIFT) filled when empty; LC 120 Days from Acceptance; local buyer Rupsha Knit Fashions Ltd.
+- Import documents as lines per operation type (Documents to Upload): Incoterms (marine insurance
+  only for CFR, CPT, FOB, FCA, EXW), optional, due N days after the step start, the ETA or the PO
+  confirmation. Made once from the former text lists.
+- Quality checks of the reels and consumables per lot (move line).
+- The warehouse named after the company; landed costs numbered LDC/; a landed cost from a vendor
+  bill validated only once the bill is posted; MPS rows with another product's BoM cleared.

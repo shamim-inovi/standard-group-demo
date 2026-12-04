@@ -105,6 +105,9 @@ class SaleOrder(models.Model):
                 start = max(done).date() if done else start
             if start and term.lc_type == 'usance':
                 order.maturity_date = start + timedelta(days=term.lc_tenor_days)
+            elif start and not term.lc_type and term:
+                # no LC term on the payment term: its own days (e.g. 90 days) from the acceptance
+                order.maturity_date = start + timedelta(days=max(term.line_ids.mapped('nb_days') or [0]))
             else:
                 order.maturity_date = start
 

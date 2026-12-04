@@ -65,3 +65,7 @@ opening and adjustments, sets the settings. Receipt and return deductions are sy
 - All warehouses count (no "bonded warehouse" flag).
 - Only receipts are deducted: consumption, utilization declarations (UD/UP) and export against
   the license are out of scope.
+
+## Changes 20.0.1.3.1
+
+- The Bond License column on every step of a receipt, the import's internal steps included.
