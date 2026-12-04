@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Who approves a PO / an import LC, in which order: the same design as the CS Approval Steps -->
+    <record id="procurement_approval_step_view_list" model="ir.ui.view">
+        <field name="name">procurement.approval.step.list</field>
+        <field name="model">procurement.approval.step</field>
+        <field name="arch" type="xml">
+            <list string="Approval Steps" editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="user_id" options="{'no_create': True}"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+                <field name="scope" column_invisible="1"/>
+                <field name="active" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+    <record id="action_po_approval_steps" model="ir.actions.act_window">
+        <field name="name">PO Approval Steps</field>
+        <field name="res_model">procurement.approval.step</field>
+        <field name="view_mode">list</field>
+        <field name="domain">[('scope', '=', 'po')]</field>
+        <field name="context">{'default_scope': 'po'}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Add the approvers of the purchase orders</p>
+            <p>With PO approval on (Settings > Procurement), an RFQ goes to them in this order (drag
+               to reorder) and the last approval confirms it. With no step, it confirms as before.</p>
+        </field>
+    </record>
+    <record id="action_lc_approval_steps" model="ir.actions.act_window">
+        <field name="name">LC Approval Steps</field>
+        <field name="res_model">procurement.approval.step</field>
+        <field name="view_mode">list</field>
+        <field name="domain">[('scope', '=', 'lc')]</field>
+        <field name="context">{'default_scope': 'lc'}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Add the approvers of the import LCs</p>
+            <p>An import LC sent for approval goes to them in this order (drag to reorder). With no
+               step, a Procurement Manager approves it.</p>
+        </field>
+    </record>
+
+    <record id="lc_document_type_view_list" model="ir.ui.view">
+        <field name="name">purchase.import.lc.document.type.list</field>
+        <field name="model">purchase.import.lc.document.type</field>
+        <field name="arch" type="xml">
+            <list string="LC Document Types" editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="supplier_upload"/>
+                <field name="match_keywords" optional="show"/>
+            </list>
+        </field>
+    </record>
+    <record id="action_lc_document_types" model="ir.actions.act_window">
+        <field name="name">LC Document Types</field>
+        <field name="res_model">purchase.import.lc.document.type</field>
+        <field name="view_mode">list</field>
+    </record>
+</odoo>

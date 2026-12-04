@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <!-- ILC/, never LC/: the landed costs use LC/ -->
+    <record id="seq_purchase_import_lc" model="ir.sequence">
+        <field name="name">Import LC</field>
+        <field name="code">purchase.import.lc</field>
+        <field name="prefix">ILC/%(year)s/</field>
+        <field name="padding">4</field>
+        <field name="company_id" eval="False"/>
+    </record>
+</odoo>

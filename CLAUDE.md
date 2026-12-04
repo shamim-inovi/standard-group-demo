@@ -41,6 +41,17 @@ An Odoo 20 Enterprise demo for **Standard Group**, a Bangladesh corrugated carto
   Demo (standard_group_demo 20.0.2.58.0, `pkg_deemed_export_data.xml`, `_sg_setup_export_data`): company StandardMH Group, BIN/Bond/ERC/TIN and DBBL advising bank filled when empty; LC 120 Days from Acceptance term; local buyer Rupsha Knit Fashions Ltd (BIN, deemed export).
   Review 4 Dec 2026 (fix list Part A): VendorBid 20.0.1.38.0 (invitation link, manager-only Accept, L1 justification, CS closes, relative score 45/25/15/15, normalised landed cost, LC -> payment term, no VAT on imports), standard_group_demo 20.0.2.59.0 (`sg.document.requirement` per operation type with Incoterms/optional/due, QC per lot, LDC/ landed costs, bill posted first, warehouse name, MPS BoM cleanup), standardmh_bond_license 20.0.1.3.1, carton_estimation 20.0.1.18.0 (offer as Sales Price, Margin on Price), bd_proforma_invoice 20.0.1.12.1 (Master PI one address, Mushok qty/designation). Part B/C of the list wait for the client.
   carton_estimation 20.0.1.17.0: Conversion Cost (BoM operations x work center cost/hour) in the cost per carton (so product cost = estimation cost); new carton Sales Price = estimation price; saved estimation sets the lead's Expected Revenue.
+- `standardmh_import_lc/` (20.0.1.0.0, its README; a dependency of `standard_group_demo` 20.0.2.60.0):
+  after the PO. PO approval (Settings > Procurement checkbox, off by default; PO / LC Approval
+  Steps = `procurement.approval.step` with a scope, the CS steps' design; `button_confirm` starts
+  it, so VendorBid's Accept too; the PO waits in Odoo's `to approve`), supplier PI on the portal PO
+  page (`purchase.supplier.pi`, versions, accept / amendment with comment), import LC
+  (`purchase.import.lc`, ILC/YYYY/####, one per PO from an accepted PI, draft > ... > paid,
+  approval steps, bank steps by managers, supplier emailed the LC copy when opened, shipping
+  documents uploaded on the portal complete the Shipment on Board's Upload Document activity of the
+  same name, maturity -> bills' due date and a reminder, paid when the bills are). Odoo 20 pays a
+  bill without a journal entry (`matched_payment_ids`, no reconcile): the paid hook watches it.
+  Demo steps `standard_group_demo/data/pkg_import_lc_data.xml` (noupdate: Farhana, Shahidul).
 - `sale_price_margin/`: Action > Update Sales Price on products / variants: Sales Price
   (`lst_price`, per variant in Odoo 20) = cost x (1 + margin %, 1-100), 0 without a cost. The
   carton prices of `standard_group_demo` are `noupdate` pricelist rules (a module update keeps

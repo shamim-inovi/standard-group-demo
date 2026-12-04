@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- an approval step's to-do, done by the approval or the rejection (like the CS Approval) -->
+    <record id="mail_activity_type_po_approval" model="mail.activity.type">
+        <field name="name">PO Approval</field>
+        <field name="summary">Approve or reject the purchase order</field>
+        <field name="res_model">purchase.order</field>
+        <field name="delay_count">2</field>
+        <field name="delay_unit">days</field>
+        <field name="delay_from">current_date</field>
+        <field name="icon">fact_check</field>
+        <field name="category">default</field>
+        <field name="sequence">53</field>
+    </record>
+    <record id="mail_activity_type_lc_approval" model="mail.activity.type">
+        <field name="name">LC Approval</field>
+        <field name="summary">Approve or reject the import LC</field>
+        <field name="res_model">purchase.import.lc</field>
+        <field name="delay_count">2</field>
+        <field name="delay_unit">days</field>
+        <field name="delay_from">current_date</field>
+        <field name="icon">fact_check</field>
+        <field name="category">default</field>
+        <field name="sequence">54</field>
+    </record>
+    <record id="mail_activity_type_lc_maturity" model="mail.activity.type">
+        <field name="name">LC Maturity</field>
+        <field name="summary">Import LC payment due at maturity</field>
+        <field name="res_model">purchase.import.lc</field>
+        <field name="icon">event</field>
+        <field name="category">default</field>
+        <field name="sequence">55</field>
+    </record>
+</odoo>

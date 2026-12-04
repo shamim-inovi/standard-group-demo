@@ -1,0 +1,329 @@
+import base64
+
+import psycopg2
+from datetime import date, timedelta
+
+from odoo.exceptions import AccessError, UserError
+from odoo.fields import Command
+from odoo.tests import tagged
+from odoo.tools import mute_logger
+
+from odoo.addons.account.tests.common import AccountTestInvoicingCommon
+
+PDF = b'%PDF-1.4 test'
+
+
+@tagged('post_install', '-at_install')
+class TestImportLcCommon(AccountTestInvoicingCommon):
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.env['procurement.approval.step'].search([]).active = False
+        cls.company = cls.env.company
+        cls.company.po_approval_enabled = False
+        manager_group = cls.env.ref('VendorBid.group_supplies_approver')
+        purchase_group = cls.env.ref('purchase.group_purchase_user')
+        Users = cls.env['res.users'].with_context(no_reset_password=True)
+        # the test's own user (an accountant) is a Procurement Manager and purchase user too
+        cls.env.user.write({'group_ids': [Command.link(manager_group.id), Command.link(purchase_group.id)]})
+
+        def user(name, groups):
+            return Users.create({'name': name, 'login': name.lower().replace(' ', '_'), 'email': f'{name[:4]}@sg.example.com',
+                                 'company_id': cls.company.id, 'company_ids': [Command.set(cls.company.ids)],
+                                 'group_ids': [Command.set(groups.ids)]})
+        cls.checker = user('PO Checker', manager_group | purchase_group)
+        cls.head = user('PO Head', manager_group | purchase_group)
+        cls.officer = user('Officer', cls.env.ref('VendorBid.group_supplies_reviewer') | purchase_group)
+        cls.vendor_a, cls.vendor_b = cls.env['res.partner'].create([
+            {'name': 'Hebei Yongxin', 'email': 'hebei@example.com', 'supplier_rank': 1, 'is_company': True},
+            {'name': 'Other Mill', 'email': 'other@example.com', 'supplier_rank': 1, 'is_company': True},
+        ])
+        cls.portal_a, cls.portal_b = [Users.create({
+            'name': f'{vendor.name} user', 'login': f'portal_{vendor.id}', 'email': vendor.email,
+            'partner_id': cls.env['res.partner'].create({'name': f'{vendor.name} user', 'email': vendor.email,
+                                                         'parent_id': vendor.id}).id,
+            'group_ids': [Command.set(cls.env.ref('base.group_portal').ids)],
+        }) for vendor in (cls.vendor_a, cls.vendor_b)]
+        cls.product = cls.env['product.product'].create({
+            'name': 'Kraft Liner 150', 'type': 'consu', 'purchase_method': 'purchase',
+            'supplier_taxes_id': [Command.clear()], 'standard_price': 600})
+        cls.bank = cls.env['res.partner.bank'].create({
+            'partner_id': cls.company.partner_id.id, 'account_number': '0001-LC', 'bank_name': 'Test Bank'})
+
+    def _order(self, vendor=None, **vals):
+        return self.env['purchase.order'].create(dict({
+            'partner_id': (vendor or self.vendor_a).id,
+            'user_id': self.officer.id,
+            'lc_type': 'usance', 'lc_tenor_days': 30,
+            'order_line': [Command.create({'product_id': self.product.id, 'product_qty': 20, 'price_unit': 600})],
+        }, **vals))
+
+    def _steps(self, scope):
+        self.env['procurement.approval.step'].create([
+            {'scope': scope, 'sequence': 10, 'name': 'Checked by', 'user_id': self.checker.id},
+            {'scope': scope, 'sequence': 20, 'name': 'Approved by', 'user_id': self.head.id},
+        ])
+
+    def _upload_pi(self, order, number='PI-1', user=None):
+        partner = (user or self.portal_a).partner_id
+        return self.env['purchase.supplier.pi'].with_user(user or self.portal_a)._submit(
+            order, {'pi_number': number, 'pi_date': date.today(), 'amount': order.amount_total,
+                    'currency_id': order.currency_id.id}, [('pi.pdf', PDF)], partner)
+
+    def _confirmed_with_accepted_pi(self, vendor=None, user=None):
+        order = self._order(vendor)
+        order.button_confirm()
+        self._upload_pi(order, user=user).action_accept()
+        return order
+
+    def _mails_to(self, partner):
+        return self.env['mail.mail'].search([('recipient_ids', 'in', partner.id)])
+
+
+@tagged('post_install', '-at_install')
+class TestPoApproval(TestImportLcCommon):
+
+    def test_01_approval_off_confirms(self):
+        order = self._order()
+        order.button_confirm()
+        self.assertEqual(order.state, 'purchase')
+        self.assertFalse(order.po_approval_state)
+        self.assertFalse(order.approval_ids)
+
+    def test_02_approval_on_in_order_and_reject(self):
+        self.company.po_approval_enabled = True
+        self._steps('po')
+        order = self._order()
+        order.action_send_for_approval()
+        self.assertEqual((order.state, order.po_approval_state), ('to approve', 'to_approve'))
+        self.assertEqual(order.approval_ids.mapped('state'), ['pending', 'waiting'])
+        self.assertEqual(order.activity_ids.user_id, self.checker)
+        self.assertTrue(self._mails_to(self.checker.partner_id))
+        # neither Odoo's Approve Order nor Send by Email before the steps
+        with self.assertRaises(UserError):
+            order.button_approve()
+        with self.assertRaises(UserError):
+            order.action_rfq_send()
+        # in their order: not the head first
+        with self.assertRaises(UserError):
+            order.with_user(self.head).action_approve()
+        order.with_user(self.checker).action_approve()
+        self.assertEqual(order.state, 'to approve')
+        self.assertEqual(order.activity_ids.user_id, self.head)
+        # the head rejects: back to RFQ, the comment kept
+        wizard_action = order.with_user(self.head).action_reject()
+        self.assertEqual(wizard_action['res_model'], 'procurement.comment.wizard')
+        wizard = self.env['procurement.comment.wizard'].with_user(self.head).with_context(
+            wizard_action['context']).create({'comment': 'Price too high'})
+        wizard.action_confirm()
+        self.assertEqual((order.state, order.po_approval_state), ('draft', 'rejected'))
+        self.assertEqual(order.approval_ids.mapped('state'), ['approved', 'rejected'])
+        self.assertEqual(order.approval_ids[1].comment, 'Price too high')
+        self.assertFalse(order.activity_ids)
+        # sent again: new lines, both approve, the last one confirms
+        order.action_send_for_approval()
+        self.assertEqual(order.approval_ids.filtered(lambda a: a.state != 'cancelled').mapped('state'),
+                         ['approved', 'rejected', 'pending', 'waiting'])
+        order.with_user(self.checker).action_approve()
+        order.with_user(self.head).action_approve()
+        self.assertEqual((order.state, order.po_approval_state), ('purchase', 'approved'))
+
+    def test_03_approval_on_without_steps(self):
+        self.company.po_approval_enabled = True
+        order = self._order()
+        order.button_confirm()
+        self.assertEqual(order.state, 'purchase')
+        self.assertIn('no PO Approval Step', ' '.join(order.message_ids.mapped('body')))
+
+    def test_04_requisition_accept_waits_for_approval(self):
+        """Accepting the quotation from the requisition does not confirm the PO: it goes for approval"""
+        self.company.po_approval_enabled = True
+        self._steps('po')
+        self.env['supplies.cs.approver'].search([]).active = False
+        category = self.env['product.category'].create({'name': 'Kraft'})
+        self.product.categ_id = category
+        rfp = self.env['supplies.rfp'].create({
+            'product_category_id': category.id, 'required_date': '2099-12-31',
+            'product_line_ids': [Command.create({'product_id': self.product.id, 'product_qty': 20})],
+        })
+        order = self._order(rfp_id=rfp.id)
+        rfp.write({'state': 'recommendation'})
+        order.recommended = True
+        order.with_user(self.head).with_context(accept_justification='Only offer').action_accept_quotation()
+        self.assertEqual(rfp.state, 'accepted')
+        self.assertEqual((order.state, order.po_approval_state), ('to approve', 'to_approve'))
+        order.with_user(self.checker).action_approve()
+        order.with_user(self.head).action_approve()
+        self.assertEqual(order.state, 'purchase')
+
+
+@tagged('post_install', '-at_install')
+class TestSupplierPi(TestImportLcCommon):
+
+    def test_05_versions_amendment_accept(self):
+        order = self._order()
+        with self.assertRaises(UserError):  # not confirmed yet
+            self._upload_pi(order)
+        order.button_confirm()
+        v1 = self._upload_pi(order, 'PI-001')
+        self.assertEqual((v1.version, v1.state, v1.partner_id), (1, 'submitted', self.vendor_a))
+        self.assertEqual(len(v1.attachment_ids), 1)
+        self.assertTrue(self._mails_to(self.officer.partner_id))  # the buyer told
+        self.assertEqual(order.supplier_pi_count, 1)
+        # amendment: the comment is mandatory, the supplier emailed
+        with self.assertRaises(UserError):
+            self.env['procurement.comment.wizard'].create({
+                'res_model': v1._name, 'res_id': v1.id, 'method': '_request_amendment', 'comment': '  '}).action_confirm()
+        v1._request_amendment('Wrong HS code')
+        self.assertEqual((v1.state, v1.buyer_comment), ('amendment_requested', 'Wrong HS code'))
+        self.assertTrue(self._mails_to(self.vendor_a))
+        v2 = self._upload_pi(order, 'PI-001-A')
+        self.assertEqual((v2.version, v1.state, v2.state), (2, 'superseded', 'submitted'))
+        self.assertEqual(order.supplier_pi_id, v2)
+        with self.assertRaises(UserError):
+            v1.action_accept()
+        v2.action_accept()
+        self.assertEqual(v2.state, 'accepted')
+        self.assertTrue(order.pi_accepted)
+        self.assertTrue(order.can_create_import_lc)
+        with self.assertRaises(UserError):  # accepted: no new version
+            self._upload_pi(order, 'PI-3')
+
+
+@tagged('post_install', '-at_install')
+class TestImportLc(TestImportLcCommon):
+
+    def test_06_one_lc_per_order_and_needs_accepted_pi(self):
+        order = self._order()
+        order.button_confirm()
+        with self.assertRaises(UserError):  # no PI
+            self.env['purchase.import.lc'].create({'order_id': order.id})
+        self._upload_pi(order)
+        with self.assertRaises(UserError):  # PI not accepted yet
+            self.env['purchase.import.lc'].create({'order_id': order.id})
+        order.supplier_pi_id.action_accept()
+        lc = self.env['purchase.import.lc'].create({'order_id': order.id})
+        self.assertTrue(lc.name.startswith('ILC/%s/' % date.today().year))
+        self.assertEqual((lc.lc_type, lc.tenor_days, lc.amount, lc.currency_id),
+                         ('usance', 30, order.amount_total, order.currency_id))
+        self.assertEqual(lc.supplier_pi_id, order.supplier_pi_id)
+        self.assertFalse(order.can_create_import_lc)
+        with self.assertRaises(UserError):
+            self.env['purchase.import.lc'].create({'order_id': order.id})
+        # the database refuses a second one too (unique index), past the check
+        with self.assertRaises(psycopg2.IntegrityError), mute_logger('odoo.sql_db'), self.cr.savepoint():
+            self.cr.execute("""INSERT INTO purchase_import_lc (name, order_id, state, lc_type, amount, currency_id)
+                               VALUES ('X', %s, 'draft', 'sight', 1, %s)""", [order.id, order.currency_id.id])
+        # a cancelled LC does not count
+        lc._cancel('Bank refused')
+        self.assertEqual(lc.state, 'cancelled')
+        lc2 = self.env['purchase.import.lc'].create({'order_id': order.id})
+        self.assertEqual(lc2.state, 'draft')
+
+    def _run_to_accepted(self):
+        self._steps('lc')
+        order = self._confirmed_with_accepted_pi()
+        bill_action = order.action_create_invoice()
+        bill = self.env['account.move'].browse(bill_action['res_id'])
+        bill.invoice_date = date.today()
+        lc = self.env['purchase.import.lc'].browse(order.action_create_import_lc()['res_id'])
+        self.assertEqual(lc.state, 'draft')
+        lc.action_send_for_approval()
+        self.assertEqual(lc.state, 'to_approve')
+        self.assertEqual(lc.activity_ids.user_id, self.checker)
+        lc.with_user(self.checker).action_approve()
+        lc.with_user(self.head).action_approve()
+        self.assertEqual(lc.state, 'approved')
+        with self.assertRaises(UserError):
+            lc._do_submit(self.bank, False)
+        lc._do_submit(self.bank, date.today())
+        self.assertEqual((lc.state, lc.bank_id), ('submitted', self.bank))
+        self.env['mail.mail'].search([]).unlink()
+        lc._do_open('LC-0001', date.today(), date.today() + timedelta(days=90),
+                    ('lc copy.pdf', base64.b64encode(PDF).decode()))
+        self.assertEqual(lc.state, 'opened')
+        self.assertEqual(len(lc.lc_copy_ids), 1)
+        mail = self._mails_to(self.vendor_a)
+        self.assertTrue(mail, "the supplier is emailed when the LC is opened")
+        self.assertIn('LC-0001', mail.subject)
+        self.assertEqual(mail.attachment_ids.mapped('name'), ['lc copy.pdf'], "with the LC copy, by its name")
+        # the supplier uploads a shipping document from the portal
+        doc_type = self.env.ref('standardmh_import_lc.lc_document_type_commercial_invoice')
+        lc.with_user(self.portal_a)._portal_upload_document(doc_type, 'ci.pdf', PDF, '', self.portal_a.partner_id)
+        self.assertEqual(lc.document_ids.filtered('by_supplier').type_id, doc_type)
+        lc._do_docs_received(date.today(), 'Late shipment')
+        self.assertEqual(lc.state, 'docs_received')
+        accepted_on = date.today()
+        lc._do_accept(accepted_on)
+        self.assertEqual(lc.state, 'accepted')
+        self.assertEqual(lc.maturity_date, accepted_on + timedelta(days=30))
+        self.assertEqual(bill.invoice_date_due, lc.maturity_date, "the draft bill falls due at the maturity")
+        self.assertTrue(lc.activity_ids.filtered(
+            lambda a: a.activity_type_id == self.env.ref('standardmh_import_lc.mail_activity_type_lc_maturity')))
+        return order, lc, bill
+
+    def test_07_flow_to_accepted(self):
+        order, lc, bill = self._run_to_accepted()
+        # a bill made after the acceptance falls due at the maturity too
+        order.order_line.product_qty = 25
+        new_bill = self.env['account.move'].browse(order.action_create_invoice()['res_id'])
+        self.assertEqual(new_bill.invoice_date_due, lc.maturity_date)
+
+    def test_08_posted_bill_due_date_and_paid(self):
+        self._steps('lc')
+        order = self._confirmed_with_accepted_pi()
+        bill = self.env['account.move'].browse(order.action_create_invoice()['res_id'])
+        bill.invoice_date = date.today()
+        bill.action_post()
+        lc = self.env['purchase.import.lc'].create({'order_id': order.id})
+        lc.write({'state': 'docs_received'})
+        lc._do_accept(date.today())
+        self.assertEqual(bill.invoice_date_due, lc.maturity_date, "a posted bill falls due at the maturity")
+        self.assertEqual(bill.line_ids.filtered(lambda l: l.display_type == 'payment_term').date_maturity,
+                         lc.maturity_date)
+        self.env['account.payment.register'].with_context(
+            active_model='account.move', active_ids=bill.ids).create({})._create_payments()
+        self.assertIn(bill.payment_state, ('paid', 'in_payment'))
+        self.assertEqual(lc.state, 'paid')
+        self.assertTrue(lc.payment_date)
+
+    def test_09_no_lc_steps_manager_approves(self):
+        order = self._confirmed_with_accepted_pi()
+        lc = self.env['purchase.import.lc'].create({'order_id': order.id})
+        lc.action_send_for_approval()
+        self.assertEqual(lc.state, 'to_approve')
+        with self.assertRaises(UserError):
+            lc.with_user(self.officer).action_approve()
+        lc.with_user(self.head).action_approve()
+        self.assertEqual(lc.state, 'approved')
+
+    def test_10_lc_reject_returns_to_draft(self):
+        self._steps('lc')
+        order = self._confirmed_with_accepted_pi()
+        lc = self.env['purchase.import.lc'].create({'order_id': order.id})
+        lc.action_send_for_approval()
+        lc.with_user(self.checker)._reject('Wrong bank')
+        self.assertEqual(lc.state, 'draft')
+
+    def test_11_portal_isolation(self):
+        order_a = self._confirmed_with_accepted_pi()
+        order_b = self._confirmed_with_accepted_pi(self.vendor_b, self.portal_b)
+        lc_a = self.env['purchase.import.lc'].create({'order_id': order_a.id})
+        lc_b = self.env['purchase.import.lc'].create({'order_id': order_b.id})
+        (lc_a | lc_b).write({'state': 'opened'})
+        PiA = self.env['purchase.supplier.pi'].with_user(self.portal_a)
+        LcA = self.env['purchase.import.lc'].with_user(self.portal_a)
+        self.assertEqual(PiA.search([]), order_a.supplier_pi_ids)
+        self.assertEqual(LcA.search([]), lc_a)
+        with self.assertRaises(AccessError):
+            order_b.supplier_pi_ids.with_user(self.portal_a).read(['pi_number'])
+        with self.assertRaises(AccessError):
+            lc_b.with_user(self.portal_a).read(['lc_number'])
+        # no direct creation from the portal (only through the controllers, in sudo)
+        with self.assertRaises(AccessError):
+            PiA.create({'order_id': order_a.id, 'pi_number': 'X', 'pi_date': date.today(), 'amount': 1,
+                        'currency_id': order_a.currency_id.id})
+        # a draft LC is not shown to the supplier
+        lc_a.write({'state': 'draft'})
+        self.assertFalse(LcA.search([]))

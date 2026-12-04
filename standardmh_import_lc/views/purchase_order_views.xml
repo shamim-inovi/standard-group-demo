@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="purchase_order_form_import_lc" model="ir.ui.view">
+        <field name="name">purchase.order.form.import.lc</field>
+        <field name="model">purchase.order</field>
+        <field name="inherit_id" ref="purchase.purchase_order_form"/>
+        <field name="arch" type="xml">
+            <!-- PO approval on: Send for Approval instead of Confirm; Odoo's Approve Order waits for the steps -->
+            <xpath expr="//button[@id='bid_confirm']" position="attributes">
+                <attribute name="invisible">state != 'sent' or po_approval_enabled</attribute>
+            </xpath>
+            <xpath expr="//button[@id='draft_confirm']" position="attributes">
+                <attribute name="invisible">state != 'draft' or po_approval_enabled</attribute>
+            </xpath>
+            <xpath expr="//button[@name='button_approve']" position="attributes">
+                <attribute name="invisible">state != 'to approve' or po_approval_state == 'to_approve'</attribute>
+            </xpath>
+            <xpath expr="//button[@id='bid_confirm']" position="before">
+                <button name="action_send_for_approval" type="object" string="Send for Approval" class="oe_highlight"
+                        invisible="not po_approval_enabled or state not in ('draft', 'sent')"
+                        groups="VendorBid.group_supplies_reviewer" data-hotkey="q"/>
+                <button name="action_approve" type="object" string="Approve" class="oe_highlight"
+                        invisible="not can_approve"/>
+                <button name="action_reject" type="object" string="Reject" invisible="not can_approve"/>
+                <button name="action_create_import_lc" type="object" string="Create Import LC" class="oe_highlight"
+                        invisible="not can_create_import_lc" groups="VendorBid.group_supplies_reviewer"/>
+            </xpath>
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button type="object" name="action_view_supplier_pi" class="oe_stat_button" icon="description"
+                        invisible="state != 'purchase' and not supplier_pi_count">
+                    <div class="o_stat_info">
+                        <span class="o_stat_value"><field name="supplier_pi_count"/></span>
+                        <span class="o_stat_text">Supplier PI</span>
+                    </div>
+                </button>
+                <button type="object" name="action_view_import_lc" class="oe_stat_button" icon="account_balance"
+                        invisible="not import_lc_count">
+                    <div class="o_stat_info">
+                        <span class="o_stat_value"><field name="import_lc_count"/></span>
+                        <span class="o_stat_text">Import LC</span>
+                    </div>
+                </button>
+            </xpath>
+            <xpath expr="//field[@name='partner_ref']" position="after">
+                <field name="supplier_pi_state" widget="badge" string="Supplier PI" invisible="not supplier_pi_state"
+                       decoration-success="supplier_pi_state == 'accepted'" decoration-info="supplier_pi_state == 'submitted'"
+                       decoration-warning="supplier_pi_state == 'amendment_requested'"/>
+                <field name="po_approval_state" widget="badge" invisible="not po_approval_state"
+                       decoration-success="po_approval_state == 'approved'" decoration-info="po_approval_state == 'to_approve'"
+                       decoration-danger="po_approval_state == 'rejected'"/>
+                <field name="current_approver_id" invisible="po_approval_state != 'to_approve'"/>
+                <field name="po_approval_enabled" invisible="1"/>
+                <field name="can_approve" invisible="1"/>
+                <field name="can_create_import_lc" invisible="1"/>
+            </xpath>
+            <xpath expr="//notebook" position="inside">
+                <page string="Approvals" name="po_approvals" invisible="not po_approval_enabled">
+                    <field name="approval_ids" readonly="1">
+                        <list decoration-success="state == 'approved'" decoration-danger="state == 'rejected'"
+                              decoration-info="state == 'pending'" decoration-muted="state == 'cancelled'">
+                            <field name="sequence" column_invisible="1"/>
+                            <field name="name"/>
+                            <field name="user_id"/>
+                            <field name="state" widget="badge" decoration-success="state == 'approved'"
+                                   decoration-danger="state == 'rejected'" decoration-info="state == 'pending'"/>
+                            <field name="date"/>
+                            <field name="comment"/>
+                        </list>
+                    </field>
+                </page>
+            </xpath>
+        </field>
+    </record>
+</odoo>

@@ -1,0 +1,23 @@
+id,name,model_id,group_id/id,operation,domain
+access_approval_step_user,procurement.approval.step user,procurement.approval.step,base.group_user,r,
+access_approval_step_manager,procurement.approval.step manager,procurement.approval.step,VendorBid.group_supplies_approver,crud,
+access_approval_line_user,procurement.approval.line user,procurement.approval.line,base.group_user,r,
+access_approval_line_officer,procurement.approval.line officer,procurement.approval.line,VendorBid.group_supplies_reviewer,cru,
+access_supplier_pi_user,purchase.supplier.pi user,purchase.supplier.pi,base.group_user,r,
+access_supplier_pi_officer,purchase.supplier.pi officer,purchase.supplier.pi,VendorBid.group_supplies_reviewer,cru,
+access_supplier_pi_manager,purchase.supplier.pi manager,purchase.supplier.pi,VendorBid.group_supplies_approver,crud,
+access_supplier_pi_portal,purchase.supplier.pi portal,purchase.supplier.pi,base.group_portal,r,"[('partner_id', 'child_of', [user.commercial_partner_id.id])]"
+access_import_lc_user,purchase.import.lc user,purchase.import.lc,base.group_user,r,
+access_import_lc_officer_read,purchase.import.lc officer read,purchase.import.lc,VendorBid.group_supplies_reviewer,r,
+access_import_lc_officer_draft,purchase.import.lc officer draft,purchase.import.lc,VendorBid.group_supplies_reviewer,cu,"[('state', '=', 'draft')]"
+access_import_lc_manager,purchase.import.lc manager,purchase.import.lc,VendorBid.group_supplies_approver,crud,
+access_import_lc_portal,purchase.import.lc portal,purchase.import.lc,base.group_portal,r,"[('partner_id', 'child_of', [user.commercial_partner_id.id]), ('state', 'in', ['opened', 'docs_received', 'accepted', 'paid'])]"
+access_lc_document_user,purchase.import.lc.document user,purchase.import.lc.document,base.group_user,r,
+access_lc_document_officer,purchase.import.lc.document officer,purchase.import.lc.document,VendorBid.group_supplies_reviewer,cru,
+access_lc_document_manager,purchase.import.lc.document manager,purchase.import.lc.document,VendorBid.group_supplies_approver,crud,
+access_lc_document_portal,purchase.import.lc.document portal,purchase.import.lc.document,base.group_portal,r,"[('lc_id', 'access', 'read')]"
+access_lc_document_type_user,purchase.import.lc.document.type user,purchase.import.lc.document.type,base.group_user,r,
+access_lc_document_type_portal,purchase.import.lc.document.type portal,purchase.import.lc.document.type,base.group_portal,r,
+access_lc_document_type_manager,purchase.import.lc.document.type manager,purchase.import.lc.document.type,VendorBid.group_supplies_approver,crud,
+access_comment_wizard,procurement.comment.wizard,procurement.comment.wizard,base.group_user,crud,
+access_lc_step_wizard,purchase.import.lc.step.wizard,purchase.import.lc.step.wizard,VendorBid.group_supplies_reviewer,crud,

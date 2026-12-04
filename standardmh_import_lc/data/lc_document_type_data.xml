@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <!-- the documents of an import LC; none is mandatory for now. Supplier Uploads: on the portal.
+         Matches: the words of the Shipment on Board's Upload Document activities it completes -->
+    <record id="lc_document_type_lc_application" model="purchase.import.lc.document.type">
+        <field name="sequence">10</field>
+        <field name="name">LC Application</field>
+        <field name="supplier_upload" eval="False"/>
+    </record>
+    <record id="lc_document_type_supplier_pi" model="purchase.import.lc.document.type">
+        <field name="sequence">20</field>
+        <field name="name">Supplier PI</field>
+        <field name="supplier_upload" eval="False"/>
+        <field name="match_keywords">Proforma</field>
+    </record>
+    <record id="lc_document_type_lc_copy" model="purchase.import.lc.document.type">
+        <field name="sequence">30</field>
+        <field name="name">LC Copy</field>
+        <field name="supplier_upload" eval="False"/>
+        <field name="match_keywords">LC Copy</field>
+    </record>
+    <record id="lc_document_type_insurance" model="purchase.import.lc.document.type">
+        <field name="sequence">40</field>
+        <field name="name">Insurance Cover Note</field>
+        <field name="supplier_upload" eval="False"/>
+        <field name="match_keywords">Insurance</field>
+    </record>
+    <record id="lc_document_type_commercial_invoice" model="purchase.import.lc.document.type">
+        <field name="sequence">50</field>
+        <field name="name">Commercial Invoice</field>
+        <field name="supplier_upload" eval="True"/>
+        <field name="match_keywords">Commercial Invoice</field>
+    </record>
+    <record id="lc_document_type_bill_of_lading" model="purchase.import.lc.document.type">
+        <field name="sequence">60</field>
+        <field name="name">Bill of Lading</field>
+        <field name="supplier_upload" eval="True"/>
+        <field name="match_keywords">Bill of Lading,B/L</field>
+    </record>
+    <record id="lc_document_type_packing_list" model="purchase.import.lc.document.type">
+        <field name="sequence">70</field>
+        <field name="name">Packing List</field>
+        <field name="supplier_upload" eval="True"/>
+        <field name="match_keywords">Packing List</field>
+    </record>
+    <record id="lc_document_type_certificate_origin" model="purchase.import.lc.document.type">
+        <field name="sequence">80</field>
+        <field name="name">Certificate of Origin</field>
+        <field name="supplier_upload" eval="True"/>
+        <field name="match_keywords">Certificate of Origin</field>
+    </record>
+    <record id="lc_document_type_bank_document_set" model="purchase.import.lc.document.type">
+        <field name="sequence">90</field>
+        <field name="name">Bank Document Set</field>
+        <field name="supplier_upload" eval="False"/>
+    </record>
+    <record id="lc_document_type_acceptance_letter" model="purchase.import.lc.document.type">
+        <field name="sequence">100</field>
+        <field name="name">Acceptance Letter</field>
+        <field name="supplier_upload" eval="False"/>
+    </record>
+    <record id="lc_document_type_other" model="purchase.import.lc.document.type">
+        <field name="sequence">110</field>
+        <field name="name">Other</field>
+        <field name="supplier_upload" eval="True"/>
+    </record>
+</odoo>

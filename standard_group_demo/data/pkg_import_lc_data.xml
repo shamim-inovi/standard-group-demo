@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <!-- PO and import LC approval (standardmh_import_lc, Procurement > Configuration): the same
+         two steps as the CS. PO approval itself stays off until switched on in Settings >
+         Procurement. noupdate: changed in the UI. -->
+    <record id="pkg_po_approver_checked" model="procurement.approval.step">
+        <field name="scope">po</field>
+        <field name="sequence">10</field>
+        <field name="name">Checked by (Procurement Manager)</field>
+        <field name="user_id" ref="pkg_user_procurement_manager"/>
+    </record>
+    <record id="pkg_po_approver_approved" model="procurement.approval.step">
+        <field name="scope">po</field>
+        <field name="sequence">20</field>
+        <field name="name">Approved by (Head of Procurement)</field>
+        <field name="user_id" ref="pkg_user_procurement_head"/>
+    </record>
+    <record id="pkg_lc_approver_checked" model="procurement.approval.step">
+        <field name="scope">lc</field>
+        <field name="sequence">10</field>
+        <field name="name">Checked by (Procurement Manager)</field>
+        <field name="user_id" ref="pkg_user_procurement_manager"/>
+    </record>
+    <record id="pkg_lc_approver_approved" model="procurement.approval.step">
+        <field name="scope">lc</field>
+        <field name="sequence">20</field>
+        <field name="name">Approved by (Head of Procurement)</field>
+        <field name="user_id" ref="pkg_user_procurement_head"/>
+    </record>
+</odoo>

@@ -1,0 +1,182 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Sent by the code to the partners it chooses (recipient_ids); the company is the record's -->
+
+    <record id="mail_template_po_approval_request" model="mail.template">
+        <field name="name">PO Approval Request</field>
+        <field name="model_id" ref="purchase.model_purchase_order"/>
+        <field name="subject">{{ object.company_id.name }}: approve purchase order {{ object.name }}</field>
+        <field name="body_html" type="html">
+<div>
+    <p>Hello,</p>
+    <p>Purchase order <strong t-out="object.name"/> (<t t-out="object.partner_id.name"/>,
+       <t t-out="format_amount(object.amount_total, object.currency_id)"/>) waits for your approval:
+       <strong t-out="ctx.get('approval_step') or ''"/>.</p>
+    <p><a t-att-href="object.get_base_url() + '/odoo/purchase.order/%s' % object.id"
+          style="background-color:#714B67;padding:8px 16px;color:#fff;border-radius:5px;text-decoration:none">Open the purchase order</a></p>
+    <p>Regards,<br/><t t-out="object.company_id.name"/></p>
+</div>
+        </field>
+        <field name="auto_delete" eval="True"/>
+    </record>
+
+    <record id="mail_template_po_rejected" model="mail.template">
+        <field name="name">PO Rejected</field>
+        <field name="model_id" ref="purchase.model_purchase_order"/>
+        <field name="subject">{{ object.company_id.name }}: purchase order {{ object.name }} rejected</field>
+        <field name="body_html" type="html">
+<div>
+    <p>Hello,</p>
+    <p>Purchase order <strong t-out="object.name"/> (<t t-out="object.partner_id.name"/>) was rejected
+       and is back to RFQ.</p>
+    <p><strong>Reason:</strong> <t t-out="ctx.get('reject_reason') or ''"/></p>
+    <p><a t-att-href="object.get_base_url() + '/odoo/purchase.order/%s' % object.id">Open the purchase order</a></p>
+    <p>Regards,<br/><t t-out="object.company_id.name"/></p>
+</div>
+        </field>
+        <field name="auto_delete" eval="True"/>
+    </record>
+
+    <record id="mail_template_pi_uploaded" model="mail.template">
+        <field name="name">Supplier PI Uploaded</field>
+        <field name="model_id" ref="model_purchase_supplier_pi"/>
+        <field name="subject">{{ object.partner_id.name }} uploaded PI v{{ object.version }} for {{ object.order_id.name }}</field>
+        <field name="body_html" type="html">
+<div>
+    <p>Hello,</p>
+    <p><t t-out="object.partner_id.name"/> uploaded version <strong t-out="object.version"/> of the
+       Proforma Invoice for purchase order <strong t-out="object.order_id.name"/>:</p>
+    <ul>
+        <li>PI No.: <t t-out="object.pi_number"/></li>
+        <li>PI Date: <t t-out="object.pi_date"/></li>
+        <li>Amount: <t t-out="format_amount(object.amount, object.currency_id)"/></li>
+        <li t-if="object.supplier_note">Note: <t t-out="object.supplier_note"/></li>
+    </ul>
+    <p>Accept it, or ask the supplier for an amendment:
+       <a t-att-href="object.get_base_url() + '/odoo/purchase.supplier.pi/%s' % object.id">review the PI</a>.</p>
+    <p>Regards,<br/><t t-out="object.company_id.name"/></p>
+</div>
+        </field>
+        <field name="auto_delete" eval="True"/>
+    </record>
+
+    <record id="mail_template_pi_accepted" model="mail.template">
+        <field name="name">Supplier PI Accepted</field>
+        <field name="model_id" ref="model_purchase_supplier_pi"/>
+        <field name="subject">{{ object.company_id.name }}: your Proforma Invoice {{ object.pi_number }} for {{ object.order_id.name }} is accepted</field>
+        <field name="body_html" type="html">
+<div>
+    <p>Dear <t t-out="object.partner_id.name"/>,</p>
+    <p>Your Proforma Invoice <strong t-out="object.pi_number"/> (version <t t-out="object.version"/>,
+       <t t-out="format_amount(object.amount, object.currency_id)"/>) for our purchase order
+       <strong t-out="object.order_id.name"/> is accepted. We now open the LC and will let you know.</p>
+    <p><a t-att-href="object._portal_url()">View the order</a></p>
+    <p>Regards,<br/><t t-out="object.company_id.name"/></p>
+</div>
+        </field>
+        <field name="auto_delete" eval="True"/>
+    </record>
+
+    <record id="mail_template_pi_amendment" model="mail.template">
+        <field name="name">Supplier PI Amendment Requested</field>
+        <field name="model_id" ref="model_purchase_supplier_pi"/>
+        <field name="subject">{{ object.company_id.name }}: please amend your Proforma Invoice for {{ object.order_id.name }}</field>
+        <field name="body_html" type="html">
+<div>
+    <p>Dear <t t-out="object.partner_id.name"/>,</p>
+    <p>Please amend your Proforma Invoice <strong t-out="object.pi_number"/> (version
+       <t t-out="object.version"/>) for our purchase order <strong t-out="object.order_id.name"/>:</p>
+    <blockquote style="border-left:3px solid #d9534f;padding-left:10px"><t t-out="object.buyer_comment"/></blockquote>
+    <p>Upload the amended PI on the order's page:</p>
+    <p><a t-att-href="object._portal_url()"
+          style="background-color:#714B67;padding:8px 16px;color:#fff;border-radius:5px;text-decoration:none">Upload the amended PI</a></p>
+    <p>Regards,<br/><t t-out="object.company_id.name"/></p>
+</div>
+        </field>
+        <field name="auto_delete" eval="True"/>
+    </record>
+
+    <record id="mail_template_lc_approval_request" model="mail.template">
+        <field name="name">Import LC Approval Request</field>
+        <field name="model_id" ref="model_purchase_import_lc"/>
+        <field name="subject">{{ object.company_id.name }}: approve import LC {{ object.name }}</field>
+        <field name="body_html" type="html">
+<div>
+    <p>Hello,</p>
+    <p>Import LC <strong t-out="object.name"/> for <t t-out="object.order_id.name"/>
+       (<t t-out="object.partner_id.name"/>, <t t-out="format_amount(object.amount, object.currency_id)"/>,
+       <t t-out="dict(object._fields['lc_type']._description_selection(object.env)).get(object.lc_type)"/><t t-if="object.lc_type == 'usance'">, <t t-out="object.tenor_days"/> days</t>)
+       waits for your approval: <strong t-out="ctx.get('approval_step') or ''"/>.</p>
+    <p><a t-att-href="object.get_base_url() + '/odoo/purchase.import.lc/%s' % object.id"
+          style="background-color:#714B67;padding:8px 16px;color:#fff;border-radius:5px;text-decoration:none">Open the LC</a></p>
+    <p>Regards,<br/><t t-out="object.company_id.name"/></p>
+</div>
+        </field>
+        <field name="auto_delete" eval="True"/>
+    </record>
+
+    <record id="mail_template_lc_opened" model="mail.template">
+        <field name="name">Import LC Opened (to the supplier)</field>
+        <field name="model_id" ref="model_purchase_import_lc"/>
+        <field name="subject">{{ object.company_id.name }}: LC {{ object.lc_number }} opened for {{ object.order_id.name }}</field>
+        <field name="body_html" type="html">
+<div>
+    <p>Dear <t t-out="object.partner_id.name"/>,</p>
+    <p>The LC for our purchase order <strong t-out="object.order_id.name"/> is opened:</p>
+    <table style="border-collapse:collapse">
+        <tr><td style="padding:2px 12px 2px 0">LC No.</td><td><strong t-out="object.lc_number"/></td></tr>
+        <tr><td style="padding:2px 12px 2px 0">Issue Date</td><td t-out="object.issue_date"/></tr>
+        <tr t-if="object.expiry_date"><td style="padding:2px 12px 2px 0">Expiry Date</td><td t-out="object.expiry_date"/></tr>
+        <tr t-if="object.latest_shipment_date"><td style="padding:2px 12px 2px 0">Latest Shipment</td><td t-out="object.latest_shipment_date"/></tr>
+        <tr><td style="padding:2px 12px 2px 0">Type / Tenor</td>
+            <td><t t-out="dict(object._fields['lc_type']._description_selection(object.env)).get(object.lc_type)"/><t t-if="object.lc_type == 'usance'">, <t t-out="object.tenor_days"/> days</t></td></tr>
+        <tr><td style="padding:2px 12px 2px 0">Amount</td><td t-out="format_amount(object.amount, object.currency_id)"/></tr>
+        <tr t-if="object.bank_id"><td style="padding:2px 12px 2px 0">Issuing Bank</td><td t-out="object.bank_id.bank_name or object.bank_id.display_name"/></tr>
+    </table>
+    <p>The LC copy is attached when available. Upload the shipping documents (commercial invoice,
+       B/L, packing list, certificate of origin) on the order's page:</p>
+    <p><a t-att-href="object._portal_url()"
+          style="background-color:#714B67;padding:8px 16px;color:#fff;border-radius:5px;text-decoration:none">Open the order</a></p>
+    <p>Regards,<br/><t t-out="object.company_id.name"/></p>
+</div>
+        </field>
+        <field name="auto_delete" eval="True"/>
+    </record>
+
+    <record id="mail_template_lc_document_uploaded" model="mail.template">
+        <field name="name">Supplier Document Uploaded</field>
+        <field name="model_id" ref="model_purchase_import_lc"/>
+        <field name="subject">{{ object.partner_id.name }} uploaded {{ ctx.get('document_type') }} for {{ object.name }}</field>
+        <field name="body_html" type="html">
+<div>
+    <p>Hello,</p>
+    <p><t t-out="object.partner_id.name"/> uploaded <strong t-out="ctx.get('document_type') or ''"/>
+       (<t t-out="ctx.get('file_name') or ''"/>) for import LC <strong t-out="object.name"/>
+       (LC No. <t t-out="object.lc_number or ''"/>, <t t-out="object.order_id.name"/>).</p>
+    <p t-if="ctx.get('note')">Note: <t t-out="ctx.get('note')"/></p>
+    <p><a t-att-href="object.get_base_url() + '/odoo/purchase.import.lc/%s' % object.id">Open the LC</a></p>
+    <p>Regards,<br/><t t-out="object.company_id.name"/></p>
+</div>
+        </field>
+        <field name="auto_delete" eval="True"/>
+    </record>
+
+    <record id="mail_template_lc_maturity_reminder" model="mail.template">
+        <field name="name">Import LC Maturity Reminder</field>
+        <field name="model_id" ref="model_purchase_import_lc"/>
+        <field name="subject">{{ object.company_id.name }}: import LC {{ object.lc_number or object.name }} matures on {{ object.maturity_date }}</field>
+        <field name="body_html" type="html">
+<div>
+    <p>Hello,</p>
+    <p>Import LC <strong t-out="object.name"/> (LC No. <t t-out="object.lc_number or ''"/>,
+       <t t-out="object.partner_id.name"/>, <t t-out="object.order_id.name"/>) was accepted on
+       <t t-out="object.acceptance_date"/> and matures on <strong t-out="object.maturity_date"/>:
+       <t t-out="format_amount(object.amount, object.currency_id)"/> to pay. A reminder activity is
+       scheduled <t t-out="object.company_id.lc_maturity_reminder_days"/> days before.</p>
+    <p><a t-att-href="object.get_base_url() + '/odoo/purchase.import.lc/%s' % object.id">Open the LC</a></p>
+    <p>Regards,<br/><t t-out="object.company_id.name"/></p>
+</div>
+        </field>
+        <field name="auto_delete" eval="True"/>
+    </record>
+</odoo>

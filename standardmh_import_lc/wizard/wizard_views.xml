@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="procurement_comment_wizard_view_form" model="ir.ui.view">
+        <field name="name">procurement.comment.wizard.form</field>
+        <field name="model">procurement.comment.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Comment">
+                <field name="res_model" invisible="1"/>
+                <field name="res_id" invisible="1"/>
+                <field name="method" invisible="1"/>
+                <field name="button_label" invisible="1"/>
+                <field name="comment" placeholder="Your comment (required): logged in the chatter and sent with the email"/>
+                <footer>
+                    <button name="action_confirm" type="object" string="Confirm" class="btn-primary" data-hotkey="q"/>
+                    <button string="Discard" special="cancel" data-hotkey="x"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="lc_step_wizard_view_form" model="ir.ui.view">
+        <field name="name">purchase.import.lc.step.wizard.form</field>
+        <field name="model">purchase.import.lc.step.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Import LC">
+                <field name="lc_id" invisible="1"/>
+                <field name="step" invisible="1"/>
+                <field name="company_partner_id" invisible="1"/>
+                <group>
+                    <field name="bank_id" invisible="step != 'submit'" required="step == 'submit'" options="{'no_create': True}"/>
+                    <field name="lc_number" invisible="step != 'open'" required="step == 'open'"/>
+                    <field name="date" string="Submission Date" invisible="step != 'submit'" required="step == 'submit'"/>
+                    <field name="date" string="Issue Date" invisible="step != 'open'" required="step == 'open'"/>
+                    <field name="date" string="Received On" invisible="step != 'docs'" required="step == 'docs'"/>
+                    <field name="date" string="Acceptance Date" invisible="step != 'accept'" required="step == 'accept'"/>
+                    <field name="date" string="Payment Date" invisible="step != 'paid'" required="step == 'paid'"/>
+                    <field name="expiry_date" invisible="step != 'open'"/>
+                    <field name="lc_copy" filename="lc_copy_name" invisible="step != 'open'"/>
+                    <field name="lc_copy_name" invisible="1"/>
+                    <field name="note" invisible="step != 'docs'" placeholder="Discrepancies found in the bank's documents, if any"/>
+                    <field name="lc_type" invisible="step != 'accept'" readonly="1"/>
+                    <field name="tenor_days" invisible="step != 'accept' or lc_type != 'usance'" readonly="1"/>
+                </group>
+                <div class="text-muted" invisible="step != 'open'">
+                    Upload the LC copy: it is emailed to the supplier with the LC details and shown on the supplier's portal.
+                </div>
+                <div class="text-muted" invisible="step != 'accept'">
+                    The maturity (acceptance + tenor for a usance LC) becomes the due date of the order's vendor bills,
+                    and the Procurement Managers get a reminder before it.
+                </div>
+                <footer>
+                    <button name="action_confirm" type="object" string="Confirm" class="btn-primary" data-hotkey="q"/>
+                    <button string="Discard" special="cancel" data-hotkey="x"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

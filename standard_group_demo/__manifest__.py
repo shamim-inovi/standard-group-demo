@@ -8,7 +8,7 @@ Odoo.sh production build.
     """,
     'author': "Shamim Hossen",
     'category': 'Hidden',
-    'version': '20.0.2.59.0',
+    'version': '20.0.2.60.0',
     'license': 'LGPL-3',
     'depends': [
         'contacts',
@@ -27,6 +27,7 @@ Odoo.sh production build.
         'sale_price_margin',  # Action > Update Sales Price: cost + margin % (in this repo)
         'bd_proforma_invoice',  # Proforma Invoice for local back-to-back LC (in this repo)
         'standardmh_bond_license',  # customs bond license: raw material receipts deducted (in this repo)
+        'standardmh_import_lc',  # PO approval, supplier PI, import LC (in this repo)
         'quality_control',  # quality checks at WH/Quality Control (3-step receipt)
         'order_document_folder',  # a Documents folder per SO / PO with its files (in this repo)
     ],
@@ -63,6 +64,7 @@ Odoo.sh production build.
         # the procurement team (VendorBid): an officer, two managers for maker-checker
         'data/pkg_user_data.xml',
         'data/pkg_cs_approval_data.xml',
+        'data/pkg_import_lc_data.xml',
         'data/pkg_user_signature_data.xml',
         # the bond license 2026-27: liner, fluting, starch (after the users: its groups)
         'data/pkg_bond_license_data.xml',

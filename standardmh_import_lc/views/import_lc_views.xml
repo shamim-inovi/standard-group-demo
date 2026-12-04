@@ -1,0 +1,214 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="import_lc_view_list" model="ir.ui.view">
+        <field name="name">purchase.import.lc.list</field>
+        <field name="model">purchase.import.lc</field>
+        <field name="arch" type="xml">
+            <list string="Import LCs" create="0" decoration-muted="state == 'cancelled'" decoration-success="state == 'paid'">
+                <field name="name"/>
+                <field name="order_id"/>
+                <field name="partner_id"/>
+                <field name="lc_number" optional="show"/>
+                <field name="bank_id" optional="show"/>
+                <field name="lc_type" optional="show"/>
+                <field name="tenor_days" optional="hide"/>
+                <field name="amount" sum="Total"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="issue_date" optional="show"/>
+                <field name="expiry_date" optional="hide"/>
+                <field name="maturity_date" optional="show"/>
+                <field name="user_id" optional="hide" widget="many2one_avatar_user"/>
+                <field name="state" widget="badge" decoration-success="state in ('paid', 'accepted')"
+                       decoration-info="state in ('to_approve', 'approved', 'submitted', 'opened', 'docs_received')"
+                       decoration-muted="state == 'cancelled'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="import_lc_view_kanban" model="ir.ui.view">
+        <field name="name">purchase.import.lc.kanban</field>
+        <field name="model">purchase.import.lc</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="state" create="0" group_create="0" group_delete="0" group_edit="0"
+                    records_draggable="0" class="o_kanban_small_column">
+                <field name="currency_id"/>
+                <templates>
+                    <t t-name="card">
+                        <div class="d-flex justify-content-between">
+                            <field name="name" class="fw-bold"/>
+                            <field name="amount" widget="monetary"/>
+                        </div>
+                        <field name="partner_id"/>
+                        <div class="text-muted">
+                            <field name="order_id"/>
+                            <span t-if="record.lc_number.raw_value"> · LC <field name="lc_number"/></span>
+                        </div>
+                        <footer>
+                            <div t-if="record.maturity_date.raw_value" class="small">Matures <field name="maturity_date"/></div>
+                            <field name="activity_ids" widget="kanban_activity" class="ms-auto"/>
+                            <field name="user_id" widget="many2one_avatar_user"/>
+                        </footer>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="import_lc_view_form" model="ir.ui.view">
+        <field name="name">purchase.import.lc.form</field>
+        <field name="model">purchase.import.lc</field>
+        <field name="arch" type="xml">
+            <form string="Import LC">
+                <header>
+                    <button name="action_send_for_approval" type="object" string="Send for Approval" class="btn-primary"
+                            invisible="state != 'draft' or not id" groups="VendorBid.group_supplies_reviewer"/>
+                    <button name="action_approve" type="object" string="Approve" class="btn-primary" invisible="not can_approve"/>
+                    <button name="action_reject" type="object" string="Reject" invisible="not can_approve or not current_approval_id"/>
+                    <button name="action_submit_to_bank" type="object" string="Submit to Bank" class="btn-primary"
+                            invisible="state != 'approved'" groups="VendorBid.group_supplies_approver"/>
+                    <button name="action_mark_opened" type="object" string="Mark Opened" class="btn-primary"
+                            invisible="state != 'submitted'" groups="VendorBid.group_supplies_approver"/>
+                    <button name="action_documents_received" type="object" string="Documents Received" class="btn-primary"
+                            invisible="state != 'opened'" groups="VendorBid.group_supplies_approver"/>
+                    <button name="action_accept" type="object" string="Accept" class="btn-primary"
+                            invisible="state != 'docs_received'" groups="VendorBid.group_supplies_approver"/>
+                    <button name="action_mark_paid" type="object" string="Mark Paid" class="btn-primary"
+                            invisible="state != 'accepted'" groups="VendorBid.group_supplies_approver"/>
+                    <button name="action_cancel" type="object" string="Cancel"
+                            invisible="state in ('paid', 'cancelled') or not id" groups="VendorBid.group_supplies_approver"/>
+                    <field name="state" widget="statusbar"
+                           statusbar_visible="draft,to_approve,approved,submitted,opened,docs_received,accepted,paid"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button type="object" name="action_view_order" class="oe_stat_button" icon="shopping_cart">
+                            <span>Purchase Order</span>
+                        </button>
+                        <button type="object" name="action_view_bills" class="oe_stat_button" icon="receipt_long"
+                                invisible="state not in ('accepted', 'paid')">
+                            <span>Vendor Bills</span>
+                        </button>
+                    </div>
+                    <widget name="web_ribbon" title="Cancelled" bg_color="text-bg-danger" invisible="state != 'cancelled'"/>
+                    <widget name="web_ribbon" title="Paid" invisible="state != 'paid'"/>
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="1"/></h1>
+                    </div>
+                    <group>
+                        <group string="Order">
+                            <field name="order_id" readonly="id" options="{'no_create': True}"/>
+                            <field name="partner_id"/>
+                            <field name="supplier_pi_id"/>
+                            <field name="user_id" widget="many2one_avatar_user"/>
+                            <field name="company_partner_id" invisible="1"/>
+                            <field name="can_approve" invisible="1"/>
+                            <field name="current_approval_id" invisible="1"/>
+                            <field name="current_approver_id" invisible="state != 'to_approve' or not current_approver_id"/>
+                        </group>
+                        <group string="Terms">
+                            <field name="bank_id" readonly="state in ('opened', 'docs_received', 'accepted', 'paid', 'cancelled')"
+                                   options="{'no_create': True}"/>
+                            <field name="lc_type" readonly="state not in ('draft', 'to_approve')"/>
+                            <field name="tenor_days" invisible="lc_type != 'usance'" readonly="state not in ('draft', 'to_approve')"/>
+                            <label for="amount"/>
+                            <div class="o_row">
+                                <field name="amount" readonly="state not in ('draft', 'to_approve')"/>
+                                <field name="currency_id" readonly="state not in ('draft', 'to_approve')" options="{'no_create': True}"/>
+                            </div>
+                            <field name="latest_shipment_date" readonly="state in ('paid', 'cancelled')"/>
+                            <field name="expiry_date" readonly="state in ('paid', 'cancelled')"/>
+                        </group>
+                        <group string="Bank">
+                            <field name="bank_submission_date" readonly="state in ('paid', 'cancelled')"/>
+                            <field name="lc_number" readonly="state in ('paid', 'cancelled')"/>
+                            <field name="issue_date" readonly="state in ('paid', 'cancelled')"/>
+                            <field name="docs_received_date" readonly="state in ('paid', 'cancelled')"/>
+                            <field name="discrepancy_note" invisible="not discrepancy_note and state not in ('docs_received', 'accepted', 'paid')"/>
+                        </group>
+                        <group string="Payment">
+                            <field name="acceptance_date" readonly="state in ('paid', 'cancelled')"/>
+                            <field name="maturity_date" readonly="state in ('paid', 'cancelled')"/>
+                            <field name="payment_date" readonly="state == 'cancelled'"/>
+                            <field name="cancel_reason" invisible="state != 'cancelled'"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Documents" name="documents">
+                            <field name="document_ids" context="{'default_lc_id': id}">
+                                <list editable="bottom">
+                                    <field name="type_id" options="{'no_create': True}"/>
+                                    <field name="file" filename="file_name" widget="binary"/>
+                                    <field name="file_name" column_invisible="1"/>
+                                    <field name="uploaded_by_id"/>
+                                    <field name="by_supplier" optional="show"/>
+                                    <field name="upload_date"/>
+                                    <field name="note"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Approvals" name="approvals">
+                            <field name="approval_ids" readonly="1">
+                                <list decoration-success="state == 'approved'" decoration-danger="state == 'rejected'"
+                                      decoration-info="state == 'pending'" decoration-muted="state == 'cancelled'">
+                                    <field name="sequence" column_invisible="1"/>
+                                    <field name="name"/>
+                                    <field name="user_id"/>
+                                    <field name="state" widget="badge" decoration-success="state == 'approved'"
+                                           decoration-danger="state == 'rejected'" decoration-info="state == 'pending'"/>
+                                    <field name="date"/>
+                                    <field name="comment"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Notes" name="notes">
+                            <field name="notes"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="import_lc_view_search" model="ir.ui.view">
+        <field name="name">purchase.import.lc.search</field>
+        <field name="model">purchase.import.lc</field>
+        <field name="arch" type="xml">
+            <search string="Import LCs">
+                <field name="name"/>
+                <field name="lc_number"/>
+                <field name="order_id"/>
+                <field name="partner_id"/>
+                <field name="bank_id"/>
+                <filter string="My LCs" name="my_lcs" domain="['|', ('user_id', '=', uid), ('create_uid', '=', uid)]"/>
+                <filter string="To Approve" name="to_approve" domain="[('state', '=', 'to_approve')]"/>
+                <filter string="Waiting for Me" name="my_approval"
+                        domain="[('approval_ids', 'any', [('state', '=', 'pending'), ('user_id', '=', uid)])]"/>
+                <filter string="Opened" name="opened" domain="[('state', 'in', ('opened', 'docs_received', 'accepted'))]"/>
+                <separator/>
+                <filter string="Maturity This Week" name="maturity_week"
+                        domain="[('maturity_date', '&gt;=', '=week_start'), ('maturity_date', '&lt;', '=week_start +1w'), ('state', '!=', 'cancelled')]"/>
+                <filter string="Maturity This Month" name="maturity_month"
+                        domain="[('maturity_date', '&gt;=', '=1d'), ('maturity_date', '&lt;', '=1d +1m'), ('state', '!=', 'cancelled')]"/>
+                <separator/>
+                <filter string="Cancelled" name="cancelled" domain="[('state', '=', 'cancelled')]"/>
+                <group>
+                    <filter string="Vendor" name="group_partner" context="{'group_by': 'partner_id'}"/>
+                    <filter string="Bank" name="group_bank" context="{'group_by': 'bank_id'}"/>
+                    <filter string="Status" name="group_state" context="{'group_by': 'state'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_import_lc" model="ir.actions.act_window">
+        <field name="name">Import LCs</field>
+        <field name="res_model">purchase.import.lc</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No import LC yet</p>
+            <p>Create the import LC from a purchase order once the supplier's Proforma Invoice is
+               accepted (Create Import LC on the order).</p>
+        </field>
+    </record>
+</odoo>

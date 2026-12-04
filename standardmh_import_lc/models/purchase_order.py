@@ -1,0 +1,170 @@
+from odoo import api, fields, models
+from odoo.exceptions import UserError
+
+
+class PurchaseOrder(models.Model):
+    _name = 'purchase.order'
+    _inherit = ['purchase.order', 'procurement.approval.mixin']
+
+    _approval_scope = 'po'
+    _approval_activity_xmlid = 'standardmh_import_lc.mail_activity_type_po_approval'
+
+    # ---- PO approval ----------------------------------------------------------------------------
+    po_approval_enabled = fields.Boolean(related='company_id.po_approval_enabled', string='PO Approval On')
+    po_approval_state = fields.Selection([
+        ('to_approve', 'Waiting for Approval'),
+        ('approved', 'Approved'),
+        ('rejected', 'Rejected'),
+    ], string='PO Approval', copy=False, readonly=True, tracking=True)
+    approval_ids = fields.One2many('procurement.approval.line', 'order_id', string='Approvals', copy=False,
+                                   readonly=True)
+
+    # ---- supplier PI and import LC --------------------------------------------------------------
+    supplier_pi_ids = fields.One2many('purchase.supplier.pi', 'order_id', string='Supplier PIs', copy=False)
+    supplier_pi_count = fields.Integer(compute='_compute_supplier_pi')
+    supplier_pi_id = fields.Many2one('purchase.supplier.pi', string='Latest Supplier PI',
+                                     compute='_compute_supplier_pi')
+    supplier_pi_state = fields.Selection(
+        [('submitted', 'Submitted'), ('accepted', 'Accepted'), ('amendment_requested', 'Amendment Requested'),
+         ('superseded', 'Superseded')], string='Supplier PI Status', compute='_compute_supplier_pi')
+    pi_accepted = fields.Boolean(string='PI Accepted', compute='_compute_supplier_pi')
+    import_lc_ids = fields.One2many('purchase.import.lc', 'order_id', string='Import LCs', copy=False)
+    import_lc_count = fields.Integer(compute='_compute_import_lc')
+    import_lc_id = fields.Many2one('purchase.import.lc', string='Import LC', compute='_compute_import_lc')
+    can_create_import_lc = fields.Boolean(compute='_compute_import_lc')
+
+    @api.depends('supplier_pi_ids.state', 'supplier_pi_ids.version')
+    def _compute_supplier_pi(self):
+        for order in self:
+            pis = order.sudo().supplier_pi_ids
+            latest = pis.sorted('version', reverse=True)[:1]
+            order.supplier_pi_count = len(pis)
+            order.supplier_pi_id = latest
+            order.supplier_pi_state = latest.state
+            order.pi_accepted = latest.state == 'accepted'
+
+    @api.depends('import_lc_ids.state', 'supplier_pi_ids.state', 'state')
+    def _compute_import_lc(self):
+        for order in self:
+            lcs = order.sudo().import_lc_ids
+            active = lcs.filtered(lambda lc: lc.state != 'cancelled')
+            order.import_lc_count = len(lcs)
+            order.import_lc_id = active[:1] or lcs[:1]
+            order.can_create_import_lc = order.state == 'purchase' and order.pi_accepted and not active
+
+    # ---- confirmation with the approval ---------------------------------------------------------
+
+    def _po_approval_required(self):
+        self.ensure_one()
+        return self.company_id.po_approval_enabled and self.po_approval_state != 'approved'
+
+    def button_confirm(self):
+        """With PO approval on, an RFQ goes for approval instead of being confirmed (also from
+        the requisition's Accept, which confirms through here); the last step confirms it"""
+        waiting = self.browse()
+        for order in self.filtered(lambda o: o.state in ('draft', 'sent') and o._po_approval_required()):
+            error = order._confirmation_error_message()
+            if error:
+                raise UserError(error)
+            if order._start_approval():
+                order.write({'state': 'to approve', 'po_approval_state': 'to_approve'})
+                waiting |= order
+            else:
+                order.message_post(body=self.env._(
+                    "PO approval is on, but no PO Approval Step is configured: confirmed without approval."))
+        return super(PurchaseOrder, self - waiting).button_confirm()
+
+    def action_send_for_approval(self):
+        self.ensure_one()
+        if not self.company_id.po_approval_enabled:
+            raise UserError(self.env._("PO approval is off (Settings > Procurement)."))
+        if self.state not in ('draft', 'sent'):
+            raise UserError(self.env._("Only an RFQ goes for approval."))
+        return self.button_confirm()
+
+    def _approval_allowed(self):
+        # the approval steps approved it: whoever approved last confirms it
+        if self.po_approval_state == 'approved':
+            return True
+        return super()._approval_allowed()
+
+    def button_approve(self, force=False):
+        pending = self.filtered(lambda o: o.company_id.po_approval_enabled and o.po_approval_state == 'to_approve')
+        if pending:
+            raise UserError(self.env._("%s waits for its approval steps: the last approval confirms it.",
+                                       ', '.join(pending.mapped('name'))))
+        return super().button_approve(force=force)
+
+    def action_rfq_send(self):
+        if self.company_id.po_approval_enabled and self.po_approval_state == 'to_approve':
+            raise UserError(self.env._("%s waits for approval: it is sent to the supplier once approved.", self.name))
+        return super().action_rfq_send()
+
+    def button_draft(self):
+        self.filtered(lambda o: o.po_approval_state == 'to_approve')._cancel_approval(self.env._("Set to draft"))
+        self.filtered('po_approval_state').po_approval_state = False
+        return super().button_draft()
+
+    def button_cancel(self):
+        self.filtered(lambda o: o.po_approval_state == 'to_approve')._cancel_approval(self.env._("Cancelled"))
+        return super().button_cancel()
+
+    def _approval_template_xmlid(self):
+        return 'standardmh_import_lc.mail_template_po_approval_request'
+
+    def _approval_done(self):
+        self.ensure_one()
+        self.po_approval_state = 'approved'
+        self.with_context(skip_alternative_check=True, bond_limit_no_wizard=True).button_approve()
+
+    def _approval_rejected(self, reason):
+        self.ensure_one()
+        self.write({'po_approval_state': 'rejected', 'state': 'draft'})
+        template = self.env.ref('standardmh_import_lc.mail_template_po_rejected', raise_if_not_found=False)
+        self._send_template(template, (self.user_id | self.create_uid).partner_id,
+                            ctx={'reject_reason': reason})
+
+    # ---- smart buttons --------------------------------------------------------------------------
+
+    def action_view_supplier_pi(self):
+        self.ensure_one()
+        action = self.env['ir.actions.act_window']._for_xml_id('standardmh_import_lc.action_supplier_pi')
+        action['domain'] = [('order_id', '=', self.id)]
+        action['context'] = {'default_order_id': self.id}
+        if self.supplier_pi_id:
+            action.update({'view_mode': 'form', 'views': [(False, 'form')], 'res_id': self.supplier_pi_id.id})
+        return action
+
+    def action_view_import_lc(self):
+        self.ensure_one()
+        action = self.env['ir.actions.act_window']._for_xml_id('standardmh_import_lc.action_import_lc')
+        action['domain'] = [('order_id', '=', self.id)]
+        action['context'] = {'default_order_id': self.id}
+        if self.import_lc_id:
+            action.update({'view_mode': 'form', 'views': [(False, 'form')], 'res_id': self.import_lc_id.id})
+        return action
+
+    def action_create_import_lc(self):
+        self.ensure_one()
+        lc = self.env['purchase.import.lc'].create({'order_id': self.id})
+        return {
+            'type': 'ir.actions.act_window',
+            'res_model': 'purchase.import.lc',
+            'view_mode': 'form',
+            'res_id': lc.id,
+            'target': 'current',
+        }
+
+    # ---- bills: due at the LC's maturity ---------------------------------------------------------
+
+    def _lc_maturity_date(self):
+        self.ensure_one()
+        lc = self.sudo().import_lc_ids.filtered(lambda l: l.state in ('accepted', 'paid'))[:1]
+        return lc.maturity_date
+
+    def _prepare_invoice(self):
+        values = super()._prepare_invoice()
+        maturity = self._lc_maturity_date()
+        if maturity:
+            values.update({'invoice_payment_term_id': False, 'invoice_date_due': maturity})
+        return values

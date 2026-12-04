@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <menuitem id="menu_import_lc" name="Import LCs" parent="VendorBid.supplies_menu" action="action_import_lc"
+              sequence="8" groups="VendorBid.group_supplies_reviewer"/>
+    <menuitem id="menu_supplier_pi" name="Supplier PIs" parent="VendorBid.supplies_menu" action="action_supplier_pi"
+              sequence="9" groups="VendorBid.group_supplies_reviewer"/>
+    <menuitem id="menu_procurement_settings" name="Settings" parent="VendorBid.supplies_config_menu"
+              action="action_procurement_settings" sequence="1" groups="base.group_system"/>
+    <menuitem id="menu_po_approval_steps" name="PO Approval Steps" parent="VendorBid.supplies_config_menu"
+              action="action_po_approval_steps" sequence="20"/>
+    <menuitem id="menu_lc_approval_steps" name="LC Approval Steps" parent="VendorBid.supplies_config_menu"
+              action="action_lc_approval_steps" sequence="30"/>
+    <menuitem id="menu_lc_document_types" name="LC Document Types" parent="VendorBid.supplies_config_menu"
+              action="action_lc_document_types" sequence="40"/>
+</odoo>

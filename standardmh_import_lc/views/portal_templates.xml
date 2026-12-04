@@ -1,0 +1,188 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- The supplier's PO page (Our Orders): Proforma Invoice and Import LC sections -->
+    <template id="portal_my_purchase_order_import_lc" name="Purchase Order: Supplier PI and Import LC"
+              inherit_id="purchase.portal_my_purchase_order">
+        <xpath expr="//div[@id='portal_purchase_content']" position="after">
+            <t t-set="lc_states" t-value="['opened', 'docs_received', 'accepted', 'paid']"/>
+            <t t-call="standardmh_import_lc.portal_supplier_pi_section"/>
+            <t t-set="portal_lc" t-value="order.import_lc_ids.filtered(lambda l: l.state in lc_states)[:1]"/>
+            <t t-if="portal_lc" t-call="standardmh_import_lc.portal_import_lc_section"/>
+        </xpath>
+    </template>
+
+    <template id="portal_supplier_pi_section" name="Supplier PI section">
+        <section id="supplier_pi" class="mt-5" t-if="order.state == 'purchase' or order.supplier_pi_ids">
+            <h3>Proforma Invoice</h3>
+            <hr class="mt-0 mb-3"/>
+            <t t-set="latest_pi" t-value="order.supplier_pi_id"/>
+            <t t-set="pi_states" t-value="dict(order.env['purchase.supplier.pi']._fields['state']._description_selection(order.env))"/>
+            <div t-if="request.params.get('pi_success')" class="alert alert-success">Thank you: your Proforma Invoice was uploaded.</div>
+            <div t-if="request.params.get('pi_error')" class="alert alert-danger" t-out="request.params.get('pi_error')"/>
+
+            <div t-if="latest_pi.state == 'amendment_requested'" class="alert alert-warning">
+                <strong>Amendment requested on PI <t t-out="latest_pi.pi_number"/> (v<t t-out="latest_pi.version"/>):</strong>
+                <div class="mt-1" style="white-space: pre-line" t-out="latest_pi.buyer_comment"/>
+                <div class="mt-1 small">Upload the amended PI below.</div>
+            </div>
+            <div t-elif="latest_pi.state == 'accepted'" class="alert alert-success">
+                Your PI <strong t-out="latest_pi.pi_number"/> (v<t t-out="latest_pi.version"/>) is accepted.
+            </div>
+            <div t-elif="latest_pi.state == 'submitted'" class="alert alert-info">
+                Your PI <strong t-out="latest_pi.pi_number"/> (v<t t-out="latest_pi.version"/>) is being reviewed.
+                You can still upload a corrected version.
+            </div>
+
+            <t t-set="can_upload_pi" t-value="order.state == 'purchase' and latest_pi.state != 'accepted' and not order.import_lc_ids.filtered(lambda l: l.state != 'cancelled')"/>
+            <form t-if="can_upload_pi and not request.env.user._is_public()" method="post" enctype="multipart/form-data"
+                  t-attf-action="/my/purchase/#{order.id}/supplier_pi" class="card card-body mb-3">
+                <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                <input type="hidden" name="access_token" t-att-value="order.access_token"/>
+                <h5 class="card-title">
+                    <t t-if="latest_pi">Upload a new version (v<t t-out="latest_pi.version + 1"/>)</t>
+                    <t t-else="">Upload your Proforma Invoice</t>
+                </h5>
+                <div class="row g-2">
+                    <div class="col-md-4">
+                        <label class="form-label" for="pi_number">PI No.</label>
+                        <input type="text" class="form-control" id="pi_number" name="pi_number" required="required"/>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label" for="pi_date">PI Date</label>
+                        <input type="date" class="form-control" id="pi_date" name="pi_date" required="required"/>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label" for="pi_amount">Amount</label>
+                        <input type="number" step="0.01" min="0" class="form-control" id="pi_amount" name="amount"
+                               required="required" t-att-value="order.amount_total"/>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label" for="pi_currency">Currency</label>
+                        <select class="form-select" id="pi_currency" name="currency_id">
+                            <t t-foreach="order.env['res.currency'].sudo().search([('active', '=', True)])" t-as="currency">
+                                <option t-att-value="currency.id" t-att-selected="currency == order.currency_id"
+                                        t-out="currency.name"/>
+                            </t>
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="pi_files">Files (PDF, one or more)</label>
+                        <input type="file" class="form-control" id="pi_files" name="pi_files" multiple="multiple" required="required"/>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="supplier_note">Note</label>
+                        <textarea class="form-control" id="supplier_note" name="supplier_note" rows="1"/>
+                    </div>
+                </div>
+                <div class="mt-3"><button type="submit" class="btn btn-primary">Upload PI</button></div>
+            </form>
+
+            <table t-if="order.supplier_pi_ids" class="table table-sm align-middle">
+                <thead><tr><th>Version</th><th>PI No.</th><th>Date</th><th class="text-end">Amount</th><th>Files</th><th>Status</th><th>Our Comment</th></tr></thead>
+                <tbody>
+                    <tr t-foreach="order.supplier_pi_ids.sorted('version', reverse=True)" t-as="pi"
+                        t-att-class="'text-muted' if pi.state == 'superseded' else ''">
+                        <td>v<t t-out="pi.version"/></td>
+                        <td t-out="pi.pi_number"/>
+                        <td t-out="pi.pi_date"/>
+                        <td class="text-end"><span t-field="pi.amount" t-options="{'widget': 'monetary', 'display_currency': pi.currency_id}"/></td>
+                        <td>
+                            <t t-foreach="pi.attachment_ids" t-as="file">
+                                <a t-attf-href="/my/purchase/#{order.id}/lc_file/pi/#{file.id}" t-out="file.name" class="d-block"/>
+                            </t>
+                        </td>
+                        <td>
+                            <span t-attf-class="badge #{'text-bg-success' if pi.state == 'accepted' else 'text-bg-warning' if pi.state == 'amendment_requested' else 'text-bg-info' if pi.state == 'submitted' else 'text-bg-secondary'}"
+                                  t-out="pi_states.get(pi.state)"/>
+                        </td>
+                        <td style="white-space: pre-line" t-out="pi.buyer_comment or ''"/>
+                    </tr>
+                </tbody>
+            </table>
+        </section>
+    </template>
+
+    <template id="portal_import_lc_section" name="Import LC section">
+        <section id="import_lc" class="mt-5">
+            <t t-set="lc" t-value="portal_lc"/>
+            <t t-set="lc_state_labels" t-value="dict(lc._fields['state']._description_selection(lc.env))"/>
+            <h3>Import LC <span class="badge text-bg-primary fs-6 align-middle" t-out="lc_state_labels.get(lc.state)"/></h3>
+            <hr class="mt-0 mb-3"/>
+            <div t-if="request.params.get('doc_success')" class="alert alert-success">Thank you: your document was uploaded.</div>
+            <div t-if="request.params.get('doc_error')" class="alert alert-danger" t-out="request.params.get('doc_error')"/>
+            <div class="row">
+                <div class="col-md-6">
+                    <dl class="row mb-0">
+                        <dt class="col-5">LC No.</dt><dd class="col-7" t-out="lc.lc_number"/>
+                        <dt class="col-5">Issue Date</dt><dd class="col-7" t-out="lc.issue_date"/>
+                        <dt class="col-5">Expiry Date</dt><dd class="col-7" t-out="lc.expiry_date or '-'"/>
+                        <dt class="col-5" t-if="lc.latest_shipment_date">Latest Shipment</dt>
+                        <dd class="col-7" t-if="lc.latest_shipment_date" t-out="lc.latest_shipment_date"/>
+                    </dl>
+                </div>
+                <div class="col-md-6">
+                    <dl class="row mb-0">
+                        <dt class="col-5">Type</dt>
+                        <dd class="col-7">
+                            <t t-out="dict(lc._fields['lc_type']._description_selection(lc.env)).get(lc.lc_type)"/>
+                            <t t-if="lc.lc_type == 'usance'">, <t t-out="lc.tenor_days"/> days</t>
+                        </dd>
+                        <dt class="col-5">Amount</dt>
+                        <dd class="col-7"><span t-field="lc.amount" t-options="{'widget': 'monetary', 'display_currency': lc.currency_id}"/></dd>
+                        <dt class="col-5" t-if="lc.maturity_date">Maturity</dt>
+                        <dd class="col-7" t-if="lc.maturity_date" t-out="lc.maturity_date"/>
+                        <dt class="col-5">LC Copy</dt>
+                        <dd class="col-7">
+                            <t t-foreach="lc.lc_copy_ids" t-as="copy">
+                                <a t-attf-href="/my/purchase/#{order.id}/lc_file/lc/#{copy.id}" class="d-block">
+                                    <i class="oi" data-icon="download"/> <t t-out="copy.file_name or 'LC Copy'"/>
+                                </a>
+                            </t>
+                            <t t-if="not lc.lc_copy_ids">-</t>
+                        </dd>
+                    </dl>
+                </div>
+            </div>
+
+            <h5 class="mt-4">Shipping Documents</h5>
+            <form t-if="lc.state in ('opened', 'docs_received', 'accepted') and not request.env.user._is_public()"
+                  method="post" enctype="multipart/form-data" t-attf-action="/my/purchase/#{order.id}/lc_document"
+                  class="card card-body mb-3">
+                <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                <input type="hidden" name="access_token" t-att-value="order.access_token"/>
+                <div class="row g-2 align-items-end">
+                    <div class="col-md-4">
+                        <label class="form-label" for="lc_doc_type">Document</label>
+                        <select class="form-select" id="lc_doc_type" name="type_id" required="required">
+                            <t t-foreach="lc.env['purchase.import.lc.document.type'].sudo().search([('supplier_upload', '=', True)])" t-as="doc_type">
+                                <option t-att-value="doc_type.id" t-out="doc_type.name"/>
+                            </t>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label" for="lc_doc_file">File</label>
+                        <input type="file" class="form-control" id="lc_doc_file" name="document_file" required="required"/>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label" for="lc_doc_note">Note</label>
+                        <input type="text" class="form-control" id="lc_doc_note" name="note"/>
+                    </div>
+                    <div class="col-md-2"><button type="submit" class="btn btn-primary w-100 text-nowrap">Upload</button></div>
+                </div>
+                <div class="form-text">All documents are optional for now: commercial invoice, B/L, packing list, certificate of origin, other.</div>
+            </form>
+            <t t-set="supplier_docs" t-value="lc.document_ids.filtered('by_supplier')"/>
+            <table t-if="supplier_docs" class="table table-sm">
+                <thead><tr><th>Document</th><th>File</th><th>Uploaded On</th><th>Note</th></tr></thead>
+                <tbody>
+                    <tr t-foreach="supplier_docs" t-as="doc">
+                        <td t-out="doc.type_id.name"/>
+                        <td><a t-attf-href="/my/purchase/#{order.id}/lc_file/lc/#{doc.id}" t-out="doc.file_name or 'file'"/></td>
+                        <td><span t-field="doc.upload_date"/></td>
+                        <td t-out="doc.note or ''"/>
+                    </tr>
+                </tbody>
+            </table>
+        </section>
+    </template>
+</odoo>
