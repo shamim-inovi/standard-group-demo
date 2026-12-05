@@ -240,10 +240,15 @@ class TestImportLc(TestImportLcCommon):
         lc._do_submit(self.bank, date.today())
         self.assertEqual((lc.state, lc.bank_id), ('submitted', self.bank))
         self.env['mail.mail'].search([]).unlink()
-        lc._do_open('LC-0001', date.today(), date.today() + timedelta(days=90),
-                    ('lc copy.pdf', base64.b64encode(PDF).decode()))
+        # through the wizard, as from the web client: its Binary reads as a BinaryValue
+        self.env['purchase.import.lc.step.wizard'].create({
+            'lc_id': lc.id, 'step': 'open', 'lc_number': 'LC-0001', 'date': date.today(),
+            'expiry_date': date.today() + timedelta(days=90),
+            'lc_copy': base64.b64encode(PDF).decode(), 'lc_copy_name': 'lc copy.pdf',
+        }).action_confirm()
         self.assertEqual(lc.state, 'opened')
         self.assertEqual(len(lc.lc_copy_ids), 1)
+        self.assertEqual(bytes(lc.lc_copy_ids.file), PDF)
         mail = self._mails_to(self.vendor_a)
         self.assertTrue(mail, "the supplier is emailed when the LC is opened")
         self.assertIn('LC-0001', mail.subject)

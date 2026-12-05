@@ -85,3 +85,8 @@ The tests cover:
 - LC: one per PO, an accepted PI required, the full flow with the supplier email, the maturity
   and the bill due date, paid from the bill, and approval with no steps.
 - Portal: isolation between suppliers, and the HTTP pages and uploads.
+
+## 20.0.1.0.1
+
+- Mark Opened with an LC copy no longer fails ("Incorrect padding"): the wizard's file is read as
+  Odoo 20's `BinaryValue` (the bytes), not base64. The test opens the LC through the wizard.

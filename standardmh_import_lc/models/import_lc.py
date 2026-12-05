@@ -5,6 +5,7 @@ from markupsafe import Markup
 
 from odoo import api, fields, models
 from odoo.exceptions import UserError, ValidationError
+from odoo.tools.binary import BinaryValue
 
 LC_STATES = [
     ('draft', 'Draft'),
@@ -246,13 +247,17 @@ class PurchaseImportLc(models.Model):
             vals['expiry_date'] = expiry_date
         self.write(vals)
         if lc_copy:
+            # the wizard's Binary reads as a BinaryValue (the bytes); base64 text from code
+            value = lc_copy[1]
+            data = bytes(value) if isinstance(value, (bytes, bytearray, memoryview, BinaryValue)) \
+                else base64.b64decode(value)
             document = self.env['purchase.import.lc.document'].create({
                 'lc_id': self.id,
                 'type_id': self.env.ref('standardmh_import_lc.lc_document_type_lc_copy').id,
-                'file': lc_copy[1], 'file_name': lc_copy[0],
+                'file': base64.b64encode(data).decode(), 'file_name': lc_copy[0],
             })
             # the Shipment on Board asks for the LC copy too
-            document._complete_shipment_activity(lc_copy[0], base64.b64decode(lc_copy[1]))
+            document._complete_shipment_activity(lc_copy[0], data)
         if not self.lc_copy_ids:
             self.message_post(body=self.env._("No LC copy uploaded: the supplier's email goes without it."))
         self.order_id.message_post(body=self.env._("Import LC %(lc)s opened: LC No. %(number)s.",
