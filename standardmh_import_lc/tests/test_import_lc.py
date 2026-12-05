@@ -274,6 +274,21 @@ class TestImportLc(TestImportLcCommon):
         order.order_line.product_qty = 25
         new_bill = self.env['account.move'].browse(order.action_create_invoice()['res_id'])
         self.assertEqual(new_bill.invoice_date_due, lc.maturity_date)
+        # the Vendor Bills button: the bills of the order
+        self.assertEqual(lc.bill_count, 2)
+        action = lc.action_view_bills()
+        self.assertEqual(action['domain'], [('id', 'in', (bill | new_bill).ids)])
+
+    def test_07b_vendor_bills_button_without_bill(self):
+        """No bill yet: a message, not Odoo's crash (action_view_invoice without a bill)"""
+        self._steps('lc')
+        order = self._confirmed_with_accepted_pi()
+        lc = self.env['purchase.import.lc'].create({'order_id': order.id})
+        self.assertEqual(lc.bill_count, 0)
+        with self.assertRaises(UserError):
+            lc.action_view_bills()
+        bill = self.env['account.move'].browse(order.action_create_invoice()['res_id'])
+        self.assertEqual(lc.action_view_bills()['res_id'], bill.id)
 
     def test_08_posted_bill_due_date_and_paid(self):
         self._steps('lc')

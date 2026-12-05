@@ -86,7 +86,7 @@
                         </button>
                         <button type="object" name="action_view_bills" class="oe_stat_button" icon="receipt_long"
                                 invisible="state not in ('accepted', 'paid')">
-                            <span>Vendor Bills</span>
+                            <field name="bill_count" widget="statinfo" string="Vendor Bills"/>
                         </button>
                     </div>
                     <widget name="web_ribbon" title="Cancelled" bg_color="text-bg-danger" invisible="state != 'cancelled'"/>

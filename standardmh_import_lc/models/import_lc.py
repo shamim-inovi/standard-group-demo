@@ -61,6 +61,7 @@ class PurchaseImportLc(models.Model):
         string='Maturity Date', compute='_compute_maturity_date', store=True, readonly=False, tracking=True,
         copy=False, help="When the bank pays: the acceptance date (at sight), or the acceptance plus the tenor (usance)")
     payment_date = fields.Date(string='Payment Date', tracking=True, copy=False)
+    bill_count = fields.Integer(compute='_compute_bill_count')
     notes = fields.Html(string='Notes')
     cancel_reason = fields.Text(string='Cancellation Reason', readonly=True, copy=False)
     state = fields.Selection(LC_STATES, default='draft', required=True, readonly=True, tracking=True, index=True,
@@ -375,9 +376,19 @@ class PurchaseImportLc(models.Model):
         return {'type': 'ir.actions.act_window', 'res_model': 'purchase.order', 'view_mode': 'form',
                 'res_id': self.order_id.id}
 
+    def _compute_bill_count(self):
+        for lc in self:
+            lc.bill_count = len(lc._vendor_bills())
+
     def action_view_bills(self):
         self.ensure_one()
-        return self.order_id.action_view_invoice(self._vendor_bills())
+        bills = self._vendor_bills()
+        if not bills:
+            # Odoo's action_view_invoice fails without a bill (no context on its close action)
+            raise UserError(self.env._(
+                "%(order)s has no vendor bill yet: create it from the purchase order (Create Bill), "
+                "once the goods are received (or billed on the ordered quantities).", order=self.order_id.name))
+        return self.order_id.action_view_invoice(bills)
 
 
 class PurchaseImportLcDocumentType(models.Model):

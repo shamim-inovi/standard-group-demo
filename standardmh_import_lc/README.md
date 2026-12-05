@@ -90,3 +90,8 @@ The tests cover:
 
 - Mark Opened with an LC copy no longer fails ("Incorrect padding"): the wizard's file is read as
   Odoo 20's `BinaryValue` (the bytes), not base64. The test opens the LC through the wizard.
+
+## 20.0.1.0.2
+
+- The LC's Vendor Bills button shows the count; with no bill yet it says to create the bill from
+  the purchase order (Odoo's `action_view_invoice` crashed without a bill: `KeyError: 'context'`).
