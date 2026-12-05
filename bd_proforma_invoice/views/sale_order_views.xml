@@ -41,6 +41,11 @@
             <xpath expr="//list[@name='sol_list']/column[@name='product_and_description']" position="after">
                 <field name="hs_code" optional="show"/>
             </xpath>
+            <xpath expr="//list[@name='sol_list']//field[@name='qty_delivered']/parent::column" position="after">
+                <field name="buyer_received_qty" optional="hide" column_invisible="not parent.buyer_qty_recorded"/>
+                <field name="buyer_short_qty" optional="show" column_invisible="not parent.buyer_qty_recorded"
+                       decoration-danger="buyer_short_qty &gt; 0"/>
+            </xpath>
             <xpath expr="//page[@name='other_information']" position="before">
                 <page string="Export / LC" name="bd_export_lc">
                     <div invisible="sale_type != 'deemed_export' or not export_status" class="mb-3">
@@ -75,6 +80,13 @@
                             <field name="export_documents_id" invisible="not export_documents_id"/>
                             <field name="acceptance_date"/>
                             <field name="maturity_date"/>
+                            <field name="buyer_qty_recorded" invisible="1"/>
+                            <label for="shortage_credit_note_ids" invisible="not shortage_credit_note_ids"/>
+                            <div invisible="not shortage_credit_note_ids" class="o_row">
+                                <field name="shortage_credit_note_ids" widget="many2many_tags"/>
+                                <button name="action_view_shortage_credit_notes" type="object" string="Open"
+                                        class="btn-link p-0"/>
+                            </div>
                         </group>
                     </group>
                     <group>

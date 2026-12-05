@@ -1,3 +1,5 @@
+from markupsafe import Markup
+
 from odoo import api, fields, models
 from odoo.exceptions import UserError
 from odoo.tools.binary import BinaryBytes
@@ -96,6 +98,20 @@ class AccountMove(models.Model):
         user = self.invoice_user_id or self.env.user
         employee = user.employee_ids[:1] if 'employee_ids' in user._fields else False
         return (employee and employee.job_title) or user.partner_id.function or ''
+
+    def _mushok_label(self, en, bn, block=False):
+        """A label of the Mushok 6.3 in the company's Mushok language: Bangla, English or both
+        (Bangla first, as on the NBR form; `block`: the English on its own line, for headings)"""
+        self.ensure_one()
+        language = self.company_id.mushok_language or 'both'
+        bangla = Markup('<span class="o_bd_bn">%s</span>') % bn
+        if language == 'en':
+            return en
+        if language == 'bn':
+            return bangla
+        if block:
+            return Markup('%s<br/>%s') % (bangla, en)
+        return Markup('%s / %s') % (bangla, en)
 
     def _mushok_rate(self):
         """Invoice currency to company currency (BDT): the invoice's rate"""

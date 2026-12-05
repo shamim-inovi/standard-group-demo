@@ -45,4 +45,13 @@
         <field name="relative_factor">25</field>
         <field name="relative_uom_id" ref="uom.product_uom_kgm"/>
     </record>
+
+    <!-- Cartons leave the factory in strapped bundles: the Carton Box's packaging (Odoo 20
+         packagings are units), printed on the Delivery Challan and the Packing List
+         (bundles and loose pieces). -->
+    <record id="pkg_uom_bundle_25" model="uom.uom">
+        <field name="name">Bundle (25 pcs)</field>
+        <field name="relative_factor">25</field>
+        <field name="relative_uom_id" ref="uom.product_uom_unit"/>
+    </record>
 </odoo>

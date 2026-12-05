@@ -405,3 +405,11 @@ Odoo creates the accounts after the module data loads, so set these by hand:
 - Quality checks of the reels and consumables per lot (move line).
 - The warehouse named after the company; landed costs numbered LDC/; a landed cost from a vendor
   bill validated only once the bill is posted; MPS rows with another product's BoM cleared.
+
+## standard_group_demo 20.0.2.61.0
+
+- The Carton Box is packed in bundles of 25: the packaging unit *Bundle (25 pcs)* (`pkg_uom_bundle_25`,
+  linked by `tools/gen_cartons.py`), counted on the Delivery Challan and the Packing List of
+  `bd_proforma_invoice` (200 x 25 + 10 loose).
+- A new database names the warehouse after the company too (the company is renamed after the
+  import data ran).

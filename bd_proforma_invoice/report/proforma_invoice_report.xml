@@ -42,7 +42,7 @@
         <t t-call="web.basic_layout">
             <!-- every page (wkhtmltopdf footer): Odoo fills .page and .topage -->
             <div class="footer" style="font-size: 10px; color: #6c757d; border-top: 1px solid #ccc; padding-top: 3px;">
-                <table style="width: 100%;">
+                <table style="width: 100%; border-collapse: separate;">
                     <tr>
                         <td>Proforma Invoice <span t-out="doc.pi_number or refs['our_ref']"/> | <span t-out="company.name"/></td>
                         <td style="text-align: right;">Page <span class="page"/> of <span class="topage"/></td>
@@ -57,6 +57,9 @@
                     .o_bd_pi .text-center { text-align: center !important; }
                     .o_bd_pi table.o_bd_pi_plain { width: 100%; border: none; }
                     .o_bd_pi table.o_bd_pi_plain td { border: none !important; padding: 1px 0 !important; vertical-align: top; }
+                    /* no hairlines: wkhtmltopdf draws the zero-width solid borders of Bootstrap's reboot */
+                    .o_bd_pi table.o_bd_pi_plain, .o_bd_pi table.o_bd_pi_plain * { border-style: none !important; }
+                    .o_bd_pi table.o_bd_pi_plain .o_bd_pi_sign { border-top-style: solid !important; }
                     .o_bd_pi address { font-style: normal; margin: 0; }
                     .o_bd_pi table.o_bd_pi_box { width: 100%; border-collapse: collapse; }
                     .o_bd_pi table.o_bd_pi_box th, .o_bd_pi table.o_bd_pi_box td {

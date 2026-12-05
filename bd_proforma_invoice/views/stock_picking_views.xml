@@ -8,6 +8,9 @@
             <field name="origin" position="after">
                 <field name="bd_vehicle" invisible="picking_type_code != 'outgoing'"
                        placeholder="e.g. Covered Van, Dhaka Metro-U 11-2233"/>
+                <field name="bd_driver" invisible="picking_type_code != 'outgoing'"
+                       placeholder="Driver's name and mobile"/>
+                <field name="bd_gross_weight" invisible="picking_type_code != 'outgoing'"/>
             </field>
         </field>
     </record>

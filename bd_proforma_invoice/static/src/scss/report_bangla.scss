@@ -1,0 +1,15 @@
+// Bangla on the reports (Mushok 6.3): Noto Sans Bengali (SIL Open Font License 1.1) shipped with
+// the module, so the PDF does not depend on the fonts of the server (Odoo.sh).
+@font-face {
+    font-family: 'BD Noto Sans Bengali';
+    font-weight: normal;
+    src: url('/bd_proforma_invoice/static/src/fonts/NotoSansBengali-Regular.ttf') format('truetype');
+}
+@font-face {
+    font-family: 'BD Noto Sans Bengali';
+    font-weight: bold;
+    src: url('/bd_proforma_invoice/static/src/fonts/NotoSansBengali-Bold.ttf') format('truetype');
+}
+.o_bd_bn {
+    font-family: 'BD Noto Sans Bengali', 'Noto Sans Bengali', sans-serif;
+}

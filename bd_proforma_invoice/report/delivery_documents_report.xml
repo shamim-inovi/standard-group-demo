@@ -1,0 +1,264 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- The documents that go with every delivery of a deemed export (full or partial): the
+         Delivery Challan (signed by the buyer on receipt) and the Packing List (bundles, weights).
+         A generic Bangladesh format until the client's own samples come. -->
+    <record id="action_report_delivery_challan_bd" model="ir.actions.report">
+        <field name="name">Delivery Challan (BD)</field>
+        <field name="model">stock.picking</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">bd_proforma_invoice.report_delivery_challan_bd</field>
+        <field name="print_report_name">'Delivery Challan - %s' % object.name.replace('/', '-')</field>
+        <field name="paperformat_id" ref="bd_proforma_invoice.paperformat_proforma_invoice_bd"/>
+        <field name="binding_model_id" ref="stock.model_stock_picking"/>
+        <field name="binding_type">report</field>
+    </record>
+    <record id="action_report_packing_list_bd" model="ir.actions.report">
+        <field name="name">Packing List (BD)</field>
+        <field name="model">stock.picking</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">bd_proforma_invoice.report_packing_list_bd</field>
+        <field name="print_report_name">'Packing List - %s' % object.name.replace('/', '-')</field>
+        <field name="paperformat_id" ref="bd_proforma_invoice.paperformat_proforma_invoice_bd"/>
+        <field name="binding_model_id" ref="stock.model_stock_picking"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <!-- shared: the style, the company, the title, the buyer and the references -->
+    <template id="report_bd_delivery_style">
+        <style>
+            .o_bd_dl { font-size: 11px; }
+            .o_bd_dl p { margin: 0; }
+            .o_bd_dl .text-end { text-align: right !important; }
+            .o_bd_dl .text-center { text-align: center !important; }
+            .o_bd_dl table.o_bd_dl_plain { width: 100%; }
+            /* no hairlines: wkhtmltopdf draws the zero-width solid borders of Bootstrap's reboot */
+            .o_bd_dl table.o_bd_dl_plain, .o_bd_dl table.o_bd_dl_plain * { border-style: none !important; }
+            .o_bd_dl table.o_bd_dl_plain .o_bd_dl_sign { border-top-style: solid !important; }
+            .o_bd_dl table.o_bd_dl_plain td { border: none !important; padding: 1px 0 !important; vertical-align: top; }
+            .o_bd_dl table.o_bd_dl_box { width: 100%; border-collapse: collapse; }
+            .o_bd_dl table.o_bd_dl_box th, .o_bd_dl table.o_bd_dl_box td {
+                border: 1px solid #9aa0a6; padding: 4px 6px; vertical-align: top; }
+            .o_bd_dl table.o_bd_dl_box thead th { background-color: #e8eaed; text-align: center; vertical-align: middle; }
+            .o_bd_dl .o_bd_dl_label { color: #555; white-space: nowrap; padding-right: 6px !important; }
+            .o_bd_dl .o_bd_dl_title { font-size: 11px; font-weight: bold; text-transform: uppercase; color: #333; margin-bottom: 3px; }
+            .o_bd_dl .o_bd_dl_total td { font-weight: bold; background-color: #f1f3f4; }
+            .o_bd_dl .o_bd_dl_sign { border-top: 1px solid #333; padding-top: 4px; text-align: center; }
+        </style>
+    </template>
+
+    <template id="report_bd_delivery_header">
+        <!-- values: o (the delivery), title -->
+        <t t-set="company" t-value="o.company_id"/>
+        <t t-set="order" t-value="o._bd_order()"/>
+        <t t-set="buyer" t-value="o._bd_buyer()"/>
+        <t t-set="destination" t-value="o.partner_id or order.partner_shipping_id"/>
+        <t t-set="pi_number" t-value="order.master_pi_id.pi_number or order.pi_number"/>
+        <t t-set="pi_date" t-value="order.master_pi_id.pi_date if order.master_pi_id else order.pi_date"/>
+        <table class="o_ignore_layout_styling o_bd_dl_plain" style="margin-bottom: 8px;">
+            <tr>
+                <td style="width: 35%; vertical-align: middle;">
+                    <img t-if="company.logo" t-att-src="image_data_uri(company.logo)" style="max-height: 60px; max-width: 190px;" alt="Logo"/>
+                </td>
+                <td class="text-end" style="width: 65%;">
+                    <div style="font-size: 15px; font-weight: bold;" t-out="company.name"/>
+                    <div>
+                        <strong>Office:</strong>
+                        <span t-out="', '.join(filter(None, [company.street, company.street2, company.city and ('%s %s' % (company.city, company.zip or '')).strip(), company.country_id.name]))"/>
+                    </div>
+                    <div t-if="company.factory_address">
+                        <strong>Factory:</strong> <span t-out="' '.join(company.factory_address.split())"/>
+                    </div>
+                    <div t-if="company.phone or company.email" t-out="' | '.join(filter(None, [company.phone, company.email]))"/>
+                    <div t-out="' | '.join(['BIN: %s' % (company.vat or '-'), 'Bond License: %s' % (company.bd_bond_license or '-')])"/>
+                </td>
+            </tr>
+        </table>
+        <div class="text-center" style="font-size: 17px; font-weight: bold; letter-spacing: 2px; border-top: 2px solid #333; border-bottom: 2px solid #333; padding: 3px 0; margin-bottom: 8px;"
+             t-out="title"/>
+        <table class="o_ignore_layout_styling o_bd_dl_box" style="margin-bottom: 8px;">
+            <tr>
+                <td style="width: 55%;">
+                    <div class="o_bd_dl_title">Buyer / Consignee</div>
+                    <div style="font-weight: bold;" t-out="buyer.name"/>
+                    <div t-out="destination" t-options="{'widget': 'contact', 'fields': ['address'], 'no_marker': True}"/>
+                    <div>BIN: <span t-out="buyer.vat or '-'"/></div>
+                    <div t-if="buyer.bd_bond_license">Bond License: <span t-out="buyer.bd_bond_license"/></div>
+                </td>
+                <td style="width: 45%;">
+                    <table class="o_ignore_layout_styling o_bd_dl_plain">
+                        <tr><td class="o_bd_dl_label">Challan No:</td><td><strong t-out="o.name"/></td></tr>
+                        <tr><td class="o_bd_dl_label">Date:</td>
+                            <td t-out="(o.date_done or o.scheduled_date)" t-options="{'widget': 'date'}"/></tr>
+                        <tr t-if="order"><td class="o_bd_dl_label">Sales Order:</td><td t-out="order.name"/></tr>
+                        <tr t-if="order.client_order_ref"><td class="o_bd_dl_label">Customer PO:</td>
+                            <td><t t-out="order.client_order_ref"/><t t-if="order.customer_po_date"> dated <t t-out="order.customer_po_date" t-options="{'widget': 'date'}"/></t></td></tr>
+                        <tr t-if="pi_number"><td class="o_bd_dl_label">PI No:</td>
+                            <td><t t-out="pi_number"/><t t-if="pi_date"> dated <t t-out="pi_date" t-options="{'widget': 'date'}"/></t></td></tr>
+                        <tr t-if="order.btb_lc_number"><td class="o_bd_dl_label">B2B LC No:</td>
+                            <td><t t-out="order.btb_lc_number"/><t t-if="order.btb_lc_date"> dated <t t-out="order.btb_lc_date" t-options="{'widget': 'date'}"/></t></td></tr>
+                        <tr t-if="order.end_buyer_id"><td class="o_bd_dl_label">End Buyer:</td><td t-out="order.end_buyer_id.name"/></tr>
+                        <tr t-if="order.export_lc_number"><td class="o_bd_dl_label">Export LC:</td><td t-out="order.export_lc_number"/></tr>
+                        <tr t-if="o.bd_vehicle"><td class="o_bd_dl_label">Vehicle:</td><td t-out="o.bd_vehicle"/></tr>
+                        <tr t-if="o.bd_driver"><td class="o_bd_dl_label">Driver:</td><td t-out="o.bd_driver"/></tr>
+                    </table>
+                </td>
+            </tr>
+        </table>
+    </template>
+
+    <template id="report_bd_delivery_footer">
+        <div class="footer" style="font-size: 10px; color: #6c757d; border-top: 1px solid #ccc; padding-top: 3px;">
+            <table class="o_ignore_layout_styling" style="width: 100%; border-collapse: separate;">
+                <tr>
+                    <td><t t-out="title"/> <t t-out="o.name"/> | <t t-out="o.company_id.name"/></td>
+                    <td style="text-align: right;">Page <span class="page"/> of <span class="topage"/></td>
+                </tr>
+            </table>
+        </div>
+    </template>
+
+    <!-- Delivery Challan: what left the factory, received by the buyer (signature and seal) -->
+    <template id="report_delivery_challan_bd_document">
+        <t t-set="title" t-value="'DELIVERY CHALLAN'"/>
+        <t t-set="lines" t-value="o._bd_doc_lines()"/>
+        <t t-call="bd_proforma_invoice.report_bd_delivery_footer"/>
+        <div class="page o_bd_dl">
+            <t t-call="bd_proforma_invoice.report_bd_delivery_style"/>
+            <t t-call="bd_proforma_invoice.report_bd_delivery_header"/>
+            <table class="o_ignore_layout_styling o_bd_dl_box">
+                <thead>
+                    <tr>
+                        <th style="width: 5%;">SL</th>
+                        <th>Description of Goods</th>
+                        <th style="width: 10%;">HS Code</th>
+                        <th style="width: 8%;">Unit</th>
+                        <th style="width: 11%;">Order Qty</th>
+                        <th style="width: 11%;">Delivered Qty</th>
+                        <th style="width: 13%;">Bundles</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr t-foreach="lines" t-as="line">
+                        <td class="text-center" t-out="line_index + 1"/>
+                        <td>
+                            <div t-out="line['name']"/>
+                            <div t-if="line['description']" style="color: #555;" t-out="line['description']"/>
+                        </td>
+                        <td class="text-center" t-out="line['hs_code']"/>
+                        <td class="text-center" t-out="line['uom']"/>
+                        <td class="text-end" t-out="o._bd_qty(line['ordered'])"/>
+                        <td class="text-end"><strong t-out="o._bd_qty(line['quantity'])"/></td>
+                        <td class="text-end">
+                            <t t-if="line['per_pack']">
+                                <t t-out="line['bundles']"/> x <t t-out="o._bd_qty(line['per_pack'])"/>
+                                <t t-if="line['loose']"><br/>+ <t t-out="o._bd_qty(line['loose'])"/> loose</t>
+                            </t>
+                        </td>
+                    </tr>
+                    <tr class="o_bd_dl_total">
+                        <td colspan="5" class="text-end">Total</td>
+                        <td class="text-end" t-out="o._bd_qty(sum(l['quantity'] for l in lines))"/>
+                        <td class="text-end"><t t-if="any(l['per_pack'] for l in lines)" t-out="'%s bundles' % sum(l['bundles'] for l in lines)"/></td>
+                    </tr>
+                </tbody>
+            </table>
+            <p class="mt-2" style="margin-top: 6px;">
+                Received the above goods in good order and condition. Any shortage or damage must be
+                written on this challan at the time of receipt.
+            </p>
+            <table class="o_ignore_layout_styling o_bd_dl_plain" style="margin-top: 22mm;">
+                <tr>
+                    <td style="width: 28%;"><div class="o_bd_dl_sign">Prepared By<br/><t t-out="user.name"/></div></td>
+                    <td style="width: 8%;"/>
+                    <td style="width: 28%;"><div class="o_bd_dl_sign">Authorized Signature<br/><t t-out="o.company_id.name"/></div></td>
+                    <td style="width: 8%;"/>
+                    <td style="width: 28%;"><div class="o_bd_dl_sign">Received By (Signature, Seal &amp; Date)<br/><t t-out="o._bd_buyer().name"/></div></td>
+                </tr>
+            </table>
+        </div>
+    </template>
+
+    <template id="report_delivery_challan_bd">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="web.basic_layout">
+                    <t t-call="bd_proforma_invoice.report_delivery_challan_bd_document" t-lang="o.partner_id.lang"/>
+                </t>
+            </t>
+        </t>
+    </template>
+
+    <!-- Packing List: how the goods are packed (bundles), their weights and volume -->
+    <template id="report_packing_list_bd_document">
+        <t t-set="title" t-value="'PACKING LIST'"/>
+        <t t-set="lines" t-value="o._bd_doc_lines()"/>
+        <t t-set="net" t-value="sum(l['net_weight'] for l in lines)"/>
+        <t t-call="bd_proforma_invoice.report_bd_delivery_footer"/>
+        <div class="page o_bd_dl">
+            <t t-call="bd_proforma_invoice.report_bd_delivery_style"/>
+            <t t-call="bd_proforma_invoice.report_bd_delivery_header"/>
+            <table class="o_ignore_layout_styling o_bd_dl_box">
+                <thead>
+                    <tr>
+                        <th style="width: 5%;">SL</th>
+                        <th>Description of Goods</th>
+                        <th style="width: 10%;">Quantity</th>
+                        <th style="width: 10%;">Pcs / Bundle</th>
+                        <th style="width: 10%;">Bundles</th>
+                        <th style="width: 8%;">Loose</th>
+                        <th style="width: 11%;">Net Weight (kg)</th>
+                        <th style="width: 10%;">Volume (m³)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr t-foreach="lines" t-as="line">
+                        <td class="text-center" t-out="line_index + 1"/>
+                        <td>
+                            <div t-out="line['name']"/>
+                            <div t-if="line['hs_code']" style="color: #555;">HS Code: <t t-out="line['hs_code']"/></div>
+                        </td>
+                        <td class="text-end"><t t-out="o._bd_qty(line['quantity'])"/> <t t-out="line['uom']"/></td>
+                        <td class="text-end" t-out="line['per_pack'] and o._bd_qty(line['per_pack']) or '-'"/>
+                        <td class="text-end" t-out="line['per_pack'] and line['bundles'] or '-'"/>
+                        <td class="text-end" t-out="line['loose'] and o._bd_qty(line['loose']) or '-'"/>
+                        <td class="text-end" t-out="line['net_weight']" t-options="{'widget': 'float', 'precision': 2}"/>
+                        <td class="text-end" t-out="line['volume']" t-options="{'widget': 'float', 'precision': 3}"/>
+                    </tr>
+                    <tr class="o_bd_dl_total">
+                        <td colspan="2" class="text-end">Total</td>
+                        <td class="text-end" t-out="o._bd_qty(sum(l['quantity'] for l in lines))"/>
+                        <td/>
+                        <td class="text-end" t-out="sum(l['bundles'] for l in lines)"/>
+                        <td class="text-end" t-out="o._bd_qty(sum(l['loose'] for l in lines))"/>
+                        <td class="text-end" t-out="net" t-options="{'widget': 'float', 'precision': 2}"/>
+                        <td class="text-end" t-out="sum(l['volume'] for l in lines)" t-options="{'widget': 'float', 'precision': 3}"/>
+                    </tr>
+                </tbody>
+            </table>
+            <table class="o_ignore_layout_styling o_bd_dl_plain" style="margin-top: 8px; width: 55%;">
+                <tr><td class="o_bd_dl_label">Total Packages:</td>
+                    <td><t t-out="sum(l['bundles'] + (1 if l['loose'] else 0) for l in lines)"/> (bundles and loose packs)</td></tr>
+                <tr><td class="o_bd_dl_label">Total Net Weight:</td><td><t t-out="net" t-options="{'widget': 'float', 'precision': 2}"/> kg</td></tr>
+                <tr><td class="o_bd_dl_label">Total Gross Weight:</td><td><t t-out="o.bd_gross_weight or net" t-options="{'widget': 'float', 'precision': 2}"/> kg</td></tr>
+            </table>
+            <table class="o_ignore_layout_styling o_bd_dl_plain" style="margin-top: 22mm;">
+                <tr>
+                    <td style="width: 30%;"><div class="o_bd_dl_sign">Prepared By<br/><t t-out="user.name"/></div></td>
+                    <td style="width: 40%;"/>
+                    <td style="width: 30%;"><div class="o_bd_dl_sign">Authorized Signature<br/><t t-out="o.company_id.name"/></div></td>
+                </tr>
+            </table>
+        </div>
+    </template>
+
+    <template id="report_packing_list_bd">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="web.basic_layout">
+                    <t t-call="bd_proforma_invoice.report_packing_list_bd_document" t-lang="o.partner_id.lang"/>
+                </t>
+            </t>
+        </t>
+    </template>
+</odoo>

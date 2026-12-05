@@ -84,6 +84,11 @@ class ResCompany(models.Model):
         for company in self.sudo():
             if company.name in ('Standard Group', 'My Company', 'YourCompany'):
                 company.name = "StandardMH Group"
+            # the warehouse after the company's name (a new database names the company here,
+            # after the import data has named the warehouse)
+            for warehouse in self.env['stock.warehouse'].sudo().search([('company_id', '=', company.id)]):
+                if warehouse.name in ('My Company', 'YourCompany', 'Standard Group'):
+                    warehouse.name = company.name
             company._sg_rename_texts()
             vals = {}
             for fname, value in (('vat', '000245871-0101'), ('bd_bond_license', 'BL/CTG/2026/0457'),

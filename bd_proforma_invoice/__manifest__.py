@@ -15,7 +15,7 @@ buyer's acceptance (or an amendment), its maturity date from the LC tenor, until
     """,
     'author': "Shamim Hossen",
     'category': 'Sales/Sales',
-    'version': '20.0.1.12.1',
+    'version': '20.0.1.13.0',
     'license': 'LGPL-3',
     'depends': [
         'sale',
@@ -38,9 +38,16 @@ buyer's acceptance (or an amendment), its maturity date from the LC tenor, until
         'views/res_users_views.xml',
         'report/proforma_invoice_report.xml',
         'report/mushok_63_report.xml',
+        'report/delivery_documents_report.xml',
         'wizard/btb_lc_wizard_views.xml',
         'wizard/export_stage_wizard_views.xml',
         'views/master_pi_views.xml',
         'views/pi_version_views.xml',
     ],
+    'assets': {
+        # Bangla labels of the Mushok 6.3 (Noto Sans Bengali, shipped in static/src/fonts)
+        'web.report_assets_common': [
+            'bd_proforma_invoice/static/src/scss/report_bangla.scss',
+        ],
+    },
 }

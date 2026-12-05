@@ -106,9 +106,10 @@ class TestDeemedExportFlow(ProformaCommon):
         names = [name for name, __ in order._export_document_parts()]
         self.assertEqual(names[:5], ['Proforma Invoice', 'Customer PO', 'LC Copy', 'UD Copy', 'UP Copy'])
         self.assertEqual(len([n for n in names if n.startswith('Delivery Challan')]), 3)
+        self.assertEqual(len([n for n in names if n.startswith('Packing List')]), 3)
         self.assertIn('Invoice %s' % invoice.name, names)
         self.assertEqual(names[-1], 'Mushok 6.3 of %s' % invoice.name)
-        self.assertEqual(len(names), 10)
+        self.assertEqual(len(names), 13)
 
         self._send(order)
         self.assertEqual(order.export_status, 'sent')
@@ -205,3 +206,98 @@ class TestDeemedExportFlow(ProformaCommon):
             'name': '90 Days', 'line_ids': [Command.create({'value': 'percent', 'value_amount': 100, 'nb_days': 90})]})
         order.write({'payment_term_id': term.id, 'acceptance_date': fields.Date.to_date('2026-12-01')})
         self.assertEqual(str(order.maturity_date), '2027-03-01')
+
+    def _render(self, report, records):
+        return self.env['ir.actions.report']._render_qweb_html(report, records.ids)[0].decode()
+
+    def test_mushok_language(self):
+        """The Mushok 6.3 labels: Bangla and English by default, or one of them"""
+        order = self._order()
+        order.action_confirm()
+        self._deliver(order, 10000)
+        invoice = order._create_invoices()
+        invoice.action_post()
+        report = 'bd_proforma_invoice.action_report_mushok_63'
+        self.assertEqual(self.company.mushok_language, 'both')
+        html = self._render(report, invoice)
+        self.assertIn('কর চালানপত্র', html)
+        self.assertIn('Tax Invoice', html)
+        self.assertIn('o_bd_bn', html)
+        self.company.mushok_language = 'bn'
+        html = self._render(report, invoice)
+        self.assertIn('ক্রেতার বিআইএন', html)
+        self.assertNotIn('BIN of the buyer', html)
+        self.company.mushok_language = 'en'
+        html = self._render(report, invoice)
+        self.assertIn('BIN of the buyer', html)
+        self.assertNotIn('কর চালানপত্র', html)
+
+    def test_delivery_challan_packing_list(self):
+        """Each delivery: a Delivery Challan and a Packing List, the goods counted in bundles
+        (the product's packaging), weights and volume"""
+        bundle = self.env['uom.uom'].create({
+            'name': 'Bundle of 25 (test)', 'relative_factor': 25,
+            'relative_uom_id': self.env.ref('uom.product_uom_unit').id})
+        self.carton.write({'uom_ids': [Command.link(bundle.id)], 'weight': 0.2, 'volume': 0.02})
+        order = self._order(client_order_ref='APX-PO-5521', btb_lc_number='LC-0099')
+        order.action_confirm()
+        picking = self._deliver(order, 4010)
+        picking.write({'bd_vehicle': 'Covered Van, Dhaka Metro-U 11-2233', 'bd_driver': 'Karim 01711000000',
+                       'bd_gross_weight': 830})
+        line = picking._bd_doc_lines()[0]
+        self.assertEqual((line['per_pack'], line['bundles'], line['loose']), (25, 160, 10))
+        self.assertEqual(line['ordered'], 10000)
+        self.assertAlmostEqual(line['net_weight'], 802)
+        self.assertAlmostEqual(line['volume'], 80.2)
+
+        html = self._render('bd_proforma_invoice.action_report_delivery_challan_bd', picking)
+        for text in ('DELIVERY CHALLAN', picking.name, 'APX-PO-5521', 'LC-0099', '481910', '4,010',
+                     '160 x 25', '10 loose', 'Karim 01711000000', 'Received By'):
+            self.assertIn(text, html)
+        html = self._render('bd_proforma_invoice.action_report_packing_list_bd', picking)
+        for text in ('PACKING LIST', '160', '802.00', '830.00', '80.200'):
+            self.assertIn(text, html)
+        # no packaging: no bundles
+        self.carton.uom_ids = [Command.clear()]
+        self.assertEqual(picking._bd_doc_lines()[0]['bundles'], 0)
+
+    def test_quantity_mismatch(self):
+        """The buyer received less than delivered: its quantities recorded, the shortage in the
+        amendment and in a draft credit note (to post before the documents go again)"""
+        order = self._order()
+        order.action_confirm()
+        self._deliver(order, 10000)
+        invoice = order._create_invoices()
+        invoice.action_post()
+        order.export_stage = 'sent'
+        action = order.action_export_amendment()
+        wizard = self.env[action['res_model']].with_context(action['context']).create({'amendment_type': 'quantity'})
+        self.assertEqual(wizard.line_ids.delivered_qty, 10000)
+        self.assertEqual(wizard.line_ids.received_qty, 10000, "by default what was delivered")
+        with self.assertRaises(UserError):
+            wizard.action_apply()  # nothing short: Buyer Accepted instead
+        wizard.line_ids.received_qty = 10001
+        with self.assertRaises(UserError):
+            wizard.action_apply()
+        wizard.line_ids.received_qty = 9800
+        self.assertEqual(wizard.line_ids.short_qty, 200)
+        wizard.action_apply()
+
+        self.assertEqual(order.export_status, 'amendment')
+        self.assertIn('short 200', order.amendment_reason)
+        self.assertEqual(order.order_line.buyer_received_qty, 9800)
+        self.assertEqual(order.order_line.buyer_short_qty, 200)
+        refund = order.shortage_credit_note_ids
+        self.assertEqual(refund.move_type, 'out_refund')
+        self.assertEqual(refund.state, 'draft')
+        self.assertEqual(refund.reversed_entry_id, invoice)
+        self.assertEqual(refund.invoice_line_ids.quantity, 200)
+        self.assertEqual(refund.invoice_line_ids.price_unit, 0.85)
+        self.assertEqual(refund.currency_id, order.currency_id)
+        self.assertEqual(order.invoice_status, 'invoiced', "the credit note does not reopen the order")
+        self.assertIn('Post the shortage credit note', order.export_missing)
+        refund.action_post()
+        self.assertNotIn('Post the shortage credit note', order.export_missing or '')
+        invoice.mushok_file = self.pdf
+        names = [name for name, __ in order._export_document_parts()]
+        self.assertIn('Credit Note %s (short received)' % refund.name, names)

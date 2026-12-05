@@ -87,19 +87,44 @@ customer's. For a deemed export:
    upload the one from your VAT software, or click **Generate Mushok 6.3** on the posted invoice:
    numbered (`MUSHOK/2026/00001`, sequence `account.move.mushok.bd`), printed in the NBR format
    (seller and buyer BIN, vehicle, the 11 columns: value, SD, VAT, total) and kept on the invoice.
-   Print menu: *Mushok 6.3 (VAT Tax Invoice)*.
+   Print menu: *Mushok 6.3 (VAT Tax Invoice)*. Its labels are in the company's **Mushok 6.3
+   Language** (Company > Export / LC tab): Bangla and English (default), Bangla or English. The
+   Bangla font (Noto Sans Bengali, SIL OFL 1.1, `static/src/fonts`) ships with the module, so the
+   PDF does not depend on the server's fonts.
 3. **Export Status** (stored, on the Export / LC tab, the list and the filters):
    *Documents Pending* (the tab lists what is missing: a document, the delivery or the invoice of
    the whole order, a Mushok) > *Ready to Send* > *Sent to Buyer* > *Accepted* > *Paid* (all its
    invoices paid), with *Amendment Requested* when the buyer asks for a change.
 4. **Send Documents**: one PDF, kept on the order, of the PI (the Master PI when the order is
-   merged into one, else its latest version), the customer PO, the LC, the UD and the UP, every
-   delivery challan, every invoice and every Mushok (images are converted to PDF pages), in the email
+   merged into one, else its latest version), the customer PO, the LC, the UD and the UP, the
+   **Delivery Challan** and the **Packing List** of every delivery, every invoice, every Mushok
+   and the posted shortage credit notes (images are converted to PDF pages), in the email
    composer to the buyer. Sent, the order waits for the buyer, who checks the delivered quantities
    against the order.
-5. **Buyer Accepted** (the acceptance date) or **Amendment Requested** (what to amend; send again
-   once fixed). The **maturity date** comes from the payment term: the acceptance date for an LC
+5. **Buyer Accepted** (the acceptance date) or **Amendment Requested**: of the *Documents* (what
+   to amend; send again once fixed), or a *Quantity mismatch*: what the buyer received, line by
+   line (the delivered quantity by default). The shortage goes in the amendment text, on the
+   order lines (*Received by Buyer*, *Short Received*) and, if asked, in a **draft credit note**
+   at the order's prices (*Shortage Credit Notes* on the Export / LC tab). The credit note is not
+   linked to the order lines (that would make them invoiceable again) but to the order and to its
+   last invoice; the documents wait until it is posted, then go again with it. The **maturity date** comes from the payment term: the acceptance date for an LC
    at sight, else its tenor from the acceptance date or the last delivery date.
+
+### Delivery Challan and Packing List
+
+Print menu of a delivery (`stock.picking`): **Delivery Challan (BD)** and **Packing List (BD)**,
+a generic Bangladesh format until the client's samples come. Both: the company (logo, address,
+BIN, Bond License), the buyer (address, BIN, Bond License), the challan no and date, the sales
+order, customer PO, PI (or Master PI), back-to-back LC, end buyer, export LC, vehicle and driver.
+
+- **Challan**: SL, goods (with the order line's description), HS code, unit, order qty,
+  delivered qty, bundles (e.g. 200 x 25 + 10 loose); the receipt note and three signatures
+  (prepared by, authorized, received by the buyer with seal and date).
+- **Packing List**: quantity, pcs per bundle, bundles, loose, net weight (the product's weight),
+  volume; total packages, net and gross weight (the delivery's *Gross Weight*, else the net).
+
+The bundle is the product's **packaging** (Odoo 20: a unit in `uom_ids` of the same family, larger
+than the move's unit, e.g. *Bundle (25 pcs)* on the Carton Box). Without one, no bundles.
 
 ## What Odoo already has (reused, not duplicated)
 
@@ -161,6 +186,10 @@ customer's. For a deemed export:
 | `sale.order` | `acceptance_date`, `maturity_date` | Date | Acceptance, and maturity from the LC tenor |
 | `sale.order` | `export_documents_id` | Many2one `ir.attachment` | The last document set (PDF) |
 | `account.move` | `mushok_number`, `mushok_datetime`, `mushok_vehicle`, `mushok_file` | Char, Datetime, Char, Binary | Mushok 6.3 |
+| `res.company` | `mushok_language` | Selection (both, bn, en) | The Mushok 6.3 labels |
+| `stock.picking` | `bd_vehicle`, `bd_driver`, `bd_gross_weight` | Char, Char, Float | Vehicle (Mushok, challan), driver (challan), gross weight (packing list) |
+| `sale.order` | `buyer_qty_recorded`, `shortage_credit_note_ids` | Boolean, Many2many `account.move` | The buyer's quantities recorded; the shortage credit notes |
+| `sale.order.line` | `buyer_received_qty`, `buyer_short_qty` | Float, Float (computed) | What the buyer received; delivered minus received |
 | `mail.activity` | `deemed_doc_key` | Char | Which document an activity asks for |
 | `lc.required.document` (new) | `name`, `sequence`, `active` | Char, Integer, Boolean | Delivery Challan, Commercial Invoice, Packing List, Truck Receipt, Acknowledgement of Receipt, Beneficiary Certificate (data, `noupdate`) |
 
@@ -200,3 +229,15 @@ Run `--test-tags /bd_proforma_invoice`. The tests cover:
 - A Master PI merges only the orders of one delivery address.
 - Mushok 6.3: whole quantities without decimals; the designation from the user's employee (job
   title), else the user's Job Position; one Mushok number per invoice (partial deliveries).
+
+## Changes (20.0.1.13.0)
+
+- Delivery Challan (BD) and Packing List (BD) on the deliveries, in the buyer's document set in
+  place of Odoo's delivery slip.
+- Amendment Requested > Quantity mismatch: the buyer's received quantities, the shortage credit
+  note.
+- Mushok 6.3 in Bangla and English (company setting). The clause reference reads "(ga) and (cha)"
+  (গ, চ), as on the NBR form.
+- The PI and the new reports: no hairlines around the borderless tables (wkhtmltopdf drew
+  Bootstrap's zero-width solid borders).
+

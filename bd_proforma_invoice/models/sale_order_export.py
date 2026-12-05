@@ -65,6 +65,13 @@ class SaleOrder(models.Model):
         help="When the bank pays: the acceptance date (LC at sight), or the payment term's tenor "
              "from the acceptance or the delivery date (usance LC).")
     export_documents_id = fields.Many2one('ir.attachment', string="Document Set (PDF)", copy=False, readonly=True)
+    buyer_qty_recorded = fields.Boolean(
+        string="Buyer's Quantities Recorded", copy=False, readonly=True,
+        help="The buyer reported the quantities it received (Amendment Requested > Quantity mismatch)")
+    shortage_credit_note_ids = fields.Many2many(
+        'account.move', 'sale_order_shortage_credit_note_rel', 'order_id', 'move_id',
+        string="Shortage Credit Notes", copy=False, readonly=True,
+        help="Credit notes of the quantities delivered but not received by the buyer")
 
     @api.depends('partner_id')
     def _compute_sale_type(self):
@@ -73,7 +80,8 @@ class SaleOrder(models.Model):
 
     @api.depends('sale_type', 'state', 'export_stage', 'customer_po_file', 'btb_lc_file', 'ud_file', 'up_file',
                  'delivery_status', 'invoice_status', 'order_line.invoice_lines.move_id.state',
-                 'order_line.invoice_lines.move_id.payment_state', 'order_line.invoice_lines.move_id.mushok_file')
+                 'order_line.invoice_lines.move_id.payment_state', 'order_line.invoice_lines.move_id.mushok_file',
+                 'shortage_credit_note_ids.state')
     def _compute_export_status(self):
         for order in self:
             if order.sale_type != 'deemed_export' or order.state != 'sale':
@@ -137,6 +145,8 @@ class SaleOrder(models.Model):
             missing.append(self.env._("Invoice of the whole order"))
         missing += [self.env._("Mushok 6.3 of %s", move.name) for move in self._export_invoices()
                     if not move.mushok_file]
+        missing += [self.env._("Post the shortage credit note %s", move.name or move.ref or '')
+                    for move in self.shortage_credit_note_ids if move.state == 'draft']
         return missing
 
     # ---- activities ----------------------------------------------------------------------
@@ -239,12 +249,19 @@ class SaleOrder(models.Model):
         for field, label in self._deemed_file_labels().items():
             if self[field]:
                 parts.append((label, self._export_file_pdf(self[field], label)))
-        parts += [(self.env._("Delivery Challan %s", p.name), self._export_render('stock.action_report_delivery', p))
-                  for p in self._export_deliveries()]
+        for picking in self._export_deliveries():
+            parts += [
+                (self.env._("Delivery Challan %s", picking.name),
+                 self._export_render('bd_proforma_invoice.action_report_delivery_challan_bd', picking)),
+                (self.env._("Packing List %s", picking.name),
+                 self._export_render('bd_proforma_invoice.action_report_packing_list_bd', picking)),
+            ]
         parts += [(self.env._("Invoice %s", m.name), self._export_render('account.account_invoices', m))
                   for m in self._export_invoices()]
         parts += [(self.env._("Mushok 6.3 of %s", m.name), self._export_file_pdf(m.mushok_file, m.name))
                   for m in self._export_invoices()]
+        parts += [(self.env._("Credit Note %s (short received)", m.name), self._export_render('account.account_invoices', m))
+                  for m in self.shortage_credit_note_ids.filtered(lambda m: m.state == 'posted')]
         return parts
 
     def action_send_export_documents(self):
@@ -312,6 +329,54 @@ class SaleOrder(models.Model):
                 'export_sent_date': fields.Date.context_today(self),
             })
         return super().message_post(**kwargs)
+
+    # ---- quantity mismatch: what the buyer received ----------------------------------------
+
+    def _export_goods_lines(self):
+        """The delivered goods of the order (not the delivery charge)"""
+        self.ensure_one()
+        return self.order_line.filtered(lambda l: not l.display_type and not l.is_delivery and l.qty_delivered)
+
+    def _create_shortage_credit_note(self, shortages):
+        """A draft credit note of the quantities delivered but not received by the buyer.
+        `shortages`: {sale.order.line: short quantity}. Not linked to the order lines (it would
+        make them invoiceable again): linked to the order and to its last invoice instead."""
+        self.ensure_one()
+        invoice = self._export_invoices()[-1:]
+        names = ', '.join(line.product_id.display_name for line in shortages)
+        move = self.env['account.move'].with_company(self.company_id).create({
+            'move_type': 'out_refund',
+            'partner_id': self.partner_invoice_id.id,
+            'partner_shipping_id': self.partner_shipping_id.id,
+            'currency_id': self.currency_id.id,
+            'fiscal_position_id': self.fiscal_position_id.id,
+            'invoice_user_id': self.user_id.id,
+            'invoice_origin': self.name,
+            'reversed_entry_id': invoice.id or False,
+            'ref': self.env._("Short received: %(order)s (%(products)s)", order=self.name, products=names),
+            'invoice_line_ids': [Command.create({
+                'product_id': line.product_id.id,
+                'name': self.env._("%(name)s - short received", name=line.name),
+                'quantity': qty,
+                'product_uom_id': line.product_uom_id.id,
+                'price_unit': line.price_unit,
+                'discount': line.discount,
+                'tax_ids': [Command.set(line.tax_ids.ids)],
+            }) for line, qty in shortages.items()],
+        })
+        self.shortage_credit_note_ids = [Command.link(move.id)]
+        return move
+
+    def action_view_shortage_credit_notes(self):
+        self.ensure_one()
+        action = self.env['ir.actions.act_window']._for_xml_id('account.action_move_out_refund_type')
+        moves = self.shortage_credit_note_ids
+        if len(moves) == 1:
+            action.update({'views': [(False, 'form')], 'view_mode': 'form', 'res_id': moves.id})
+        else:
+            action['domain'] = [('id', 'in', moves.ids)]
+        action['context'] = {'default_move_type': 'out_refund'}
+        return action
 
     def _export_stage_wizard(self, mode, name):
         self.ensure_one()

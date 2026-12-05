@@ -141,6 +141,8 @@
         <!-- Made to order: a confirmed sales order creates the MO (the Manufacture route applies
              by itself, from the BoM). -->
         <field name="route_ids" eval="[Command.link(ref('stock.route_warehouse0_mto'))]"/>
+        <!-- packed in bundles of 25: the Delivery Challan and Packing List count them -->
+        <field name="uom_ids" eval="[Command.link(ref('pkg_uom_bundle_25'))]"/>
         <!-- fallback only: every variant has its own price on the Standard Group Price List -->
         <field name="list_price">31</field>
         <field name="description_sale">Corrugated carton (RSC), kraft, 1-colour black print, stitched joint</field>

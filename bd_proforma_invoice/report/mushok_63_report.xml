@@ -11,65 +11,68 @@
         <field name="binding_type">report</field>
     </record>
 
-    <!-- Mushok-6.3, the tax invoice of rule 40(1)(ka) and (cha) of the VAT and SD Rules 2016 -->
+    <!-- Mushok-6.3, the tax invoice of rule 40(1)(ga) and (cha) of the VAT and SD Rules 2016.
+         Labels in the company's Mushok language (Bangla, English or both): o._mushok_label(en, bn) -->
     <template id="report_mushok_63_document">
         <t t-set="company" t-value="o.company_id"/>
         <t t-set="lines" t-value="o._mushok_lines()"/>
         <t t-set="cur" t-value="company.currency_id"/>
         <t t-set="foreign" t-value="o.currency_id != company.currency_id"/>
+        <t t-set="taka" t-value="'(%s)' % cur.name"/>
+        <t t-set="taka_bn" t-value="'(টাকায়)' if cur.name == 'BDT' else '(%s)' % cur.name"/>
         <div class="page" style="font-size: 11px; padding: 0 12mm;">
-            <div class="text-end"><strong>Mushok-6.3</strong></div>
+            <div class="text-end"><strong t-out="o._mushok_label('Mushok-6.3', 'মূসক-৬.৩')"/></div>
             <div class="text-center">
-                <div>Government of the People's Republic of Bangladesh</div>
-                <div>National Board of Revenue</div>
-                <h5 class="mt-1 mb-0"><strong>Tax Invoice</strong></h5>
-                <div>[See clauses (ka) and (cha) of sub-rule (1) of rule 40]</div>
+                <div t-out="o._mushok_label('Government of the People\'s Republic of Bangladesh', 'গণপ্রজাতন্ত্রী বাংলাদেশ সরকার')"/>
+                <div t-out="o._mushok_label('National Board of Revenue', 'জাতীয় রাজস্ব বোর্ড')"/>
+                <h5 class="mt-1 mb-0"><strong t-out="o._mushok_label('Tax Invoice', 'কর চালানপত্র')"/></h5>
+                <div t-out="o._mushok_label('[See clauses (ga) and (cha) of sub-rule (1) of rule 40]', '[বিধি ৪০ এর উপ-বিধি (১) এর দফা (গ) ও দফা (চ) দ্রষ্টব্য]', block=True)"/>
             </div>
             <table class="table table-sm table-borderless mt-3 mb-2" style="font-size: 11px;">
                 <tr>
                     <td style="width: 50%;">
-                        <div><strong>Name of the registered person:</strong> <span t-field="company.name"/></div>
-                        <div><strong>BIN of the registered person:</strong> <span t-field="company.vat"/></div>
-                        <div><strong>Address of issuing the invoice:</strong>
+                        <div><strong t-out="o._mushok_label('Name of the registered person', 'নিবন্ধিত ব্যক্তির নাম')"/>: <span t-field="company.name"/></div>
+                        <div><strong t-out="o._mushok_label('BIN of the registered person', 'নিবন্ধিত ব্যক্তির বিআইএন')"/>: <span t-field="company.vat"/></div>
+                        <div><strong t-out="o._mushok_label('Address of issuing the invoice', 'চালানপত্র ইস্যুর ঠিকানা')"/>:
                             <span t-out="', '.join(filter(None, [company.street, company.street2, company.city, company.zip]))"/></div>
                     </td>
                     <td>
-                        <div><strong>Invoice No:</strong> <span t-field="o.mushok_number"/></div>
-                        <div><strong>Date of issue:</strong> <span t-field="o.mushok_datetime" t-options="{'widget': 'date'}"/></div>
-                        <div><strong>Time of issue:</strong> <span t-field="o.mushok_datetime" t-options="{'widget': 'datetime', 'format': 'HH:mm'}"/></div>
-                        <div><strong>Our invoice:</strong> <span t-field="o.name"/></div>
+                        <div><strong t-out="o._mushok_label('Invoice No', 'চালানপত্র নম্বর')"/>: <span t-field="o.mushok_number"/></div>
+                        <div><strong t-out="o._mushok_label('Date of issue', 'ইস্যুর তারিখ')"/>: <span t-field="o.mushok_datetime" t-options="{'widget': 'date'}"/></div>
+                        <div><strong t-out="o._mushok_label('Time of issue', 'ইস্যুর সময়')"/>: <span t-field="o.mushok_datetime" t-options="{'widget': 'datetime', 'format': 'HH:mm'}"/></div>
+                        <div><strong t-out="o._mushok_label('Our invoice', 'ইনভয়েস নম্বর')"/>: <span t-field="o.name"/></div>
                     </td>
                 </tr>
                 <tr>
                     <td>
-                        <div><strong>Name of the buyer:</strong> <span t-field="o.commercial_partner_id.name"/></div>
-                        <div><strong>BIN of the buyer:</strong> <span t-field="o.commercial_partner_id.vat"/></div>
-                        <div><strong>Destination of supply:</strong>
+                        <div><strong t-out="o._mushok_label('Name of the buyer', 'ক্রেতার নাম')"/>: <span t-field="o.commercial_partner_id.name"/></div>
+                        <div><strong t-out="o._mushok_label('BIN of the buyer', 'ক্রেতার বিআইএন')"/>: <span t-field="o.commercial_partner_id.vat"/></div>
+                        <div><strong t-out="o._mushok_label('Destination of supply', 'সরবরাহের গন্তব্যস্থল')"/>:
                             <span t-out="', '.join(filter(None, [o.partner_shipping_id.street, o.partner_shipping_id.street2, o.partner_shipping_id.city, o.partner_shipping_id.zip]))"/></div>
                     </td>
                     <td>
-                        <div><strong>Type and number of the vehicle:</strong> <span t-field="o.mushok_vehicle"/></div>
+                        <div><strong t-out="o._mushok_label('Type and number of the vehicle', 'যানবাহনের প্রকৃতি ও নম্বর')"/>: <span t-field="o.mushok_vehicle"/></div>
                         <t t-set="orders" t-value="o.invoice_line_ids.sale_line_ids.order_id"/>
                         <t t-set="lcs" t-value="sorted(set(filter(None, orders.mapped('btb_lc_number'))))"/>
-                        <div t-if="lcs"><strong>Back-to-back LC:</strong> <span t-out="', '.join(lcs)"/></div>
-                        <div t-if="o.invoice_origin"><strong>Order:</strong> <span t-field="o.invoice_origin"/></div>
+                        <div t-if="lcs"><strong t-out="o._mushok_label('Back-to-back LC', 'ব্যাক-টু-ব্যাক ঋণপত্র')"/>: <span t-out="', '.join(lcs)"/></div>
+                        <div t-if="o.invoice_origin"><strong t-out="o._mushok_label('Order', 'ক্রয়াদেশ')"/>: <span t-field="o.invoice_origin"/></div>
                     </td>
                 </tr>
             </table>
             <table class="table table-sm table-bordered" style="font-size: 10px;">
                 <thead>
                     <tr class="text-center align-middle">
-                        <th>SL</th>
-                        <th>Description of goods or services (with brand name, if any)</th>
-                        <th>Unit of supply</th>
-                        <th>Quantity</th>
-                        <th>Unit price (<span t-out="cur.name"/>)</th>
-                        <th>Total value (<span t-out="cur.name"/>)</th>
-                        <th>Supplementary duty rate</th>
-                        <th>Supplementary duty amount</th>
-                        <th>Value added tax rate / specific tax</th>
-                        <th>Value added tax / specific tax amount</th>
-                        <th>Total price including all duties and taxes</th>
+                        <th t-out="o._mushok_label('SL', 'ক্রমিক সংখ্যা', block=True)"/>
+                        <th t-out="o._mushok_label('Description of goods or services (with brand name, if any)', 'পণ্য বা সেবার বর্ণনা (প্রযোজ্য ক্ষেত্রে ব্র্যান্ড নামসহ)', block=True)"/>
+                        <th t-out="o._mushok_label('Unit of supply', 'সরবরাহের একক', block=True)"/>
+                        <th t-out="o._mushok_label('Quantity', 'পরিমাণ', block=True)"/>
+                        <th t-out="o._mushok_label('Unit price %s' % taka, 'একক মূল্য %s' % taka_bn, block=True)"/>
+                        <th t-out="o._mushok_label('Total value %s' % taka, 'মোট মূল্য %s' % taka_bn, block=True)"/>
+                        <th t-out="o._mushok_label('Supplementary duty rate', 'সম্পূরক শুল্কের হার', block=True)"/>
+                        <th t-out="o._mushok_label('Supplementary duty amount %s' % taka, 'সম্পূরক শুল্কের পরিমাণ %s' % taka_bn, block=True)"/>
+                        <th t-out="o._mushok_label('Value added tax rate / specific tax', 'মূল্য সংযোজন করের হার / সুনির্দিষ্ট কর', block=True)"/>
+                        <th t-out="o._mushok_label('Value added tax / specific tax amount %s' % taka, 'মূল্য সংযোজন কর / সুনির্দিষ্ট কর এর পরিমাণ %s' % taka_bn, block=True)"/>
+                        <th t-out="o._mushok_label('Total price including all duties and taxes', 'সকল প্রকার শুল্ক ও করসহ মূল্য', block=True)"/>
                     </tr>
                     <tr class="text-center">
                         <t t-foreach="range(1, 12)" t-as="n"><td>(<t t-out="n"/>)</td></t>
@@ -90,7 +93,7 @@
                         <td class="text-end"><t t-out="line['total']" t-options="{'widget': 'float', 'precision': 2}"/></td>
                     </tr>
                     <tr>
-                        <td colspan="5" class="text-end"><strong>Total</strong></td>
+                        <td colspan="5" class="text-end"><strong t-out="o._mushok_label('Total', 'সর্বমোট')"/></td>
                         <td class="text-end"><strong t-out="sum(l['subtotal'] for l in lines)" t-options="{'widget': 'float', 'precision': 2}"/></td>
                         <td/>
                         <td class="text-end"><strong t-out="sum(l['sd_amount'] for l in lines)" t-options="{'widget': 'float', 'precision': 2}"/></td>
@@ -102,7 +105,7 @@
             </table>
             <t t-set="total" t-value="sum(l['total'] for l in lines)"/>
             <t t-set="words" t-value="cur.amount_to_text(total)"/>
-            <div><strong>In words (<t t-out="cur.name"/>):</strong> <t t-out="words[:1].upper() + words[1:]"/> only.</div>
+            <div><strong t-out="o._mushok_label('In words (%s)' % cur.name, 'কথায় %s' % taka_bn)"/>: <t t-out="words[:1].upper() + words[1:]"/> only.</div>
             <div t-if="foreign" class="mt-1" style="color: #555;">
                 Reference: invoice <t t-out="o.name"/> in <t t-out="o.currency_id.name"/>,
                 value <span t-out="sum(l['subtotal_cur'] for l in lines)" t-options="{'widget': 'float', 'precision': o.currency_id.decimal_places}"/>,
@@ -111,12 +114,13 @@
                 <span t-out="o._mushok_rate()" t-options="{'widget': 'float', 'precision': 4}"/> <t t-out="cur.name"/>.
             </div>
             <div class="row" style="margin-top: 22mm;">
-                <div class="col-6">
-                    <div>Name of the authorized person: <span t-out="o.invoice_user_id.name or user.name"/></div>
-                    <div>Designation: <span t-out="o._mushok_designation()"/></div>
+                <div class="col-7">
+                    <div><t t-out="o._mushok_label('Name of the authorized person', 'প্রতিষ্ঠান কর্তৃপক্ষের দায়িত্বপ্রাপ্ত ব্যক্তির নাম')"/>: <span t-out="o.invoice_user_id.name or user.name"/></div>
+                    <div><t t-out="o._mushok_label('Designation', 'পদবি')"/>: <span t-out="o._mushok_designation()"/></div>
                 </div>
-                <div class="col-6 text-end">
-                    <div style="border-top: 1px solid #000; display: inline-block; min-width: 55mm;" class="text-center">Signature &amp; Seal</div>
+                <div class="col-5 text-end">
+                    <div style="border-top: 1px solid #000; display: inline-block; min-width: 55mm;" class="text-center"
+                         t-out="o._mushok_label('Signature &amp; Seal', 'স্বাক্ষর ও সিল')"/>
                 </div>
             </div>
         </div>

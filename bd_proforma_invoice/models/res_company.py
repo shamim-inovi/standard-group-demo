@@ -19,6 +19,11 @@ class ResCompany(models.Model):
         'account.tax', string="Deemed Export Tax", domain="[('type_tax_use', '=', 'sale')]",
         help="The sales tax of a deemed export order's lines (zero-rated VAT), in place of the "
              "products' taxes. Empty: the Bangladesh chart's \"0 Export\" tax, when installed.")
+    mushok_language = fields.Selection(
+        [('both', "Bangla and English"), ('bn', "Bangla"), ('en', "English")],
+        string="Mushok 6.3 Language", default='both', required=True,
+        help="The labels of the Mushok 6.3 (VAT tax invoice): the NBR form is in Bangla, "
+             "the English text helps the buyers who do not read it.")
 
     def _deemed_export_tax(self):
         """The zero-rated sales tax of the deemed export orders"""
