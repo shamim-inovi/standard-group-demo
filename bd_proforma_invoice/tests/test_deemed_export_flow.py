@@ -301,3 +301,22 @@ class TestDeemedExportFlow(ProformaCommon):
         invoice.mushok_file = self.pdf
         names = [name for name, __ in order._export_document_parts()]
         self.assertIn('Credit Note %s (short received)' % refund.name, names)
+
+    def test_list_progress(self):
+        """The orders list: delivered and invoiced so far, against the order"""
+        self.carton.invoice_policy = 'delivery'
+        order = self._order()
+        self.assertFalse(order.delivery_progress, "a quotation: nothing shown")
+        order.action_confirm()
+        self.assertEqual(order.delivery_progress, '0 / 10,000')
+        self.assertEqual(order.delivered_percent, 0)
+        self._deliver(order, 4000)
+        order.invalidate_recordset()
+        self.assertEqual(order.delivery_progress, '4,000 / 10,000')
+        self.assertEqual(order.delivered_percent, 40)
+        order._create_invoices().action_post()
+        order.invalidate_recordset()
+        self.assertEqual(order.amount_invoiced, 3400)
+        self.assertEqual(order.invoiced_percent, 40)
+        self.assertIn('3,400.00', order.invoice_progress)
+        self.assertIn('8,500.00', order.invoice_progress)

@@ -15,7 +15,7 @@ buyer's acceptance (or an amendment), its maturity date from the LC tenor, until
     """,
     'author': "Shamim Hossen",
     'category': 'Sales/Sales',
-    'version': '20.0.1.13.0',
+    'version': '20.0.1.14.0',
     'license': 'LGPL-3',
     'depends': [
         'sale',

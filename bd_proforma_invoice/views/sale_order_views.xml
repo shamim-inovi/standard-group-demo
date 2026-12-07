@@ -133,6 +133,16 @@
                 <field name="master_pi_id" optional="show"/>
                 <field name="btb_lc_number" optional="show"/>
             </field>
+            <field name="amount_total" position="after">
+                <field name="delivered_percent" column_invisible="1"/>
+                <field name="invoiced_percent" column_invisible="1"/>
+                <field name="delivery_progress" optional="show" class="text-end"
+                       decoration-success="delivered_percent &gt;= 100"
+                       decoration-warning="delivered_percent &gt; 0 and delivered_percent &lt; 100"/>
+                <field name="invoice_progress" optional="show" class="text-end"
+                       decoration-success="invoiced_percent &gt;= 100"
+                       decoration-warning="invoiced_percent &gt; 0 and invoiced_percent &lt; 100"/>
+            </field>
             <field name="invoice_status" position="after">
                 <field name="sale_type" optional="hide"/>
                 <field name="export_status" optional="show" widget="badge"
