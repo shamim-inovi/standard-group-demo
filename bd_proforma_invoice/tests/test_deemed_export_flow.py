@@ -320,3 +320,16 @@ class TestDeemedExportFlow(ProformaCommon):
         self.assertEqual(order.invoiced_percent, 40)
         self.assertIn('3,400.00', order.invoice_progress)
         self.assertIn('8,500.00', order.invoice_progress)
+
+    def test_list_progress_sort(self):
+        """Delivered is stored and sorts by the delivered percentage, not as text"""
+        self.carton.invoice_policy = 'delivery'
+        orders = self._order() | self._order()
+        orders.action_confirm()
+        self._deliver(orders[0], 4000)   # "4,000 / 10,000": 40 %
+        self._deliver(orders[1], 500)    # "500 / 10,000": 5 % (after "4,000" as text)
+        self.assertEqual(orders[1].delivery_progress, '500 / 10,000')
+        found = self.env['sale.order'].search([('id', 'in', orders.ids)], order='delivery_progress')
+        self.assertEqual(found.ids, orders[::-1].ids)
+        found = self.env['sale.order'].search([('id', 'in', orders.ids)], order='delivery_progress desc')
+        self.assertEqual(found.ids, orders.ids)

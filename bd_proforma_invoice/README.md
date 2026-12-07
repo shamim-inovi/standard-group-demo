@@ -247,4 +247,6 @@ Run `--test-tags /bd_proforma_invoice`. The tests cover:
 - Orders list: **Delivered** ("6,000 / 10,000": the goods' delivered and ordered quantities, not
   the delivery charge, down payments or services) and **Invoiced** ("$ 3,400.00 / $ 8,500.00":
   `amount_invoiced`, taxes included and credit notes deducted, against the total). Green when
-  complete, amber when partial; empty on quotations. Computed, not stored (not sortable).
+  complete, amber when partial; empty on quotations. Invoiced is computed, not stored (not
+  sortable). Delivered is stored (`delivery_progress`, `delivered_percent`, 20.0.1.14.1): sorting
+  by the column sorts by the delivered percentage (`_order_field_to_sql`), not by the text.
