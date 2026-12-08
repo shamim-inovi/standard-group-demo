@@ -27,7 +27,9 @@ class StockPicking(models.Model):
             user = (order.user_id if order else False) or picking.user_id or self.env.user
             for document in documents:
                 summary = self.env._("Upload: %s", document.name)
-                if document.optional:
+                if document.core:
+                    summary = self.env._("Upload (C&F report): %s", document.name)
+                elif document.optional:
                     summary = self.env._("Upload (optional): %s", document.name)
                 picking.activity_schedule(
                     'mail.mail_activity_data_upload_document', summary=summary,

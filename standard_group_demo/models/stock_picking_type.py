@@ -2,6 +2,14 @@ from datetime import timedelta
 
 from odoo import api, fields, models
 
+# the C&F agent's reports per import step (client-confirmed, 4 Dec 2026): the core documents
+SG_CF_REPORTS = {
+    'standard_group_demo.pkg_picking_type_import_ship': ('Vessel Report',),
+    'standard_group_demo.pkg_picking_type_import_discharge': ('Berthing Report',),
+    'standard_group_demo.pkg_picking_type_import_customs': ('Clearance Report',),
+    'standard_group_demo.pkg_picking_type_import_release': ('Delivery Report', 'Truck Report'),
+}
+
 # documents asked only for some Incoterms: who insures, who ships (by the first words of the name)
 SG_DOCUMENT_INCOTERMS = {
     'marine insurance': ('CFR', 'CPT', 'FOB', 'FCA', 'EXW', 'FAS'),
@@ -12,7 +20,7 @@ class SgDocumentRequirement(models.Model):
     """A document an operation type asks for: an Upload Document activity on its transfers"""
     _name = 'sg.document.requirement'
     _description = 'Document to Upload on an Operation Type'
-    _order = 'picking_type_id, sequence, id'
+    _order = 'picking_type_id, core desc, sequence, id'
 
     picking_type_id = fields.Many2one('stock.picking.type', required=True, ondelete='cascade', index=True)
     sequence = fields.Integer(default=10)
@@ -21,6 +29,7 @@ class SgDocumentRequirement(models.Model):
         'account.incoterms', string='Only for Incoterms',
         help="Asked only when the purchase order has one of these Incoterms (e.g. the marine insurance in "
              "CFR or FOB, where the buyer insures). Empty: always.")
+    core = fields.Boolean(help="A core document (the C&F agent's reports): shown first and marked in the activity")
     optional = fields.Boolean(help="Asked, but the transfer can go on without it (the activity says optional)")
     date_reference = fields.Selection([
         ('start', "Step start (the previous step done)"),
@@ -68,9 +77,28 @@ class StockPickingType(models.Model):
             for sequence, name in enumerate(n.strip() for n in picking_type.sg_document_names.splitlines()):
                 if not name:
                     continue
-                vals = {'name': name, 'sequence': sequence}
+                # all optional until the client says which are mandatory (fix list Q-15)
+                vals = {'name': name, 'sequence': sequence, 'optional': True}
                 for prefix, codes in SG_DOCUMENT_INCOTERMS.items():
                     if name.lower().startswith(prefix):
                         vals['incoterm_ids'] = [fields.Command.set(Incoterm.search([('code', 'in', codes)]).ids)]
                 lines.append(fields.Command.create(vals))
             picking_type.sg_document_ids = lines
+
+    @api.model
+    def _sg_seed_cf_reports(self):
+        """Every update: the C&F agent's reports on their import steps, core and first; added when
+        missing (by name), so a line edited in Odoo stays as it is"""
+        Requirement = self.env['sg.document.requirement'].sudo()
+        for xmlid, names in SG_CF_REPORTS.items():
+            picking_type = self.env.ref(xmlid, raise_if_not_found=False)
+            if not picking_type:
+                continue
+            first = min(picking_type.sg_document_ids.mapped('sequence') or [10]) - len(names)
+            for index, name in enumerate(names):
+                line = picking_type.sg_document_ids.filtered(lambda d: d.name.strip().lower() == name.lower())
+                if line:
+                    line.filtered(lambda d: not d.core).core = True
+                else:
+                    Requirement.create({'picking_type_id': picking_type.id, 'name': name, 'core': True,
+                                        'optional': True, 'sequence': first + index})

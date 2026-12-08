@@ -8,10 +8,11 @@
             <group name="second" position="after">
                 <group string="Documents to Upload">
                     <field name="sg_document_ids" nolabel="1" colspan="2">
-                        <list editable="bottom">
+                        <list editable="bottom" decoration-bf="core">
                             <field name="sequence" widget="handle"/>
                             <field name="name"/>
                             <field name="incoterm_ids" widget="many2many_tags" options="{'no_create': True}"/>
+                            <field name="core" widget="boolean_toggle"/>
                             <field name="optional"/>
                             <field name="date_reference"/>
                             <field name="days"/>

@@ -1,0 +1,177 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- NEW-03: the truck manifest (Customs Release & Dispatch) and its check at the Gate Entry -->
+    <record id="view_sg_import_truck_dispatch_form" model="ir.ui.view">
+        <field name="name">sg.import.truck.dispatch.form</field>
+        <field name="model">sg.import.truck</field>
+        <field name="arch" type="xml">
+            <form string="Truck">
+                <header>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="name"/>
+                            <field name="challan_no"/>
+                            <field name="dispatch_date"/>
+                        </group>
+                        <group>
+                            <field name="driver_name"/>
+                            <field name="driver_mobile" widget="phone"/>
+                            <field name="attachment_ids" widget="many2many_binary"/>
+                        </group>
+                    </group>
+                    <field name="picking_id" invisible="1"/>
+                    <field name="line_ids" readonly="state != 'dispatched'">
+                        <list editable="bottom">
+                            <field name="product_ids_allowed" column_invisible="1"/>
+                            <field name="product_id" domain="[('id', 'in', product_ids_allowed)]" options="{'no_create': True}"/>
+                            <field name="lot_id" optional="show" options="{'no_create': True}"/>
+                            <field name="qty" sum="Total"/>
+                            <field name="uom_id"/>
+                            <field name="reels" sum="Total"/>
+                        </list>
+                    </field>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_sg_import_truck_gate_form" model="ir.ui.view">
+        <field name="name">sg.import.truck.gate.form</field>
+        <field name="model">sg.import.truck</field>
+        <field name="priority">20</field>
+        <field name="arch" type="xml">
+            <form string="Truck at the Gate">
+                <header>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="name" readonly="1"/>
+                            <field name="challan_no" readonly="1"/>
+                            <field name="driver_name" readonly="1"/>
+                            <field name="driver_mobile" readonly="1"/>
+                            <field name="attachment_ids" widget="many2many_binary" readonly="1"/>
+                        </group>
+                        <group>
+                            <field name="arrival_date" readonly="state in ('checked_ok', 'mismatch')"/>
+                            <field name="not_arrived" readonly="state in ('checked_ok', 'mismatch')"/>
+                            <field name="damaged" readonly="state in ('checked_ok', 'mismatch')"/>
+                            <field name="condition_note" readonly="state in ('checked_ok', 'mismatch')"/>
+                            <field name="photo_ids" widget="many2many_binary" readonly="state in ('checked_ok', 'mismatch')"/>
+                            <field name="mismatch_report_id" invisible="not mismatch_report_id"/>
+                        </group>
+                    </group>
+                    <field name="line_ids" readonly="state in ('checked_ok', 'mismatch') or not_arrived">
+                        <list editable="bottom" create="0" delete="0"
+                              decoration-danger="difference_qty != 0 or difference_reels != 0">
+                            <field name="product_id" readonly="1"/>
+                            <field name="lot_id" optional="show" readonly="1"/>
+                            <field name="qty" string="Manifest" readonly="1" sum="Total"/>
+                            <field name="actual_qty" sum="Total"/>
+                            <field name="uom_id"/>
+                            <field name="difference_qty" sum="Total"/>
+                            <field name="reels" string="Reels (manifest)" readonly="1" sum="Total"/>
+                            <field name="actual_reels" sum="Total"/>
+                        </list>
+                    </field>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_picking_form_sg_trucks" model="ir.ui.view">
+        <field name="name">stock.picking.form.sg.trucks</field>
+        <field name="model">stock.picking</field>
+        <field name="inherit_id" ref="stock.view_picking_form"/>
+        <field name="arch" type="xml">
+            <field name="origin" position="after">
+                <field name="sg_is_release" invisible="1"/>
+                <field name="sg_is_gate" invisible="1"/>
+                <field name="sg_cf_agent_id" invisible="not sg_cf_agent_id"/>
+            </field>
+            <page name="operations" position="after">
+                <page string="Trucks" name="sg_trucks" invisible="not sg_is_release">
+                    <div class="alert alert-warning mb-2" role="alert" invisible="not sg_truck_warning">
+                        <field name="sg_truck_warning" nolabel="1"/>
+                    </div>
+                    <field name="sg_truck_ids" context="{'form_view_ref': 'standard_group_demo.view_sg_import_truck_dispatch_form'}">
+                        <list>
+                            <field name="name"/>
+                            <field name="challan_no"/>
+                            <field name="driver_name"/>
+                            <field name="driver_mobile" optional="show"/>
+                            <field name="dispatch_date"/>
+                            <field name="qty_total" sum="Total"/>
+                            <field name="reels_total" sum="Total"/>
+                            <field name="gate_picking_id" optional="show"/>
+                            <field name="state" widget="badge" decoration-success="state == 'checked_ok'"
+                                   decoration-danger="state == 'mismatch'" decoration-info="state == 'arrived'"/>
+                        </list>
+                    </field>
+                </page>
+                <page string="Trucks" name="sg_gate_trucks" invisible="not sg_is_gate or not sg_gate_truck_ids">
+                    <field name="sg_gate_truck_ids" readonly="state in ('done', 'cancel')"
+                           context="{'form_view_ref': 'standard_group_demo.view_sg_import_truck_gate_form'}">
+                        <list create="0" delete="0" decoration-danger="state == 'mismatch'" decoration-success="state == 'checked_ok'">
+                            <field name="name"/>
+                            <field name="challan_no" optional="show"/>
+                            <field name="driver_name" optional="hide"/>
+                            <field name="qty_total" string="Manifest" sum="Total"/>
+                            <field name="actual_qty_total" sum="Total"/>
+                            <field name="reels_total" string="Reels" sum="Total"/>
+                            <field name="actual_reels_total" sum="Total"/>
+                            <field name="arrival_date"/>
+                            <field name="state" widget="badge" decoration-success="state == 'checked_ok'"
+                                   decoration-danger="state == 'mismatch'" decoration-info="state == 'arrived'"/>
+                            <button name="action_arrived" type="object" string="Arrived" icon="check"
+                                    invisible="state != 'dispatched'"/>
+                            <button name="action_check" type="object" string="Check Truck" class="btn-primary"
+                                    invisible="state not in ('dispatched', 'arrived')"/>
+                            <button name="action_reset" type="object" string="Check Again"
+                                    invisible="state not in ('checked_ok', 'mismatch') or parent.state in ('done', 'cancel')"/>
+                        </list>
+                    </field>
+                </page>
+            </page>
+        </field>
+    </record>
+
+    <record id="view_picking_tree_sg_trucks" model="ir.ui.view">
+        <field name="name">stock.picking.list.sg.trucks</field>
+        <field name="model">stock.picking</field>
+        <field name="inherit_id" ref="stock.vpicktree"/>
+        <field name="arch" type="xml">
+            <field name="origin" position="after">
+                <field name="sg_truck_mismatch" column_invisible="1"/>
+                <field name="sg_truck_status" optional="show" widget="badge"
+                       decoration-danger="sg_truck_mismatch" decoration-info="not sg_truck_mismatch"/>
+            </field>
+        </field>
+    </record>
+
+    <record id="view_picking_search_sg_trucks" model="ir.ui.view">
+        <field name="name">stock.picking.search.sg.trucks</field>
+        <field name="model">stock.picking</field>
+        <field name="inherit_id" ref="stock.view_picking_internal_search"/>
+        <field name="arch" type="xml">
+            <filter name="backorder" position="after">
+                <filter name="sg_truck_mismatch" string="Shipments with mismatch" domain="[('sg_truck_mismatch', '=', True)]"/>
+            </filter>
+        </field>
+    </record>
+
+    <record id="view_purchase_order_form_sg_cf_agent" model="ir.ui.view">
+        <field name="name">purchase.order.form.sg.cf.agent</field>
+        <field name="model">purchase.order</field>
+        <field name="inherit_id" ref="purchase.purchase_order_form"/>
+        <field name="arch" type="xml">
+            <field name="partner_ref" position="after">
+                <field name="sg_cf_agent_id" options="{'no_create': True}"/>
+            </field>
+        </field>
+    </record>
+</odoo>

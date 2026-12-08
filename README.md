@@ -146,7 +146,7 @@ Automatic Currency Rates** to keep it up to date.
   Entry Slip. The lists are set again on every update (edit them in the data file).
 - **Bond license: only against an LC** (20.0.2.44.0): a PO with an LC Type (LC at sight or
   usance, local or foreign supplier) is checked at confirmation and deducted; a usual purchase
-  (no LC Type) is not. On the import route the deduction is at Customs Release.
+  (no LC Type) is not. The deduction is at the Storage step, into WH/Stock (20.0.2.62.0, NEW-09).
 
 ### Quality checks (WH/Quality Control)
 
@@ -413,3 +413,32 @@ Odoo creates the accounts after the module data loads, so set these by hand:
   `bd_proforma_invoice` (200 x 25 + 10 loose).
 - A new database names the warehouse after the company too (the company is renamed after the
   import data ran).
+
+## standard_group_demo 20.0.2.62.0 (NEW-09)
+
+- The bond license is deducted when the goods are stored into WH/Stock: *Deduct Bond License* on
+  the main warehouse's Storage operation type (set on every update), off on Customs Release &
+  Dispatch (`standardmh_bond_license` 20.0.1.4.0 makes the step the company's choice).
+
+## standard_group_demo 20.0.2.63.0 (NEW-03: C&F reports, truck manifest, gate check)
+
+- **C&F reports**: the documents of the import steps have a *Core* flag, shown first and marked
+  in the activity ("Upload (C&F report): ..."): Vessel Report (Shipment on Board), Berthing
+  Report (Port Discharge), Clearance Report (Customs Assessment), Delivery Report and Truck
+  Report (Customs Release & Dispatch). Added on every update when missing (by name). Every import
+  document is optional until the client says which are mandatory (Q-15; migration 20.0.2.63.0).
+- **C&F Agent** on the PO (partners tagged *C&F Agent*: Halishahar C&F Agency, Karnaphuli
+  Clearing & Forwarding), shown on the import transfers.
+- **Truck manifest** (`sg.import.truck`, `models/sg_import_truck.py`): the Trucks tab of the
+  Customs Release & Dispatch transfer: truck no., driver and mobile, C&F challan, dispatch time,
+  truck report, goods (product, lot / reel, quantity, reels / packages). The trucks carry no more
+  than the transfer (an error), less is a warning (more trucks may follow).
+- **Gate check**: the dispatch done, its trucks are on the Trucks tab of the Gate Entry. Per
+  truck: Arrived, then the received quantity and reels per line, Did Not Arrive, Damage Noted,
+  condition and photos; **Check Truck**: as on the manifest = Checked OK, else Mismatch: the Gate
+  Mismatch Report (PDF) on the gate entry (so in the PO's Documents folder) and its chatter, and
+  an email (template *Import: Gate Mismatch Report*) to the C&F agent, the PO's buyer and the
+  Procurement Managers. Validate asks for every truck checked and receives what the trucks
+  brought (per lot when the manifest gives it): less, Odoo's backorder question. The differences
+  stay on the truck lines (`difference_qty`, `difference_reels`) for the claim (NEW-05).
+- Transfers list: a *Trucks* column (trucks, arrived, mismatch); filter *Shipments with mismatch*.

@@ -77,6 +77,12 @@ An Odoo 20 Enterprise demo for **Standard Group**, a Bangladesh corrugated carto
   `bond_deduct` on the warehouse's Storage type, set on every update, off on Customs Release).
   Each import step asks for its documents: `stock.picking.type.sg_document_names` (20.0.2.45.0),
   an Upload Document activity per line when the transfer's moves are confirmed.
+  NEW-03 (standard_group_demo 20.0.2.63.0, `models/sg_import_truck.py`): C&F reports as Core
+  document lines (`_sg_seed_cf_reports`, all import documents optional until Q-15), PO
+  `sg_cf_agent_id` (tag C&F Agent), truck manifest `sg.import.truck` on Customs Release, checked
+  at the Gate Entry (Check Truck: OK or mismatch PDF + email to C&F, buyer, Procurement
+  Managers); Validate takes the trucks' received quantities. In tests Odoo renders reports as
+  HTML (`force_report_rendering` for a real PDF); attachments take `raw` bytes, not `datas`.
 - Lot numbers per variant (standard_group_demo 20.0.2.46.0, `models/product.py`): `lot_code` on
   products (KPR, STA, INK, WIR) and attribute values (Liner L, Fluting F); `product.product.
   lot_sequence_id` stored per variant (prefix KPR-L-150-42-, padding 5), so Generate Lots fills it.

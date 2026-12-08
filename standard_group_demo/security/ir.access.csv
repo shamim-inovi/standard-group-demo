@@ -1,3 +1,7 @@
 id,name,model_id,group_id/id,operation,domain
 access_sg_document_requirement_user,access.sg.document.requirement.user,sg.document.requirement,base.group_user,r,
 access_sg_document_requirement_manager,access.sg.document.requirement.manager,sg.document.requirement,stock.group_stock_manager,crud,
+access_sg_import_truck_user,access.sg.import.truck.user,sg.import.truck,stock.group_stock_user,crud,
+access_sg_import_truck_line_user,access.sg.import.truck.line.user,sg.import.truck.line,stock.group_stock_user,crud,
+access_sg_import_truck_purchase,access.sg.import.truck.purchase,sg.import.truck,purchase.group_purchase_user,r,
+access_sg_import_truck_line_purchase,access.sg.import.truck.line.purchase,sg.import.truck.line,purchase.group_purchase_user,r,

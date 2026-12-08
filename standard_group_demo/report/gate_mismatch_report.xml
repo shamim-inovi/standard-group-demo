@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- NEW-03: a truck's manifest against what reached the gate (made by Check Truck) -->
+    <record id="action_report_gate_mismatch" model="ir.actions.report">
+        <field name="name">Gate Mismatch Report</field>
+        <field name="model">sg.import.truck</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">standard_group_demo.report_gate_mismatch</field>
+        <field name="print_report_name">'Gate Mismatch - %s' % object.name</field>
+        <field name="binding_model_id" ref="model_sg_import_truck"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <template id="report_gate_mismatch">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="web.external_layout">
+                    <t t-set="o" t-value="o.with_context(lang=o.company_id.partner_id.lang)"/>
+                    <div class="page">
+                        <h2 class="mb-0">Gate Mismatch Report</h2>
+                        <div class="fs-5 mb-3">Truck <span t-out="o.name"/>,
+                            <span t-out="o.gate_picking_id.name"/></div>
+                        <table class="table table-sm table-borderless mb-3" style="font-size: 0.95em;">
+                            <tr>
+                                <td class="text-muted">Purchase Order</td><td t-out="o.purchase_id.name or ''"/>
+                                <td class="text-muted">Supplier</td><td t-out="o.purchase_id.partner_id.name or ''"/>
+                            </tr>
+                            <tr>
+                                <td class="text-muted">Dispatch</td><td t-out="o.picking_id.name"/>
+                                <td class="text-muted">C&amp;F Agent</td><td t-out="o.cf_agent_id.name or ''"/>
+                            </tr>
+                            <tr>
+                                <td class="text-muted">C&amp;F Challan</td><td t-out="o.challan_no or ''"/>
+                                <td class="text-muted">Driver</td>
+                                <td><t t-out="o.driver_name or ''"/> <t t-if="o.driver_mobile">(<t t-out="o.driver_mobile"/>)</t></td>
+                            </tr>
+                            <tr>
+                                <td class="text-muted">Dispatched</td><td><span t-out="o.dispatch_date" t-options="{'widget': 'datetime'}"/></td>
+                                <td class="text-muted">Arrived</td>
+                                <td><t t-if="o.not_arrived"><strong class="text-danger">Did not arrive</strong></t>
+                                    <span t-else="" t-out="o.arrival_date" t-options="{'widget': 'datetime'}"/></td>
+                            </tr>
+                        </table>
+                        <table class="table table-sm o_main_table">
+                            <thead>
+                                <tr>
+                                    <th>Product</th><th>Lot / Reel</th>
+                                    <th class="text-end">Manifest</th><th class="text-end">Received</th>
+                                    <th class="text-end">Difference</th>
+                                    <th class="text-end">Reels (manifest)</th><th class="text-end">Reels (received)</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="o.line_ids" t-as="line">
+                                    <td t-out="line.product_id.display_name"/>
+                                    <td t-out="line.lot_id.name or ''"/>
+                                    <td class="text-end"><span t-field="line.qty"/> <span t-out="line.uom_id.name"/></td>
+                                    <td class="text-end"><span t-field="line.actual_qty"/> <span t-out="line.uom_id.name"/></td>
+                                    <td t-attf-class="text-end {{ 'text-danger fw-bold' if line.difference_qty else '' }}"><span t-field="line.difference_qty"/></td>
+                                    <td class="text-end" t-out="line.reels"/>
+                                    <td t-attf-class="text-end {{ 'text-danger fw-bold' if line.difference_reels else '' }}" t-out="line.actual_reels"/>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <div t-if="o.damaged" class="mb-2"><strong>Damage noted:</strong> <span t-out="o.condition_note or ''"/></div>
+                        <div t-elif="o.condition_note" class="mb-2"><strong>Condition:</strong> <span t-out="o.condition_note"/></div>
+                        <div t-if="o.photo_ids" class="mb-2"><strong>Photos:</strong>
+                            <span t-out="', '.join(o.photo_ids.mapped('name'))"/></div>
+                        <div class="row mt-5">
+                            <div class="col-4 text-center"><div class="border-top pt-1">Gate / Security</div></div>
+                            <div class="col-4 text-center"><div class="border-top pt-1">Store</div></div>
+                            <div class="col-4 text-center"><div class="border-top pt-1">C&amp;F Agent</div></div>
+                        </div>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+</odoo>

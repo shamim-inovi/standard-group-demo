@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- NEW-03: the C&F agent's reports (vessel, berthing, clearance, delivery, truck) as the core
+         documents of the import steps, the C&F agents tagged (the PO's C&F Agent), the gate
+         mismatch email (to the C&F agent and the procurement team) -->
+    <function model="stock.picking.type" name="_sg_seed_cf_reports"/>
+
+    <record id="pkg_partner_category_cf_agent" model="res.partner.category">
+        <field name="name">C&amp;F Agent</field>
+    </record>
+    <function model="res.partner" name="write">
+        <value eval="[ref('pkg_vendor_halishahar_cnf'), ref('pkg_vendor_karnaphuli_clearing')]"/>
+        <value eval="{'category_id': [Command.link(ref('pkg_partner_category_cf_agent'))]}"/>
+    </function>
+
+    <record id="mail_template_gate_mismatch" model="mail.template">
+        <field name="name">Import: Gate Mismatch Report</field>
+        <field name="model_id" ref="model_sg_import_truck"/>
+        <field name="subject">Gate mismatch: truck {{ object.name }}, {{ object.gate_picking_id.name }} ({{ object.purchase_id.name or '' }}) - {{ object.company_id.name }}</field>
+        <field name="email_from">{{ (object.company_id.email_formatted or user.email_formatted) }}</field>
+        <field name="auto_delete" eval="False"/>
+        <field name="body_html" type="html">
+<div style="margin: 0px; padding: 0px; font-size: 13px;">
+    <p>Dear all,</p>
+    <p>
+        Truck <strong t-out="object.name or ''"/> (C&amp;F challan <t t-out="object.challan_no or '-'"/>) of
+        <t t-out="object.purchase_id.name or ''"/> did not match its truck manifest at our gate entry
+        <t t-out="object.gate_picking_id.name or ''"/>.
+    </p>
+    <table border="1" cellpadding="4" style="border-collapse: collapse; font-size: 12px;">
+        <tr><th>Product</th><th>Lot / Reel</th><th>Manifest</th><th>Received</th><th>Difference</th><th>Reels (manifest / received)</th></tr>
+        <tr t-foreach="object.line_ids" t-as="line">
+            <td t-out="line.product_id.display_name or ''"/>
+            <td t-out="line.lot_id.name or ''"/>
+            <td style="text-align: right;"><t t-out="line.qty"/> <t t-out="line.uom_id.name or ''"/></td>
+            <td style="text-align: right;"><t t-out="line.actual_qty"/> <t t-out="line.uom_id.name or ''"/></td>
+            <td style="text-align: right;"><t t-out="line.difference_qty"/></td>
+            <td style="text-align: right;"><t t-out="line.reels"/> / <t t-out="line.actual_reels"/></td>
+        </tr>
+    </table>
+    <p t-if="object.not_arrived"><strong>The truck did not arrive.</strong></p>
+    <p t-if="object.damaged">Damage noted: <t t-out="object.condition_note or ''"/></p>
+    <p>The Gate Mismatch Report is attached. Please let us know the reason and the next step.</p>
+    <p>Regards,<br/><t t-out="object.company_id.name or ''"/></p>
+</div>
+        </field>
+    </record>
+</odoo>

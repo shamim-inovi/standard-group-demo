@@ -43,7 +43,7 @@ the CS/portal code belong to the other developer: leave them alone.
 - [ ] **Step 4: PO approval, supplier PI, import LC (NEW-01).**
       Source: `docs/standardmh/02_Prompt_NEW-01_PO_Approval_Supplier_PI_Import_LC.md`.
       Plan first; it must reuse the CS approval-step design in `deemed_vendor_portal`.
-- [ ] **Step 5: C&F reports, truck manifest, gate cross-check (NEW-03).**
+- [x] **Step 5: C&F reports, truck manifest, gate cross-check (NEW-03).** ✅ 2026-12-08
       Source: `docs/standardmh/05_Prompt_NEW-03_CF_Reports_Truck_Manifest.md`.
       Plan first. Confirmed by the client.
 - [ ] **Step 6: Damage / short claim (NEW-05).**
@@ -63,3 +63,9 @@ the CS/portal code belong to the other developer: leave them alone.
   or push rules), a flagged step skips goods deducted earlier, returns after Storage give the
   balance back (standardmh_bond_license 20.0.1.4.0); the demo flags the warehouse's Storage and
   unflags Customs Release (standard_group_demo 20.0.2.62.0). Tests: 27 bond + 5 demo pass.
+- 2026-12-08, Step 5 (NEW-03): C&F reports as core document lines (all import documents optional
+  until Q-15), C&F Agent on the PO, truck manifest on Customs Release & Dispatch, Check Truck at
+  the Gate Entry (OK / mismatch: PDF on the gate entry, email to the C&F agent, buyer and
+  Procurement Managers), gate validated with the trucks' quantities (backorder for the rest),
+  Trucks column and "Shipments with mismatch" filter (standard_group_demo 20.0.2.63.0).
+  Tests: 7 truck tests + bond/import tests pass (41); screens checked in headless Chrome.

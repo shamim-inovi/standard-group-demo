@@ -8,7 +8,7 @@ Odoo.sh production build.
     """,
     'author': "Shamim Hossen",
     'category': 'Hidden',
-    'version': '20.0.2.62.0',
+    'version': '20.0.2.63.0',
     'license': 'LGPL-3',
     'depends': [
         'contacts',
@@ -72,6 +72,11 @@ Odoo.sh production build.
         'data/pkg_deemed_export_data.xml',
         # Goods Receipt Note: the receipts' Print button
         'report/grn_report.xml',
+        # the truck manifest and the gate's check: mismatch report (PDF), the trucks' views
+        'report/gate_mismatch_report.xml',
+        'views/sg_import_truck_views.xml',
+        # C&F reports (core documents), C&F agents, the gate mismatch email (after the report)
+        'data/pkg_cf_data.xml',
         # operation types: the documents to upload (an activity for each, on every transfer)
         'views/stock_picking_type_views.xml',
         # lot numbers per variant: Lot Code on products and attribute values
