@@ -1,0 +1,59 @@
+# Claude Code: StandardMH task runner
+
+You are working in the `deemed-export-business` repo (Odoo 20, branch `20.0`). The user asks you to "do the next step". Follow this file.
+
+## In the standard-group-demo repo
+
+This file was copied from the store repo (`deemed-export-business`). Here the modules are:
+`deemed_vendor_portal` = `VendorBid`; `deemed_proforma_lc` and `deemed_bd_localization` =
+`bd_proforma_invoice`; `deemed_export_business` = `standard_group_demo`; `deemed_bond_license` =
+`standardmh_bond_license`; NEW-01 = `standardmh_import_lc`; `deemed_carton_estimation` =
+`carton_estimation`; `deemed_order_documents` = `order_document_folder`; `deemed_price_margin` =
+`sale_price_margin`. Import work (IMP rows, NEW-09, NEW-03, NEW-05) is done on branch
+`feature/import-receipt` and committed there, not merged into `20.0`. CRM, sales, PI, Mushak and
+the CS/portal code belong to the other developer: leave them alone.
+
+## Rules
+
+1. Read `docs/standardmh/00_README_Run_Order.md` once for context (module map, background).
+2. Find the **first unchecked step** in the checklist below and do **only that step**. Never start the next step in the same session.
+3. Each step points to a source file. Read it fully and follow it. Where it says "plan first" or "report first", stop and wait for the user's OK before changing code.
+4. Do not build anything from Fix List Part B or Part C unless a step below says so.
+5. Change only the custom modules in this repo. Never edit Odoo core. Do not touch `docs/` except this checklist.
+6. When the step is done:
+   - run the tests of the modules you changed (and any you can run without a database setup); say plainly which tests you could not run;
+   - bump the version in each changed module's `__manifest__.py`, and update its README if behaviour changed;
+   - tick the step in the checklist below, with the date and a one-line summary of what changed;
+   - in `01_Fix_List.md`, append ` ✅ done YYYY-MM-DD` to the ID cell of every row you finished (e.g. `| CRM-01 ✅ done 2026-12-05 |`), and `⏸ partly` where only part is done, with a short reason in the Expected behaviour cell. For Part C items, mark the NEW-xx row the same way;
+   - show the user the list of changed files and a suggested commit message;
+   - **do not commit or push.** The user reviews and commits.
+7. If something in a source file conflicts with the code you find, or is unclear, ask. Do not guess.
+8. Items marked **[config]** are database settings, not code. List them for the user at the end of the step, as a short "do this in the database" checklist.
+
+## Checklist
+
+- [ ] **Step 1: Fix List, Part A, High priority only.**
+      Source: `docs/standardmh/01_Fix_List.md`, Part A, rows with priority **High**.
+      Make a short plan grouped by module, then implement.
+- [ ] **Step 2: Fix List, Part A, Medium and Low.**
+      Source: `docs/standardmh/01_Fix_List.md`, the remaining Part A rows.
+- [ ] **Step 3: Bond deduction check (NEW-09).**
+      Source: `docs/standardmh/03_Prompt_NEW-09_Bond_Deduction_Check.md`.
+      Report your finding first, then fix after the user's OK.
+- [ ] **Step 4: PO approval, supplier PI, import LC (NEW-01).**
+      Source: `docs/standardmh/02_Prompt_NEW-01_PO_Approval_Supplier_PI_Import_LC.md`.
+      Plan first; it must reuse the CS approval-step design in `deemed_vendor_portal`.
+- [ ] **Step 5: C&F reports, truck manifest, gate cross-check (NEW-03).**
+      Source: `docs/standardmh/05_Prompt_NEW-03_CF_Reports_Truck_Manifest.md`.
+      Plan first. Confirmed by the client.
+- [ ] **Step 6: Damage / short claim (NEW-05).**
+      Source: `docs/standardmh/04_Prompt_NEW-05_Damage_Short_Claim.md`.
+      Plan first. Confirmed by the client. Use the gate mismatch data from Step 5 as a claim source, in addition to QC failure.
+
+## Log
+
+(Add one line per finished step: date, step, summary, modules changed.)
+
+- 2026-12-08, Step 1/2 (import part): IMP-01 to IMP-09 were already done on 2026-12-04 (commit
+  8c0365b: VendorBid, standard_group_demo, standardmh_bond_license); checked in the code and
+  marked in `01_Fix_List.md`. The CRM/SAL/PRC rows were not checked here.
