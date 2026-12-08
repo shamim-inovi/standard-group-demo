@@ -37,7 +37,7 @@ the CS/portal code belong to the other developer: leave them alone.
       Make a short plan grouped by module, then implement.
 - [ ] **Step 2: Fix List, Part A, Medium and Low.**
       Source: `docs/standardmh/01_Fix_List.md`, the remaining Part A rows.
-- [ ] **Step 3: Bond deduction check (NEW-09).**
+- [x] **Step 3: Bond deduction check (NEW-09).** ✅ 2026-12-08: deducted at Storage, not at customs release.
       Source: `docs/standardmh/03_Prompt_NEW-09_Bond_Deduction_Check.md`.
       Report your finding first, then fix after the user's OK.
 - [ ] **Step 4: PO approval, supplier PI, import LC (NEW-01).**
@@ -57,3 +57,9 @@ the CS/portal code belong to the other developer: leave them alone.
 - 2026-12-08, Step 1/2 (import part): IMP-01 to IMP-09 were already done on 2026-12-04 (commit
   8c0365b: VendorBid, standard_group_demo, standardmh_bond_license); checked in the code and
   marked in `01_Fix_List.md`. The CRM/SAL/PRC rows were not checked here.
+- 2026-12-08, Step 3 (NEW-09): the bond license was deducted at Customs Release & Dispatch (the
+  only flagged type; On Sea and Road Transit are transit, the later steps carry no PO line). Now
+  `bond_deduct` is the company's choice of step, the receipt defers to a later flagged step (moves
+  or push rules), a flagged step skips goods deducted earlier, returns after Storage give the
+  balance back (standardmh_bond_license 20.0.1.4.0); the demo flags the warehouse's Storage and
+  unflags Customs Release (standard_group_demo 20.0.2.62.0). Tests: 27 bond + 5 demo pass.

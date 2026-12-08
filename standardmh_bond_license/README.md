@@ -19,18 +19,23 @@ Odoo 20 Enterprise, depends on `purchase_stock` and `mail`.
 - **Receipt** (`stock.move._action_done`): a done move of a purchase line, from outside into an
   internal location, is deducted from the item of the active license valid on the move date
   (several: the one ending first, with a note on the receipt). Product unit converted to the
-  license unit (not convertible: an error). Multi-step receipts: only the first step (vendor to
-  Input) counts.
+  license unit (not convertible: an error). Multi-step receipts without a flagged step: only the
+  first step (vendor to Input) counts.
 - **Orders under bond** (20.0.1.3.0): `purchase.order._bond_applies()` (every order here) decides
   which orders are checked at confirmation, committed and deducted; `standard_group_demo` narrows
   it to orders against an LC. Committed = ordered - deducted (not - received: on an import route
   the goods leave the vendor long before the deduction).
-- **Import route** (20.0.1.2.0): an operation type with **Deduct Bond License** (`bond_deduct`,
-  internal types) deducts when its transfer is done, for the purchase line its move chain starts
-  with (customs release, before the goods reach the factory). The receipt from the vendor goes
-  to a transit location (on sea), which never counts.
-- **Vendor return**: a done move from stock to a vendor location, for a purchase, gives the
-  quantity back to the item the original receipt was deducted from.
+- **Deduction point** (20.0.1.4.0): an operation type with **Deduct Bond License**
+  (`bond_deduct`, internal types) deducts when its transfer is done, for the purchase line its
+  move chain starts with. The company chooses the step: the warehouse's Storage (into stock), an
+  import route's customs release... Goods deducted once: the receipt from the vendor does not
+  deduct when a later step of the goods is flagged (the next moves already made, else the push
+  rules from its destination), and a flagged step does not deduct goods an earlier step deducted
+  already (a flag moved while goods were on the way). A receipt to a transit location (on sea)
+  never counts.
+- **Vendor return**: a done move from stock to a vendor location, for a purchase (the returned
+  move's chain: a Storage step too), gives the quantity back to the item the original move was
+  deducted from.
 - **No license**: a licensed product received when no active license covers the date is not
   deducted; a note on the receipt and an activity for the bond responsible. The receipt is not
   blocked.
@@ -69,3 +74,10 @@ opening and adjustments, sets the settings. Receipt and return deductions are sy
 ## Changes 20.0.1.3.1
 
 - The Bond License column on every step of a receipt, the import's internal steps included.
+
+## Changes 20.0.1.4.0
+
+- The deduction point is the company's choice (NEW-09): `bond_deduct` on any internal step,
+  e.g. Storage into WH/Stock; no deduction at the receipt when a later step deducts, none at the
+  flagged step after an earlier deduction; vendor returns after a Storage step give the balance
+  back.

@@ -70,9 +70,11 @@ An Odoo 20 Enterprise demo for **Standard Group**, a Bangladesh corrugated carto
   on every update): receive/QC/store, pick/pack/deliver, pick components/manufacture/store.
 - Import route (standard_group_demo 20.0.2.44.0, `data/pkg_import_route_data.xml`,
   `models/purchase_order.py`): foreign supplier's PO > Shipment on Board (Import/On Sea) > Port
-  Discharge > Customs Assessment > Customs Release & Dispatch (bond deducted, `bond_deduct` on the
-  operation type) > Gate Entry (WH/Input) > QC > Store. Bond license only for POs against an LC
-  (`lc_type`, `_bond_applies`, standardmh_bond_license 20.0.1.3.0).
+  Discharge > Customs Assessment > Customs Release & Dispatch (bond deducted
+  before NEW-09) > Gate Entry (WH/Input) > QC > Store. Bond license only for POs against an LC
+  (`lc_type`, `_bond_applies`, standardmh_bond_license 20.0.1.3.0), deducted at the Storage step
+  into WH/Stock (NEW-09, standardmh_bond_license 20.0.1.4.0, standard_group_demo 20.0.2.62.0:
+  `bond_deduct` on the warehouse's Storage type, set on every update, off on Customs Release).
   Each import step asks for its documents: `stock.picking.type.sg_document_names` (20.0.2.45.0),
   an Upload Document activity per line when the transfer's moves are confirmed.
 - Lot numbers per variant (standard_group_demo 20.0.2.46.0, `models/product.py`): `lot_code` on

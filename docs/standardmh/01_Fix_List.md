@@ -106,4 +106,4 @@ Odoo 20 prototype (database `shamim-inovi-standard-group-demo`) for StandardMH G
 | NEW-06 | Supplier portal document upload | Included in NEW-01 (supplier uploads CI, B/L, PL, CoO on the import LC section of its PO). |
 | NEW-07 | C&F agent portal | Portal user type "C&F Agent": sees its assigned shipments, uploads port and customs documents, updates status. |
 | NEW-08 | Landed cost auto-link | On a C&F/transport bill, selecting the PO or shipment pre-fills the landed cost with the right transfer. |
-| NEW-09 | Bond licence deduction check (prompt: `docs/standardmh/03_Prompt_NEW-09_Bond_Deduction_Check.md`) | Confirm that the balance reduces when goods reach WH/Stock (for example 580,000 kg → 560,000 kg for BL/CTG/2026/0457). Build it if missing. |
+| NEW-09 ✅ done 2026-12-08 (`standardmh_bond_license` 20.0.1.4.0, `standard_group_demo` 20.0.2.62.0) | Bond licence deduction check (prompt: `docs/standardmh/03_Prompt_NEW-09_Bond_Deduction_Check.md`) | Confirm that the balance reduces when goods reach WH/Stock (for example 580,000 kg → 560,000 kg for BL/CTG/2026/0457). Build it if missing. |

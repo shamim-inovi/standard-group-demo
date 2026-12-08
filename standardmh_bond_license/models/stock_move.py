@@ -38,19 +38,59 @@ class StockMove(models.Model):
         return origins.purchase_line_id.sorted('id')[:1]
 
     def _bond_is_receipt(self):
-        """Received from outside into stock, against a purchase order; or, on an import route, the
-        step whose operation type deducts the bond license (customs release)"""
+        """Received from outside into stock, against a purchase order; or, on a multi-step or
+        import route, the step whose operation type deducts the bond license (Deduct Bond
+        License: customs release, storage...). Goods deducted once: not at the receipt when a
+        later step deducts, not at the flagged step when an earlier one did already."""
         self.ensure_one()
         if self.picking_type_id.bond_deduct:
             purchase_line = self._bond_purchase_line()
-            return bool(purchase_line) and purchase_line.order_id._bond_applies()
+            return bool(purchase_line) and purchase_line.order_id._bond_applies() \
+                and not self._bond_deducted_before()
         return bool(self.purchase_line_id) and self.location_dest_usage == 'internal' \
-            and self.location_usage not in ('internal', 'transit') and self.purchase_line_id.order_id._bond_applies()
+            and self.location_usage not in ('internal', 'transit') and self.purchase_line_id.order_id._bond_applies() \
+            and not self._bond_deducted_later()
+
+    def _bond_deducted_before(self):
+        """A move earlier in the chain was deducted already (the receipt, or a step flagged before
+        the flag moved)"""
+        self.ensure_one()
+        origins = self.browse(self._rollup_move_origs()) - self
+        return bool(origins) and bool(self.env['bond.license.deduction'].sudo().search_count(
+            [('move_id', 'in', origins.ids), ('type', '=', 'receipt')], limit=1))
+
+    def _bond_deducted_later(self):
+        """A later step of the goods deducts the bond license: a next move already made (its
+        operation type), or the push rules from this move's destination (the next steps are made
+        one at a time, when the previous one is done)"""
+        self.ensure_one()
+        dests = self.browse(self._rollup_move_dests()) - self
+        if any(dests.picking_type_id.mapped('bond_deduct')):
+            return True
+        Rule = self.env['stock.rule'].sudo()
+        location = self.location_dest_id
+        seen = set()
+        while location and location.id not in seen:
+            seen.add(location.id)
+            rule = Rule._get_push_rule(self, location, self.route_ids, location.warehouse_id)
+            if not rule:
+                return False
+            if rule.picking_type_id.bond_deduct:
+                return True
+            location = rule.location_dest_id
+        return False
+
+    def _bond_return_purchase_line(self):
+        """The purchase line a returned move came from (through its chain: a storage step)"""
+        self.ensure_one()
+        return self.purchase_line_id or (
+            self.origin_returned_move_id._bond_purchase_line() if self.origin_returned_move_id
+            else self.env['purchase.order.line'])
 
     def _bond_is_vendor_return(self):
         """Sent back from stock to the vendor, for a purchase"""
         self.ensure_one()
-        purchase_line = self.purchase_line_id or self.origin_returned_move_id.purchase_line_id
+        purchase_line = self._bond_return_purchase_line()
         return self.location_usage == 'internal' and self.location_dest_usage == 'supplier' \
             and bool(purchase_line) and purchase_line.order_id._bond_applies()
 
@@ -89,7 +129,7 @@ class StockMove(models.Model):
                 continue
             product_uom = move.product_id.uom_id
             qty_product = move.uom_id._compute_quantity(move.quantity, product_uom, round=False)
-            purchase_line = move._bond_purchase_line() or move.origin_returned_move_id.purchase_line_id
+            purchase_line = move._bond_return_purchase_line() if kind == 'return' else move._bond_purchase_line()
             vals_list.append({
                 'line_id': line.id,
                 'date': date,

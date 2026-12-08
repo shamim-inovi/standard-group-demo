@@ -137,12 +137,16 @@ class ResCompany(models.Model):
 
     def _sg_setup_import_data(self):
         """Every update (pkg_import_route_data.xml): the warehouse named after the company (not
-        "My Company"), the landed costs numbered LDC/ (LC is the Letter of Credit here), and no
-        purchased raw material planned with another product's BoM in the MPS"""
+        "My Company"), the landed costs numbered LDC/ (LC is the Letter of Credit here), no
+        purchased raw material planned with another product's BoM in the MPS, and the bond license
+        deducted when the goods are stored into WH/Stock (StandardMH's rule: the Storage step,
+        neither the receipt nor the import's customs release)"""
         for company in self.sudo():
             for warehouse in self.env['stock.warehouse'].sudo().search([('company_id', '=', company.id)]):
                 if warehouse.name in ('My Company', 'YourCompany', 'Standard Group'):
                     warehouse.name = company.name
+                if warehouse.store_type_id and not warehouse.store_type_id.bond_deduct:
+                    warehouse.store_type_id.bond_deduct = True
         for sequence in self.env['ir.sequence'].sudo().search([('code', '=', 'stock.landed.cost')]):
             if (sequence.prefix or '').startswith('LC/'):
                 sequence.prefix = 'LDC/' + sequence.prefix[3:]

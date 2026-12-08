@@ -40,6 +40,10 @@ class TestBondLicense(TransactionCase):
         })
         cls.license.action_activate()
         cls.liner_item, cls.starch_item = cls.license.line_ids
+        # deducted at the receipt from the vendor, whatever step a module made deduct (the Storage
+        # of standard_group_demo's warehouse): the deduction point tests flag their own step
+        cls.env['stock.picking.type'].with_context(active_test=False).search(
+            [('bond_deduct', '=', True)]).bond_deduct = False
         # every order under bond here, whatever another module narrows it to (standard_group_demo:
         # orders against an LC), except the ones marked NO-BOND
         cls.startClassPatcher(patch.object(
@@ -307,3 +311,95 @@ class TestBondLicense(TransactionCase):
         self._receive(po.picking_ids)
         self.assertFalse(self.env['bond.license.deduction'].search([('purchase_id', '=', po.id)]))
         self.assertEqual(self.liner_item.used_qty, 0)
+
+    # ---- B. deduction point: a step of a multi-step route (NEW-09) -------------------------
+
+    def _three_step(self, flag_storage=True):
+        """A warehouse receiving in 3 steps (Input > Quality Control > Stock), its Storage step
+        deducting the bond license"""
+        warehouse = self.env['stock.warehouse'].create({
+            'name': 'Bonded WH', 'code': 'BWH', 'reception_steps': 'three_steps', 'company_id': self.company.id})
+        warehouse.store_type_id.bond_deduct = flag_storage
+        return warehouse
+
+    def _po_to(self, warehouse, product, qty, uom=None):
+        po = self._po(product, qty, uom=uom, confirm=False)
+        po.picking_type_id = warehouse.in_type_id
+        po.with_context(bond_limit_confirmed=True).button_confirm()
+        return po
+
+    def _next_step(self, picking):
+        """The transfer the next step of the goods is in (made when the previous one is done)"""
+        return picking.move_ids.move_dest_ids.picking_id.filtered(lambda p: p.state not in ('done', 'cancel'))
+
+    def _to_storage(self, warehouse, po):
+        """Receipt and quality control done: the storage transfer"""
+        receipt = self._receive(po.picking_ids)
+        qc = self._next_step(receipt)
+        self.assertEqual(qc.picking_type_id, warehouse.qc_type_id)
+        self._receive(qc)
+        storage = self._next_step(qc)
+        self.assertEqual(storage.picking_type_id, warehouse.store_type_id)
+        return storage
+
+    def test_deducted_at_storage(self):
+        """Nothing at the receipt nor at quality control; at Storage the quantity, in the item's
+        unit, with the storage transfer as the source"""
+        warehouse = self._three_step()
+        po = self._po_to(warehouse, self.starch, 750)
+        storage = self._to_storage(warehouse, po)
+        self.assertFalse(self.starch_item.deduction_ids, "not before the storage")
+        self.assertAlmostEqual(self.starch_item.remaining_qty, 2)
+        self._receive(storage)
+        deduction = self.starch_item.deduction_ids
+        self.assertEqual(len(deduction), 1)
+        self.assertEqual((deduction.type, deduction.picking_id, deduction.purchase_id), ('receipt', storage, po))
+        self.assertAlmostEqual(deduction.qty, 0.75, msg="750 kg as tonnes")
+        self.assertAlmostEqual(self.starch_item.remaining_qty, 1.25)
+
+    def test_partial_storage(self):
+        warehouse = self._three_step()
+        po = self._po_to(warehouse, self.liner, 500)
+        storage = self._to_storage(warehouse, po)
+        self._receive(storage, 200)
+        self.assertEqual(self.liner_item.used_qty, 200, "only what was stored")
+        backorder = self.env['stock.picking'].search([('backorder_id', '=', storage.id)])
+        self.assertTrue(backorder)
+        self._receive(backorder)
+        self.assertEqual(self.liner_item.used_qty, 500)
+        self.assertEqual(len(self.liner_item.deduction_ids), 2)
+
+    def test_return_after_storage(self):
+        """Sent back to the vendor from stock: the balance comes back to the same item"""
+        warehouse = self._three_step()
+        po = self._po_to(warehouse, self.liner, 400)
+        storage = self._receive(self._to_storage(warehouse, po))
+        returned = storage._create_return()
+        vendor_location = self.env.ref('stock.stock_location_suppliers')
+        returned.location_dest_id = vendor_location
+        returned.move_ids.write({'location_dest_id': vendor_location.id, 'product_uom_qty': 150})
+        self._receive(returned, 150)
+        back = self.liner_item.deduction_ids.filtered(lambda d: d.type == 'return')
+        self.assertEqual((back.qty, back.purchase_id), (-150, po))
+        self.assertEqual(self.liner_item.used_qty, 250)
+
+    def test_no_flag_deducts_at_receipt(self):
+        """Without a flagged step, a multi-step receipt still deducts at the receipt from the vendor"""
+        warehouse = self._three_step(flag_storage=False)
+        po = self._po_to(warehouse, self.liner, 300)
+        receipt = self._receive(po.picking_ids)
+        self.assertEqual(self.liner_item.deduction_ids.picking_id, receipt)
+        self._receive(self._next_step(receipt))
+        self.assertEqual(self.liner_item.used_qty, 300, "once")
+
+    def test_flag_after_an_earlier_deduction(self):
+        """Goods deducted at the receipt before the storage step was flagged: not again at Storage"""
+        warehouse = self._three_step(flag_storage=False)
+        po = self._po_to(warehouse, self.liner, 300)
+        receipt = self._receive(po.picking_ids)
+        qc = self._next_step(receipt)
+        warehouse.store_type_id.bond_deduct = True
+        self._receive(qc)
+        self._receive(self._next_step(qc))
+        self.assertEqual(self.liner_item.deduction_ids.picking_id, receipt)
+        self.assertEqual(self.liner_item.used_qty, 300)

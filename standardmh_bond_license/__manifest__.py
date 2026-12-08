@@ -1,6 +1,6 @@
 {
     'name': 'Bond License',
-    'version': '20.0.1.3.1',
+    'version': '20.0.1.4.0',
     'summary': 'Customs bond licenses: permitted raw material quantities, deducted on receipt',
     'description': """
 Bond licenses of a deemed exporter (Bangladesh): each license permits a quantity of some raw
