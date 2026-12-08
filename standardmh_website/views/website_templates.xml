@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- The website's default footer (website.footer_custom) without Odoo's sample content (the
+         "+1 555" phone, info@yourcompany, the About-us text, "#" links): the supplier portal's
+         links, a short company text and the company's own contact. One xpath on the footer's
+         div only, so it still applies to a footer edited in the website editor (Odoo copies
+         this view under each website's copy of footer_custom); another footer template chosen in
+         the editor deactivates footer_custom, and this view with it. -->
+    <template id="sg_website_footer" inherit_id="website.footer_custom" name="StandardMH Group Footer">
+        <xpath expr="//div[@id='footer']" position="replace">
+            <div id="footer" class="oe_structure oe_structure_solo border text-break" t-ignore="true" t-if="not no_footer"
+                 style="--box-border-left-width: 0px; --box-border-right-width: 0px;">
+                <!-- sudo: the public user cannot read the company's partner (address, email, phone) -->
+                <t t-set="sg_company" t-value="website.company_id.sudo()"/>
+                <section class="s_text_block pt40 pb16" data-snippet="s_text_block" data-name="Container">
+                    <div class="container">
+                        <div class="row">
+                            <div class="col-lg-3 pt24 pb24">
+                                <h5>Supplier Portal</h5>
+                                <ul class="list-unstyled">
+                                    <li><a href="/">Home</a></li>
+                                    <li><a href="/supplies/register">Become a Supplier</a></li>
+                                    <li><a href="/my/supplies">Purchase Requisitions</a></li>
+                                    <li><a href="/my">My Account</a></li>
+                                    <li><a href="/contactus">Contact us</a></li>
+                                </ul>
+                            </div>
+                            <div class="col-lg-5 pt24 pb24">
+                                <h5>About <t t-out="sg_company.name"/></h5>
+                                <p>A Bangladesh maker of corrugated cartons for the export garment industry, supplying
+                                    its buyers against back-to-back LC. Our kraft paper and consumables come from mills
+                                    in Bangladesh and abroad: suppliers register here, quote on our purchase
+                                    requisitions and follow their orders online.</p>
+                            </div>
+                            <div class="col-lg-4 pt24 pb24">
+                                <h5>Connect with us</h5>
+                                <ul class="list-unstyled">
+                                    <li t-if="sg_company.city">
+                                        <i class="oi oi-filled oi-fw me-2" data-icon="location_on"/>
+                                        <span t-out="', '.join(filter(None, [sg_company.street, sg_company.street2, sg_company.city, sg_company.zip, sg_company.country_id.name]))"/>
+                                    </li>
+                                    <li t-if="sg_company.email">
+                                        <i class="oi oi-filled oi-fw me-2" data-icon="mail"/>
+                                        <a t-att-href="'mailto:%s' % sg_company.email" t-out="sg_company.email"/>
+                                    </li>
+                                    <li t-if="sg_company.phone">
+                                        <i class="oi oi-filled oi-fw me-2" data-icon="phone"/>
+                                        <a t-att-href="'tel:%s' % sg_company.phone"><span class="o_force_ltr" t-out="sg_company.phone"/></a>
+                                    </li>
+                                    <li><i class="oi oi-filled oi-fw me-2" data-icon="chat_bubble"/><a href="/contactus">Contact us</a></li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </xpath>
+    </template>
+
+    <!-- The header's phone / email (website.header_text_element): the company's, not Odoo's sample
+         "+1 555-555-5556" and info@yourcompany -->
+    <template id="sg_website_header_contact" inherit_id="website.header_text_element" name="StandardMH Group Header Contact">
+        <xpath expr="//li" position="before">
+            <t t-set="sg_company" t-value="website.company_id.sudo()"/>
+        </xpath>
+        <xpath expr="//t[@t-elif=&quot;_txt_elt_content == 'phone_mail'&quot;]" position="replace">
+            <t t-elif="_txt_elt_content == 'phone_mail'">
+                <div t-attf-class="s_text_block #{_div_class}" data-name="Text">
+                    <a t-if="sg_company.phone" t-att-href="'tel:%s' % sg_company.phone" class="nav-link o_nav-link_secondary">
+                        <small><i class="oi oi-1x oi-fw oi-filled me-1" data-icon="phone"/> <span class="o_force_ltr" t-out="sg_company.phone"/></small>
+                    </a>
+                    <a t-if="sg_company.email" t-att-href="'mailto:%s' % sg_company.email" class="nav-link o_nav-link_secondary">
+                        <small><i class="oi oi-1x oi-fw oi-filled me-1" data-icon="mail"/> <t t-out="sg_company.email"/></small>
+                    </a>
+                </div>
+            </t>
+        </xpath>
+        <xpath expr="//t[@t-elif=&quot;_txt_elt_content == 'mail'&quot;]" position="replace">
+            <t t-elif="_txt_elt_content == 'mail'">
+                <div t-if="sg_company.email" t-attf-class="s_text_block #{_div_class}" data-name="Text">
+                    <a t-att-href="'mailto:%s' % sg_company.email" class="nav-link o_nav-link_secondary">
+                        <small><i class="oi oi-1x oi-fw oi-filled me-1" data-icon="mail"/> <t t-out="sg_company.email"/></small>
+                    </a>
+                </div>
+            </t>
+        </xpath>
+        <xpath expr="//t[@t-elif=&quot;_txt_elt_content == 'mail_stretched'&quot;]" position="replace">
+            <t t-elif="_txt_elt_content == 'mail_stretched'">
+                <div t-if="sg_company.phone" t-attf-class="s_text_block #{_div_class}" data-name="Text">
+                    <a t-att-href="'tel:%s' % sg_company.phone" class="nav-link o_nav-link_secondary p-2 o_navlink_background_hover d-flex align-items-center h-100 text-reset">
+                        <i class="oi oi-1x oi-fw oi-filled me-1" data-icon="phone"/>
+                        <span class="o_force_ltr"><small t-out="sg_company.phone"/></span>
+                    </a>
+                </div>
+            </t>
+        </xpath>
+        <xpath expr="//li/t[@t-else='']" position="replace">
+            <t t-else="">
+                <div t-if="sg_company.phone" t-attf-class="s_text_block #{_div_class}" data-name="Text">
+                    <a t-att-href="'tel:%s' % sg_company.phone" class="nav-link o_nav-link_secondary p-2">
+                        <i class="oi oi-1x oi-fw oi-filled me-1" data-icon="phone"/>
+                        <span class="o_force_ltr"><small t-out="sg_company.phone"/></span>
+                    </a>
+                </div>
+            </t>
+        </xpath>
+    </template>
+
+    <!-- the StandardMH Group logo on the company and its websites while they have Odoo's sample -->
+    <function model="res.company" name="_sg_setup_website" eval="[[ref('base.main_company')]]"/>
+</odoo>

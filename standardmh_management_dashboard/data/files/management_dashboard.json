@@ -1,0 +1,1522 @@
+{
+ "version": "19.3.10",
+ "sheets": [
+  {
+   "id": "dashboard_sheet_id",
+   "name": "Dashboard",
+   "colNumber": 26,
+   "rowNumber": 150,
+   "rows": {},
+   "cols": {
+    "0": {
+     "size": 136
+    }
+   },
+   "merges": [],
+   "cells": {},
+   "styles": {},
+   "formats": {},
+   "borders": {},
+   "conditionalFormats": [],
+   "dataValidationRules": [],
+   "figures": [
+    {
+     "id": "kpi-0",
+     "tag": "chart",
+     "width": 242,
+     "height": 107,
+     "col": 0,
+     "row": 0,
+     "offset": {
+      "x": 0,
+      "y": 11
+     },
+     "data": {
+      "type": "scorecard",
+      "title": {
+       "text": "Open Pipeline",
+       "bold": true,
+       "color": "#01666B",
+       "align": "left"
+      },
+      "keyValue": "KPIs!B2",
+      "baselineMode": "text",
+      "baseline": "KPIs!C2",
+      "baselineColorUp": "#434343",
+      "baselineColorDown": "#434343",
+      "background": "",
+      "humanize": true,
+      "chartId": "kpi-0"
+     }
+    },
+    {
+     "id": "kpi-1",
+     "tag": "chart",
+     "width": 242,
+     "height": 107,
+     "col": 0,
+     "row": 0,
+     "offset": {
+      "x": 252,
+      "y": 11
+     },
+     "data": {
+      "type": "scorecard",
+      "title": {
+       "text": "Open Opportunities",
+       "bold": true,
+       "color": "#01666B",
+       "align": "left"
+      },
+      "keyValue": "KPIs!B3",
+      "baselineMode": "text",
+      "baseline": "KPIs!C3",
+      "baselineColorUp": "#434343",
+      "baselineColorDown": "#434343",
+      "background": "",
+      "humanize": true,
+      "chartId": "kpi-1"
+     }
+    },
+    {
+     "id": "kpi-2",
+     "tag": "chart",
+     "width": 242,
+     "height": 107,
+     "col": 0,
+     "row": 0,
+     "offset": {
+      "x": 504,
+      "y": 11
+     },
+     "data": {
+      "type": "scorecard",
+      "title": {
+       "text": "Open Export LCs",
+       "bold": true,
+       "color": "#01666B",
+       "align": "left"
+      },
+      "keyValue": "KPIs!B4",
+      "baselineMode": "text",
+      "baseline": "KPIs!C4",
+      "baselineColorUp": "#434343",
+      "baselineColorDown": "#434343",
+      "background": "",
+      "humanize": true,
+      "chartId": "kpi-2"
+     }
+    },
+    {
+     "id": "kpi-3",
+     "tag": "chart",
+     "width": 242,
+     "height": 107,
+     "col": 0,
+     "row": 0,
+     "offset": {
+      "x": 756,
+      "y": 11
+     },
+     "data": {
+      "type": "scorecard",
+      "title": {
+       "text": "Export LCs Due in 30d",
+       "bold": true,
+       "color": "#01666B",
+       "align": "left"
+      },
+      "keyValue": "KPIs!B5",
+      "baselineMode": "text",
+      "baseline": "KPIs!C5",
+      "baselineColorUp": "#434343",
+      "baselineColorDown": "#434343",
+      "background": "",
+      "humanize": true,
+      "chartId": "kpi-3"
+     }
+    },
+    {
+     "id": "kpi-4",
+     "tag": "chart",
+     "width": 242,
+     "height": 107,
+     "col": 0,
+     "row": 0,
+     "offset": {
+      "x": 0,
+      "y": 128
+     },
+     "data": {
+      "type": "scorecard",
+      "title": {
+       "text": "Open Import LCs",
+       "bold": true,
+       "color": "#01666B",
+       "align": "left"
+      },
+      "keyValue": "KPIs!B6",
+      "baselineMode": "text",
+      "baseline": "KPIs!C6",
+      "baselineColorUp": "#434343",
+      "baselineColorDown": "#434343",
+      "background": "",
+      "humanize": true,
+      "chartId": "kpi-4"
+     }
+    },
+    {
+     "id": "kpi-5",
+     "tag": "chart",
+     "width": 242,
+     "height": 107,
+     "col": 0,
+     "row": 0,
+     "offset": {
+      "x": 252,
+      "y": 128
+     },
+     "data": {
+      "type": "scorecard",
+      "title": {
+       "text": "Import LCs Due in 30d",
+       "bold": true,
+       "color": "#01666B",
+       "align": "left"
+      },
+      "keyValue": "KPIs!B7",
+      "baselineMode": "text",
+      "baseline": "KPIs!C7",
+      "baselineColorUp": "#434343",
+      "baselineColorDown": "#434343",
+      "background": "",
+      "humanize": true,
+      "chartId": "kpi-5"
+     }
+    },
+    {
+     "id": "kpi-6",
+     "tag": "chart",
+     "width": 242,
+     "height": 107,
+     "col": 0,
+     "row": 0,
+     "offset": {
+      "x": 504,
+      "y": 128
+     },
+     "data": {
+      "type": "scorecard",
+      "title": {
+       "text": "Bond Items Low",
+       "bold": true,
+       "color": "#01666B",
+       "align": "left"
+      },
+      "keyValue": "KPIs!B8",
+      "baselineMode": "text",
+      "baseline": "KPIs!C8",
+      "baselineColorUp": "#434343",
+      "baselineColorDown": "#434343",
+      "background": "",
+      "humanize": true,
+      "chartId": "kpi-6"
+     }
+    },
+    {
+     "id": "kpi-7",
+     "tag": "chart",
+     "width": 242,
+     "height": 107,
+     "col": 0,
+     "row": 0,
+     "offset": {
+      "x": 756,
+      "y": 128
+     },
+     "data": {
+      "type": "scorecard",
+      "title": {
+       "text": "Supplier On-Time",
+       "bold": true,
+       "color": "#01666B",
+       "align": "left"
+      },
+      "keyValue": "KPIs!B9",
+      "baselineMode": "text",
+      "baseline": "KPIs!C9",
+      "baselineColorUp": "#434343",
+      "baselineColorDown": "#434343",
+      "background": "",
+      "humanize": true,
+      "chartId": "kpi-7"
+     }
+    },
+    {
+     "id": "kpi-8",
+     "tag": "chart",
+     "width": 242,
+     "height": 107,
+     "col": 0,
+     "row": 0,
+     "offset": {
+      "x": 0,
+      "y": 245
+     },
+     "data": {
+      "type": "scorecard",
+      "title": {
+       "text": "Price vs CS L1",
+       "bold": true,
+       "color": "#01666B",
+       "align": "left"
+      },
+      "keyValue": "KPIs!B10",
+      "baselineMode": "text",
+      "baseline": "KPIs!C10",
+      "baselineColorUp": "#434343",
+      "baselineColorDown": "#434343",
+      "background": "",
+      "humanize": true,
+      "chartId": "kpi-8"
+     }
+    },
+    {
+     "id": "kpi-9",
+     "tag": "chart",
+     "width": 242,
+     "height": 107,
+     "col": 0,
+     "row": 0,
+     "offset": {
+      "x": 252,
+      "y": 245
+     },
+     "data": {
+      "type": "scorecard",
+      "title": {
+       "text": "Orders to L1",
+       "bold": true,
+       "color": "#01666B",
+       "align": "left"
+      },
+      "keyValue": "KPIs!B11",
+      "baselineMode": "text",
+      "baseline": "KPIs!C11",
+      "baselineColorUp": "#434343",
+      "baselineColorDown": "#434343",
+      "background": "",
+      "humanize": true,
+      "chartId": "kpi-9"
+     }
+    },
+    {
+     "id": "kpi-10",
+     "tag": "chart",
+     "width": 242,
+     "height": 107,
+     "col": 0,
+     "row": 0,
+     "offset": {
+      "x": 504,
+      "y": 245
+     },
+     "data": {
+      "type": "scorecard",
+      "title": {
+       "text": "Open Claims",
+       "bold": true,
+       "color": "#01666B",
+       "align": "left"
+      },
+      "keyValue": "KPIs!B12",
+      "baselineMode": "text",
+      "baseline": "KPIs!C12",
+      "baselineColorUp": "#434343",
+      "baselineColorDown": "#434343",
+      "background": "",
+      "humanize": true,
+      "chartId": "kpi-10"
+     }
+    },
+    {
+     "id": "kpi-11",
+     "tag": "chart",
+     "width": 242,
+     "height": 107,
+     "col": 0,
+     "row": 0,
+     "offset": {
+      "x": 756,
+      "y": 245
+     },
+     "data": {
+      "type": "scorecard",
+      "title": {
+       "text": "Open Claims Value",
+       "bold": true,
+       "color": "#01666B",
+       "align": "left"
+      },
+      "keyValue": "KPIs!B13",
+      "baselineMode": "text",
+      "baseline": "KPIs!C13",
+      "baselineColorUp": "#434343",
+      "baselineColorDown": "#434343",
+      "background": "",
+      "humanize": true,
+      "chartId": "kpi-11"
+     }
+    },
+    {
+     "id": "car-pipeline",
+     "tag": "carousel",
+     "col": 0,
+     "row": 0,
+     "offset": {
+      "x": 0,
+      "y": 362
+     },
+     "width": 1000,
+     "height": 412,
+     "data": {
+      "title": {
+       "text": "Sales Pipeline by Stage",
+       "bold": true,
+       "fontSize": 21,
+       "color": "#01666B"
+      },
+      "chartDefinitions": {
+       "chart-pipeline": {
+        "type": "bar",
+        "title": {
+         "text": ""
+        },
+        "legendPosition": "none",
+        "humanize": true,
+        "stacked": false,
+        "axesDesign": {
+         "x": {
+          "title": {
+           "text": "Stage"
+          }
+         },
+         "y": {
+          "title": {
+           "text": "Expected Revenue"
+          }
+         }
+        },
+        "dataSource": {
+         "type": "odoo",
+         "metaData": {
+          "groupBy": [
+           "stage_id"
+          ],
+          "measure": "expected_revenue",
+          "order": "DESC",
+          "resModel": "crm.lead",
+          "mode": "bar"
+         },
+         "searchParams": {
+          "comparison": null,
+          "context": {},
+          "domain": [
+           [
+            "type",
+            "=",
+            "opportunity"
+           ],
+           [
+            "won_status",
+            "=",
+            "pending"
+           ]
+          ],
+          "groupBy": [
+           "stage_id"
+          ],
+          "orderBy": []
+         }
+        },
+        "dataSetStyles": {}
+       }
+      },
+      "items": [
+       {
+        "type": "chart",
+        "chartId": "chart-pipeline",
+        "title": "Graph"
+       },
+       {
+        "type": "carouselDataView",
+        "title": "Table",
+        "rangeData": {
+         "_sheetId": "pipeline",
+         "_zone": {
+          "top": 0,
+          "left": 0,
+          "bottom": 20,
+          "right": 2
+         }
+        }
+       }
+      ],
+      "fieldMatching": {}
+     }
+    },
+    {
+     "id": "car-export",
+     "tag": "carousel",
+     "col": 0,
+     "row": 0,
+     "offset": {
+      "x": 0,
+      "y": 784
+     },
+     "width": 495,
+     "height": 412,
+     "data": {
+      "title": {
+       "text": "Export LCs Due in 30 Days",
+       "bold": true,
+       "fontSize": 21,
+       "color": "#01666B"
+      },
+      "chartDefinitions": {},
+      "items": [
+       {
+        "type": "carouselDataView",
+        "title": "Table",
+        "rangeData": {
+         "_sheetId": "export_lcs",
+         "_zone": {
+          "top": 0,
+          "left": 0,
+          "bottom": 50,
+          "right": 5
+         }
+        }
+       }
+      ],
+      "fieldMatching": {}
+     }
+    },
+    {
+     "id": "car-import",
+     "tag": "carousel",
+     "col": 0,
+     "row": 0,
+     "offset": {
+      "x": 505,
+      "y": 784
+     },
+     "width": 495,
+     "height": 412,
+     "data": {
+      "title": {
+       "text": "Import LCs Due in 30 Days",
+       "bold": true,
+       "fontSize": 21,
+       "color": "#01666B"
+      },
+      "chartDefinitions": {},
+      "items": [
+       {
+        "type": "carouselDataView",
+        "title": "Table",
+        "rangeData": {
+         "_sheetId": "import_lcs",
+         "_zone": {
+          "top": 0,
+          "left": 0,
+          "bottom": 50,
+          "right": 5
+         }
+        }
+       }
+      ],
+      "fieldMatching": {}
+     }
+    },
+    {
+     "id": "car-bond",
+     "tag": "carousel",
+     "col": 0,
+     "row": 0,
+     "offset": {
+      "x": 0,
+      "y": 1206
+     },
+     "width": 1000,
+     "height": 412,
+     "data": {
+      "title": {
+       "text": "Bond Licence Balances",
+       "bold": true,
+       "fontSize": 21,
+       "color": "#01666B"
+      },
+      "chartDefinitions": {},
+      "items": [
+       {
+        "type": "carouselDataView",
+        "title": "Table",
+        "rangeData": {
+         "_sheetId": "bond",
+         "_zone": {
+          "top": 0,
+          "left": 0,
+          "bottom": 100,
+          "right": 7
+         }
+        }
+       }
+      ],
+      "fieldMatching": {}
+     }
+    },
+    {
+     "id": "car-ontime",
+     "tag": "carousel",
+     "col": 0,
+     "row": 0,
+     "offset": {
+      "x": 0,
+      "y": 1628
+     },
+     "width": 495,
+     "height": 412,
+     "data": {
+      "title": {
+       "text": "Supplier On-Time %",
+       "bold": true,
+       "fontSize": 21,
+       "color": "#01666B"
+      },
+      "chartDefinitions": {
+       "chart-ontime": {
+        "type": "bar",
+        "title": {
+         "text": ""
+        },
+        "legendPosition": "none",
+        "humanize": true,
+        "stacked": false,
+        "axesDesign": {
+         "x": {
+          "title": {
+           "text": "Vendor"
+          }
+         },
+         "y": {
+          "title": {
+           "text": "On-Time %"
+          }
+         }
+        },
+        "dataSource": {
+         "type": "odoo",
+         "metaData": {
+          "groupBy": [
+           "partner_id"
+          ],
+          "measure": "on_time_rate",
+          "order": "DESC",
+          "resModel": "vendor.delay.report",
+          "mode": "bar"
+         },
+         "searchParams": {
+          "comparison": null,
+          "context": {},
+          "domain": [
+           [
+            "qty_total",
+            ">",
+            0
+           ]
+          ],
+          "groupBy": [
+           "partner_id"
+          ],
+          "orderBy": []
+         }
+        },
+        "dataSetStyles": {}
+       }
+      },
+      "items": [
+       {
+        "type": "chart",
+        "chartId": "chart-ontime",
+        "title": "Graph"
+       }
+      ],
+      "fieldMatching": {}
+     }
+    },
+    {
+     "id": "car-price",
+     "tag": "carousel",
+     "col": 0,
+     "row": 0,
+     "offset": {
+      "x": 505,
+      "y": 1628
+     },
+     "width": 495,
+     "height": 412,
+     "data": {
+      "title": {
+       "text": "Price vs CS (L1)",
+       "bold": true,
+       "fontSize": 21,
+       "color": "#01666B"
+      },
+      "chartDefinitions": {},
+      "items": [
+       {
+        "type": "carouselDataView",
+        "title": "Table",
+        "rangeData": {
+         "_sheetId": "price_cs",
+         "_zone": {
+          "top": 0,
+          "left": 0,
+          "bottom": 30,
+          "right": 3
+         }
+        }
+       }
+      ],
+      "fieldMatching": {}
+     }
+    }
+   ],
+   "tables": [],
+   "areGridLinesVisible": true,
+   "isVisible": true,
+   "panes": {
+    "xSplit": 0,
+    "ySplit": 0
+   },
+   "headerGroups": {
+    "ROW": [],
+    "COL": []
+   },
+   "comments": {},
+   "backgroundColor": "#F9FAFB"
+  },
+  {
+   "id": "kpis",
+   "name": "KPIs",
+   "colNumber": 26,
+   "rowNumber": 120,
+   "rows": {},
+   "cols": {
+    "0": {
+     "size": 220
+    },
+    "1": {
+     "size": 140
+    },
+    "2": {
+     "size": 260
+    }
+   },
+   "merges": [],
+   "cells": {
+    "A1": "=_t(\"KPI\")",
+    "B1": "=_t(\"Value\")",
+    "C1": "=_t(\"Note\")",
+    "A2": "=_t(\"Open Pipeline\")",
+    "B2": "=IF(ISNUMBER(PIVOT.VALUE(1,\"expected_revenue:sum\")),PIVOT.VALUE(1,\"expected_revenue:sum\"),0)",
+    "C2": "=_t(\"expected revenue, BDT\")",
+    "A3": "=_t(\"Open Opportunities\")",
+    "B3": "=IF(ISNUMBER(PIVOT.VALUE(1,\"__count\")),PIVOT.VALUE(1,\"__count\"),0)",
+    "C3": "=_t(\"pending opportunities\")",
+    "A4": "=_t(\"Open Export LCs\")",
+    "B4": "=IF(ISNUMBER(PIVOT.VALUE(2,\"btb_lc_amount:sum_currency\")),PIVOT.VALUE(2,\"btb_lc_amount:sum_currency\"),0)",
+    "C4": "=_t(\"not paid yet, BDT\")",
+    "A5": "=_t(\"Export LCs Due in 30d\")",
+    "B5": "=IF(ISNUMBER(PIVOT.VALUE(3,\"btb_lc_amount:sum_currency\")),PIVOT.VALUE(3,\"btb_lc_amount:sum_currency\"),0)",
+    "C5": "=_t(\"maturing, BDT\")",
+    "A6": "=_t(\"Open Import LCs\")",
+    "B6": "=IF(ISNUMBER(PIVOT.VALUE(4,\"amount:sum_currency\")),PIVOT.VALUE(4,\"amount:sum_currency\"),0)",
+    "C6": "=_t(\"opened, not paid, BDT\")",
+    "A7": "=_t(\"Import LCs Due in 30d\")",
+    "B7": "=IF(ISNUMBER(PIVOT.VALUE(5,\"amount:sum_currency\")),PIVOT.VALUE(5,\"amount:sum_currency\"),0)",
+    "C7": "=_t(\"maturing, BDT\")",
+    "A8": "=_t(\"Bond Items Low\")",
+    "B8": "=IF(ISNUMBER(PIVOT.VALUE(6,\"__count\")),PIVOT.VALUE(6,\"__count\"),0)",
+    "C8": "=_t(\"under the low balance %\")",
+    "A9": "=_t(\"Supplier On-Time\")",
+    "B9": "=IF(ISNUMBER(PIVOT.VALUE(8,\"on_time_rate:sum\")),PIVOT.VALUE(8,\"on_time_rate:sum\"),0)/100",
+    "C9": "=_t(\"quantity on time\")",
+    "A10": "=_t(\"Price vs CS L1\")",
+    "B10": "=IF(ISNUMBER(PIVOT.VALUE(7,\"sg_price_vs_l1_pct:avg\")),PIVOT.VALUE(7,\"sg_price_vs_l1_pct:avg\"),0)/100",
+    "C10": "=_t(\"above the lowest offer\")",
+    "A11": "=_t(\"Orders to L1\")",
+    "B11": "=IF(ISNUMBER(PIVOT.VALUE(7,\"sg_is_l1:sum\")),PIVOT.VALUE(7,\"sg_is_l1:sum\"),0)&\" of \"&IF(ISNUMBER(PIVOT.VALUE(7,\"__count\")),PIVOT.VALUE(7,\"__count\"),0)",
+    "C11": "=_t(\"confirmed after a CS\")",
+    "A12": "=_t(\"Open Claims\")",
+    "B12": "=0",
+    "C12": "=_t(\"claims not installed yet\")",
+    "A13": "=_t(\"Open Claims Value\")",
+    "B13": "=0",
+    "C13": "=_t(\"claims not installed yet\")"
+   },
+   "styles": {},
+   "formats": {
+    "B2": 1,
+    "B3": 2,
+    "B4": 1,
+    "B5": 1,
+    "B6": 1,
+    "B7": 1,
+    "B8": 2,
+    "B9": 3,
+    "B10": 4,
+    "B12": 2,
+    "B13": 1
+   },
+   "borders": {},
+   "conditionalFormats": [],
+   "dataValidationRules": [],
+   "figures": [],
+   "tables": [],
+   "areGridLinesVisible": true,
+   "isVisible": true,
+   "panes": {
+    "xSplit": 0,
+    "ySplit": 1
+   },
+   "headerGroups": {
+    "ROW": [],
+    "COL": []
+   },
+   "comments": {}
+  },
+  {
+   "id": "pipeline",
+   "name": "Pipeline by Stage",
+   "colNumber": 26,
+   "rowNumber": 120,
+   "rows": {},
+   "cols": {
+    "0": {
+     "size": 130
+    },
+    "1": {
+     "size": 130
+    },
+    "2": {
+     "size": 130
+    }
+   },
+   "merges": [],
+   "cells": {
+    "A1": "=PIVOT(1)"
+   },
+   "styles": {},
+   "formats": {},
+   "borders": {},
+   "conditionalFormats": [],
+   "dataValidationRules": [],
+   "figures": [],
+   "tables": [],
+   "areGridLinesVisible": true,
+   "isVisible": true,
+   "panes": {
+    "xSplit": 0,
+    "ySplit": 1
+   },
+   "headerGroups": {
+    "ROW": [],
+    "COL": []
+   },
+   "comments": {}
+  },
+  {
+   "id": "export_lcs",
+   "name": "Export LCs Maturing",
+   "colNumber": 26,
+   "rowNumber": 120,
+   "rows": {},
+   "cols": {
+    "0": {
+     "size": 130
+    },
+    "1": {
+     "size": 130
+    },
+    "2": {
+     "size": 130
+    },
+    "3": {
+     "size": 130
+    },
+    "4": {
+     "size": 130
+    },
+    "5": {
+     "size": 130
+    }
+   },
+   "merges": [],
+   "cells": {
+    "A1": "=ODOO.LIST(1,50)"
+   },
+   "styles": {},
+   "formats": {},
+   "borders": {},
+   "conditionalFormats": [],
+   "dataValidationRules": [],
+   "figures": [],
+   "tables": [],
+   "areGridLinesVisible": true,
+   "isVisible": true,
+   "panes": {
+    "xSplit": 0,
+    "ySplit": 1
+   },
+   "headerGroups": {
+    "ROW": [],
+    "COL": []
+   },
+   "comments": {}
+  },
+  {
+   "id": "import_lcs",
+   "name": "Import LCs Maturing",
+   "colNumber": 26,
+   "rowNumber": 120,
+   "rows": {},
+   "cols": {
+    "0": {
+     "size": 130
+    },
+    "1": {
+     "size": 130
+    },
+    "2": {
+     "size": 130
+    },
+    "3": {
+     "size": 130
+    },
+    "4": {
+     "size": 130
+    },
+    "5": {
+     "size": 130
+    }
+   },
+   "merges": [],
+   "cells": {
+    "A1": "=ODOO.LIST(2,50)"
+   },
+   "styles": {},
+   "formats": {},
+   "borders": {},
+   "conditionalFormats": [],
+   "dataValidationRules": [],
+   "figures": [],
+   "tables": [],
+   "areGridLinesVisible": true,
+   "isVisible": true,
+   "panes": {
+    "xSplit": 0,
+    "ySplit": 1
+   },
+   "headerGroups": {
+    "ROW": [],
+    "COL": []
+   },
+   "comments": {}
+  },
+  {
+   "id": "bond",
+   "name": "Bond Licence Balances",
+   "colNumber": 26,
+   "rowNumber": 120,
+   "rows": {},
+   "cols": {
+    "0": {
+     "size": 130
+    },
+    "1": {
+     "size": 130
+    },
+    "2": {
+     "size": 130
+    },
+    "3": {
+     "size": 130
+    },
+    "4": {
+     "size": 130
+    },
+    "5": {
+     "size": 130
+    },
+    "6": {
+     "size": 130
+    },
+    "7": {
+     "size": 130
+    }
+   },
+   "merges": [],
+   "cells": {
+    "A1": "=ODOO.LIST(3,100)"
+   },
+   "styles": {},
+   "formats": {},
+   "borders": {},
+   "conditionalFormats": [],
+   "dataValidationRules": [],
+   "figures": [],
+   "tables": [],
+   "areGridLinesVisible": true,
+   "isVisible": true,
+   "panes": {
+    "xSplit": 0,
+    "ySplit": 1
+   },
+   "headerGroups": {
+    "ROW": [],
+    "COL": []
+   },
+   "comments": {}
+  },
+  {
+   "id": "price_cs",
+   "name": "Price vs CS",
+   "colNumber": 26,
+   "rowNumber": 120,
+   "rows": {},
+   "cols": {
+    "0": {
+     "size": 130
+    },
+    "1": {
+     "size": 130
+    },
+    "2": {
+     "size": 130
+    },
+    "3": {
+     "size": 130
+    }
+   },
+   "merges": [],
+   "cells": {
+    "A1": "=PIVOT(7)"
+   },
+   "styles": {},
+   "formats": {},
+   "borders": {},
+   "conditionalFormats": [],
+   "dataValidationRules": [],
+   "figures": [],
+   "tables": [],
+   "areGridLinesVisible": true,
+   "isVisible": true,
+   "panes": {
+    "xSplit": 0,
+    "ySplit": 1
+   },
+   "headerGroups": {
+    "ROW": [],
+    "COL": []
+   },
+   "comments": {}
+  }
+ ],
+ "styles": {},
+ "formats": {
+  "1": "#,##0",
+  "2": "0",
+  "3": "0%",
+  "4": "0.0%"
+ },
+ "borders": {},
+ "revisionId": "START_REVISION",
+ "uniqueFigureIds": true,
+ "settings": {
+  "locale": {
+   "name": "English (US)",
+   "code": "en_US",
+   "thousandsSeparator": ",",
+   "decimalSeparator": ".",
+   "dateFormat": "mm/dd/yyyy",
+   "timeFormat": "hh:mm:ss",
+   "formulaArgSeparator": ",",
+   "weekStart": 7
+  }
+ },
+ "pivots": {
+  "1": {
+   "type": "ODOO",
+   "id": "1",
+   "formulaId": "1",
+   "name": "Pipeline by Stage",
+   "model": "crm.lead",
+   "domain": [
+    [
+     "type",
+     "=",
+     "opportunity"
+    ],
+    [
+     "won_status",
+     "=",
+     "pending"
+    ]
+   ],
+   "context": {},
+   "measures": [
+    {
+     "id": "__count",
+     "fieldName": "__count"
+    },
+    {
+     "id": "expected_revenue:sum",
+     "fieldName": "expected_revenue",
+     "aggregator": "sum"
+    }
+   ],
+   "columns": [],
+   "rows": [
+    {
+     "fieldName": "stage_id"
+    }
+   ],
+   "sortedColumn": null,
+   "fieldMatching": {}
+  },
+  "2": {
+   "type": "ODOO",
+   "id": "2",
+   "formulaId": "2",
+   "name": "Open Export LCs",
+   "model": "sale.order",
+   "domain": [
+    [
+     "btb_lc_number",
+     "!=",
+     false
+    ],
+    [
+     "export_status",
+     "!=",
+     "paid"
+    ],
+    [
+     "state",
+     "=",
+     "sale"
+    ]
+   ],
+   "context": {},
+   "measures": [
+    {
+     "id": "__count",
+     "fieldName": "__count"
+    },
+    {
+     "id": "btb_lc_amount:sum_currency",
+     "fieldName": "btb_lc_amount",
+     "aggregator": "sum_currency"
+    }
+   ],
+   "columns": [],
+   "rows": [],
+   "sortedColumn": null,
+   "fieldMatching": {}
+  },
+  "3": {
+   "type": "ODOO",
+   "id": "3",
+   "formulaId": "3",
+   "name": "Export LCs Maturing",
+   "model": "sale.order",
+   "domain": [
+    [
+     "btb_lc_number",
+     "!=",
+     false
+    ],
+    [
+     "export_status",
+     "!=",
+     "paid"
+    ],
+    [
+     "state",
+     "=",
+     "sale"
+    ],
+    [
+     "sg_matures_soon",
+     "=",
+     true
+    ]
+   ],
+   "context": {},
+   "measures": [
+    {
+     "id": "__count",
+     "fieldName": "__count"
+    },
+    {
+     "id": "btb_lc_amount:sum_currency",
+     "fieldName": "btb_lc_amount",
+     "aggregator": "sum_currency"
+    }
+   ],
+   "columns": [],
+   "rows": [],
+   "sortedColumn": null,
+   "fieldMatching": {}
+  },
+  "4": {
+   "type": "ODOO",
+   "id": "4",
+   "formulaId": "4",
+   "name": "Open Import LCs",
+   "model": "purchase.import.lc",
+   "domain": [
+    [
+     "state",
+     "in",
+     [
+      "opened",
+      "docs_received",
+      "accepted"
+     ]
+    ]
+   ],
+   "context": {},
+   "measures": [
+    {
+     "id": "__count",
+     "fieldName": "__count"
+    },
+    {
+     "id": "amount:sum_currency",
+     "fieldName": "amount",
+     "aggregator": "sum_currency"
+    }
+   ],
+   "columns": [],
+   "rows": [],
+   "sortedColumn": null,
+   "fieldMatching": {}
+  },
+  "5": {
+   "type": "ODOO",
+   "id": "5",
+   "formulaId": "5",
+   "name": "Import LCs Maturing",
+   "model": "purchase.import.lc",
+   "domain": [
+    [
+     "state",
+     "in",
+     [
+      "opened",
+      "docs_received",
+      "accepted"
+     ]
+    ],
+    [
+     "sg_matures_soon",
+     "=",
+     true
+    ]
+   ],
+   "context": {},
+   "measures": [
+    {
+     "id": "__count",
+     "fieldName": "__count"
+    },
+    {
+     "id": "amount:sum_currency",
+     "fieldName": "amount",
+     "aggregator": "sum_currency"
+    }
+   ],
+   "columns": [],
+   "rows": [],
+   "sortedColumn": null,
+   "fieldMatching": {}
+  },
+  "6": {
+   "type": "ODOO",
+   "id": "6",
+   "formulaId": "6",
+   "name": "Bond Items Low Balance",
+   "model": "bond.license.line",
+   "domain": [
+    [
+     "license_id.state",
+     "=",
+     "active"
+    ],
+    [
+     "sg_low_balance",
+     "=",
+     true
+    ]
+   ],
+   "context": {},
+   "measures": [
+    {
+     "id": "__count",
+     "fieldName": "__count"
+    }
+   ],
+   "columns": [],
+   "rows": [],
+   "sortedColumn": null,
+   "fieldMatching": {}
+  },
+  "7": {
+   "type": "ODOO",
+   "id": "7",
+   "formulaId": "7",
+   "name": "Price vs CS by Vendor",
+   "model": "purchase.order",
+   "domain": [
+    [
+     "sg_cs_id",
+     "!=",
+     false
+    ],
+    [
+     "state",
+     "in",
+     [
+      "purchase",
+      "done"
+     ]
+    ]
+   ],
+   "context": {},
+   "measures": [
+    {
+     "id": "__count",
+     "fieldName": "__count"
+    },
+    {
+     "id": "sg_is_l1:sum",
+     "fieldName": "sg_is_l1",
+     "aggregator": "sum"
+    },
+    {
+     "id": "sg_price_vs_l1_pct:avg",
+     "fieldName": "sg_price_vs_l1_pct",
+     "aggregator": "avg"
+    }
+   ],
+   "columns": [],
+   "rows": [
+    {
+     "fieldName": "partner_id"
+    }
+   ],
+   "sortedColumn": null,
+   "fieldMatching": {}
+  },
+  "8": {
+   "type": "ODOO",
+   "id": "8",
+   "formulaId": "8",
+   "name": "On-Time Delivery",
+   "model": "vendor.delay.report",
+   "domain": [
+    [
+     "qty_total",
+     ">",
+     0
+    ]
+   ],
+   "context": {},
+   "measures": [
+    {
+     "id": "on_time_rate:sum",
+     "fieldName": "on_time_rate",
+     "aggregator": "sum"
+    }
+   ],
+   "columns": [],
+   "rows": [],
+   "sortedColumn": null,
+   "fieldMatching": {}
+  }
+ },
+ "pivotNextId": 9,
+ "lists": {
+  "1": {
+   "id": "1",
+   "name": "Export LCs Maturing in 30 Days",
+   "model": "sale.order",
+   "domain": [
+    [
+     "btb_lc_number",
+     "!=",
+     false
+    ],
+    [
+     "export_status",
+     "!=",
+     "paid"
+    ],
+    [
+     "state",
+     "=",
+     "sale"
+    ],
+    [
+     "sg_matures_soon",
+     "=",
+     true
+    ]
+   ],
+   "context": {},
+   "columns": [
+    {
+     "name": "name"
+    },
+    {
+     "name": "partner_id"
+    },
+    {
+     "name": "btb_lc_number"
+    },
+    {
+     "name": "btb_lc_amount"
+    },
+    {
+     "name": "maturity_date"
+    },
+    {
+     "name": "export_status"
+    }
+   ],
+   "orderBy": [
+    {
+     "name": "maturity_date",
+     "asc": true
+    }
+   ],
+   "fieldMatching": {},
+   "translateHeaders": true
+  },
+  "2": {
+   "id": "2",
+   "name": "Import LCs Maturing in 30 Days",
+   "model": "purchase.import.lc",
+   "domain": [
+    [
+     "state",
+     "in",
+     [
+      "opened",
+      "docs_received",
+      "accepted"
+     ]
+    ],
+    [
+     "sg_matures_soon",
+     "=",
+     true
+    ]
+   ],
+   "context": {},
+   "columns": [
+    {
+     "name": "name"
+    },
+    {
+     "name": "partner_id"
+    },
+    {
+     "name": "lc_number"
+    },
+    {
+     "name": "amount"
+    },
+    {
+     "name": "maturity_date"
+    },
+    {
+     "name": "state"
+    }
+   ],
+   "orderBy": [
+    {
+     "name": "maturity_date",
+     "asc": true
+    }
+   ],
+   "fieldMatching": {},
+   "translateHeaders": true
+  },
+  "3": {
+   "id": "3",
+   "name": "Bond Licence Balances",
+   "model": "bond.license.line",
+   "domain": [
+    [
+     "license_id.state",
+     "=",
+     "active"
+    ]
+   ],
+   "context": {},
+   "columns": [
+    {
+     "name": "license_id"
+    },
+    {
+     "name": "name"
+    },
+    {
+     "name": "uom_id"
+    },
+    {
+     "name": "permitted_qty"
+    },
+    {
+     "name": "used_qty"
+    },
+    {
+     "name": "remaining_qty"
+    },
+    {
+     "name": "remaining_pct"
+    },
+    {
+     "name": "sg_low_balance"
+    }
+   ],
+   "orderBy": [
+    {
+     "name": "remaining_pct",
+     "asc": true
+    }
+   ],
+   "fieldMatching": {},
+   "translateHeaders": true
+  }
+ },
+ "listNextId": 4,
+ "customTableStyles": {},
+ "namedRanges": [],
+ "globalFilters": [],
+ "odooLinkReferences": {}
+}
