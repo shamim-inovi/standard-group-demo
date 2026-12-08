@@ -8,7 +8,7 @@ Odoo.sh production build.
     """,
     'author': "Shamim Hossen",
     'category': 'Hidden',
-    'version': '20.0.2.63.0',
+    'version': '20.0.2.64.0',
     'license': 'LGPL-3',
     'depends': [
         'contacts',
@@ -30,6 +30,7 @@ Odoo.sh production build.
         'standardmh_import_lc',  # PO approval, supplier PI, import LC (in this repo)
         'quality_control',  # quality checks at WH/Quality Control (3-step receipt)
         'order_document_folder',  # a Documents folder per SO / PO with its files (in this repo)
+        'standardmh_purchase_claim',  # shortage / damage / quality claims to suppliers (in this repo)
     ],
     'data': [
         'security/ir.access.csv',
@@ -77,6 +78,8 @@ Odoo.sh production build.
         'views/sg_import_truck_views.xml',
         # C&F reports (core documents), C&F agents, the gate mismatch email (after the report)
         'data/pkg_cf_data.xml',
+        # claims (NEW-05): rejected location for failed checks, the claims in the Procurement menu
+        'data/pkg_claim_data.xml',
         # operation types: the documents to upload (an activity for each, on every transfer)
         'views/stock_picking_type_views.xml',
         # lot numbers per variant: Lot Code on products and attribute values

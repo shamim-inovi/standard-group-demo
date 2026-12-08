@@ -83,6 +83,13 @@ An Odoo 20 Enterprise demo for **Standard Group**, a Bangladesh corrugated carto
   at the Gate Entry (Check Truck: OK or mismatch PDF + email to C&F, buyer, Procurement
   Managers); Validate takes the trucks' received quantities. In tests Odoo renders reports as
   HTML (`force_report_rendering` for a real PDF); attachments take `raw` bytes, not `datas`.
+- `standardmh_purchase_claim/` (20.0.1.0.0, NEW-05, its README; a dependency of
+  `standard_group_demo` 20.0.2.64.0): supplier claims CLM/ (shortage net of the PO's tolerance,
+  damage / quality from a failed check and its failure location WH/Rejected, manual), portal reply
+  `/my/claims/<id>`, settlement by credit note / replacement RFQ / rejection, Return to Supplier
+  (a real vendor return). Gate truck mismatch = `_claim_shortage_lines` override in
+  standard_group_demo. Odoo 20 keeps a no-backorder move done with demand > quantity (no cancelled
+  move). Bond 20.0.1.4.1: a return gives back only what was deducted.
 - Lot numbers per variant (standard_group_demo 20.0.2.46.0, `models/product.py`): `lot_code` on
   products (KPR, STA, INK, WIR) and attribute values (Liner L, Fluting F); `product.product.
   lot_sequence_id` stored per variant (prefix KPR-L-150-42-, padding 5), so Generate Lots fills it.

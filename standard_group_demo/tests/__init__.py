@@ -1,3 +1,4 @@
 from . import test_import_operations
 from . import test_import_bond
 from . import test_import_trucks
+from . import test_import_claim

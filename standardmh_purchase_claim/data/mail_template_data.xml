@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Sent by the code to the partners it chooses (recipient_ids); the company is the claim's -->
+    <record id="mail_template_claim_submitted" model="mail.template">
+        <field name="name">Supplier Claim: Submitted</field>
+        <field name="model_id" ref="model_purchase_supplier_claim"/>
+        <field name="subject">{{ object.company_id.name }}: claim {{ object.name }} on {{ object.purchase_id.partner_ref or object.purchase_id.name }}</field>
+        <field name="email_from">{{ (object.user_id.email_formatted or object.company_id.email_formatted) }}</field>
+        <field name="body_html" type="html">
+<div>
+    <p>Dear <t t-out="object.partner_id.name or ''"/>,</p>
+    <p>We raise the claim <strong t-out="object.name"/> (<t t-out="dict(object._fields['claim_type']._description_selection(object.env)).get(object.claim_type)"/>)
+       on our purchase order <strong t-out="object.purchase_id.name"/><t t-if="object.purchase_id.partner_ref"> (your ref. <t t-out="object.purchase_id.partner_ref"/>)</t>:
+       <strong t-out="format_amount(object.amount_claimable, object.currency_id)"/>, after a tolerance of <t t-out="object.tolerance"/> %.</p>
+    <p>The details are in the attached PDF. Please accept, reject or propose an amount on our portal:</p>
+    <p><a t-att-href="object.get_base_url() + object.get_portal_url()"
+          style="background-color:#714B67;padding:8px 16px;color:#fff;border-radius:5px;text-decoration:none">View the claim</a></p>
+    <p>Regards,<br/><t t-out="object.user_id.name or ''"/><br/><t t-out="object.company_id.name"/></p>
+</div>
+        </field>
+        <field name="auto_delete" eval="True"/>
+    </record>
+
+    <record id="mail_template_claim_replied" model="mail.template">
+        <field name="name">Supplier Claim: Supplier Replied</field>
+        <field name="model_id" ref="model_purchase_supplier_claim"/>
+        <field name="subject">{{ object.company_id.name }}: {{ object.partner_id.name }} replied to claim {{ object.name }}</field>
+        <field name="email_from">{{ object.company_id.email_formatted }}</field>
+        <field name="body_html" type="html">
+<div>
+    <p>Hello,</p>
+    <p><t t-out="object.partner_id.name"/> replied to the claim <strong t-out="object.name"/> (<t t-out="object.purchase_id.name"/>):
+       <strong t-out="dict(object._fields['supplier_response']._description_selection(object.env)).get(object.supplier_response) or ''"/>
+       <t t-if="object.supplier_response == 'propose'">, <t t-out="format_amount(object.supplier_amount, object.currency_id)"/></t>.</p>
+    <p t-if="object.supplier_comment" style="white-space: pre-line" t-out="object.supplier_comment"/>
+    <p><a t-att-href="object.get_base_url() + '/odoo/purchase.supplier.claim/%s' % object.id"
+          style="background-color:#714B67;padding:8px 16px;color:#fff;border-radius:5px;text-decoration:none">Open the claim</a></p>
+    <p>Regards,<br/><t t-out="object.company_id.name"/></p>
+</div>
+        </field>
+        <field name="auto_delete" eval="True"/>
+    </record>
+
+    <record id="mail_template_claim_settled" model="mail.template">
+        <field name="name">Supplier Claim: Settled</field>
+        <field name="model_id" ref="model_purchase_supplier_claim"/>
+        <field name="subject">{{ object.company_id.name }}: claim {{ object.name }} {{ 'rejected' if object.state == 'rejected' else 'settled' }}</field>
+        <field name="email_from">{{ (object.user_id.email_formatted or object.company_id.email_formatted) }}</field>
+        <field name="body_html" type="html">
+<div>
+    <p>Dear <t t-out="object.partner_id.name or ''"/>,</p>
+    <p t-if="object.state == 'rejected'">We close the claim <strong t-out="object.name"/> (<t t-out="object.purchase_id.name"/>) without settlement.</p>
+    <p t-elif="object.settlement_type == 'replacement'">The claim <strong t-out="object.name"/> (<t t-out="object.purchase_id.name"/>) is settled by a replacement:
+       our order <strong t-out="object.replacement_po_id.name or ''"/> follows.</p>
+    <p t-else="">The claim <strong t-out="object.name"/> (<t t-out="object.purchase_id.name"/>) is settled for
+       <strong t-out="format_amount(object.settled_amount, object.currency_id)"/>: we record your credit note
+       <t t-out="object.credit_note_id.name or ''"/> against your invoice.</p>
+    <p t-if="object.settlement_comment" style="white-space: pre-line" t-out="object.settlement_comment"/>
+    <p>Regards,<br/><t t-out="object.user_id.name or ''"/><br/><t t-out="object.company_id.name"/></p>
+</div>
+        </field>
+        <field name="auto_delete" eval="True"/>
+    </record>
+</odoo>

@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_report_supplier_claim" model="ir.actions.report">
+        <field name="name">Supplier Claim</field>
+        <field name="model">purchase.supplier.claim</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">standardmh_purchase_claim.report_supplier_claim</field>
+        <field name="print_report_name">'Claim - %s' % object.name.replace('/', '-')</field>
+        <field name="binding_model_id" ref="model_purchase_supplier_claim"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <template id="report_supplier_claim">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="web.external_layout">
+                    <t t-set="o" t-value="o.with_context(lang=o.partner_id.lang or o.company_id.partner_id.lang)"/>
+                    <t t-set="address">
+                        <div t-field="o.partner_id" t-options="{'widget': 'contact', 'fields': ['address', 'name'], 'no_marker': True}"/>
+                    </t>
+                    <div class="page">
+                        <h2>Supplier Claim <span t-field="o.name"/></h2>
+                        <div class="row mb-3">
+                            <div class="col-3"><strong>Type</strong><div t-field="o.claim_type"/></div>
+                            <div class="col-3"><strong>Date</strong><div t-field="o.date"/></div>
+                            <div class="col-3"><strong>Purchase Order</strong>
+                                <div><span t-out="o.purchase_id.name"/>
+                                    <t t-if="o.purchase_id.partner_ref"> (<span t-out="o.purchase_id.partner_ref"/>)</t></div></div>
+                            <div class="col-3"><strong>Receipt</strong><div t-out="o.picking_id.name or ''"/></div>
+                        </div>
+                        <table class="table table-sm o_main_table">
+                            <thead>
+                                <tr>
+                                    <th>Product</th><th>Lot</th>
+                                    <th class="text-end">Expected</th><th class="text-end">Received</th>
+                                    <th class="text-end">Claimed</th><th class="text-end">Within Tolerance</th>
+                                    <th class="text-end">Net</th><th class="text-end">Unit Price</th><th class="text-end">Amount</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="o.line_ids" t-as="line">
+                                    <td><span t-out="line.product_id.display_name"/>
+                                        <div t-if="line.reason" class="small text-muted" t-out="line.reason"/></td>
+                                    <td t-out="line.lot_id.name or ''"/>
+                                    <td class="text-end"><span t-field="line.qty_expected"/></td>
+                                    <td class="text-end"><span t-field="line.qty_received"/></td>
+                                    <td class="text-end"><span t-field="line.qty_claimed"/></td>
+                                    <td class="text-end"><span t-field="line.qty_tolerance"/></td>
+                                    <td class="text-end"><span t-field="line.qty_net"/> <span t-out="line.uom_id.name"/></td>
+                                    <td class="text-end"><span t-field="line.price_unit"/></td>
+                                    <td class="text-end"><span t-field="line.net_amount"/></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <div class="row justify-content-end">
+                            <div class="col-5">
+                                <table class="table table-sm">
+                                    <tr><td>Claimed</td><td class="text-end"><span t-field="o.amount_total"/></td></tr>
+                                    <tr><td>Tolerance applied</td><td class="text-end"><span t-out="o.tolerance"/> %</td></tr>
+                                    <tr class="fw-bold"><td>Net claimable</td><td class="text-end"><span t-field="o.amount_claimable"/></td></tr>
+                                </table>
+                            </div>
+                        </div>
+                        <div t-if="o.attachment_ids or o.line_ids.attachment_ids" class="mb-3">
+                            <strong>Attachments:</strong>
+                            <span t-out="', '.join((o.attachment_ids | o.line_ids.attachment_ids).mapped('name'))"/>
+                        </div>
+                        <div t-if="o.note" t-field="o.note" class="mb-3"/>
+                        <p>Please accept, reject or propose an amount on our portal, under the purchase order.</p>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+</odoo>

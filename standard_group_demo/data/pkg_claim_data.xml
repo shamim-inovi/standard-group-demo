@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- NEW-05 (standardmh_purchase_claim): a failed check sends the reel / lot to WH/Rejected (Odoo's failure location), from where a damage / quality claim and the
+         return to the supplier start; the reel condition raises a damage claim -->
+    <record id="pkg_location_qc_rejected" model="stock.location">
+        <field name="name">Rejected</field>
+        <field name="usage">internal</field>
+        <!-- beside the warehouse's stock, not under Quality Control: its push rule (QC > Stock)
+             would send the rejected goods on to the storage -->
+        <field name="location_id" model="stock.warehouse" eval="obj(ref('stock.warehouse0')).view_location_id.id"/>
+        <field name="company_id" ref="base.main_company"/>
+    </record>
+    <function model="quality.point" name="write">
+        <value eval="[ref('pkg_quality_reel_condition'), ref('pkg_quality_reel_moisture'), ref('pkg_quality_reel_gsm'),
+                      ref('pkg_quality_reel_deckle'), ref('pkg_quality_reel_strength'), ref('pkg_quality_consumable_packing')]"/>
+        <value eval="{'failure_location_ids': [Command.link(ref('pkg_location_qc_rejected'))]}"/>
+    </function>
+    <function model="quality.point" name="write">
+        <value eval="[ref('pkg_quality_reel_condition')]"/>
+        <value eval="{'claim_type': 'damage'}"/>
+    </function>
+    <!-- the claims in the Procurement menu too -->
+    <menuitem id="menu_supplier_claim_procurement" name="Supplier Claims" parent="VendorBid.supplies_menu"
+              action="standardmh_purchase_claim.action_supplier_claim" sequence="60"/>
+</odoo>

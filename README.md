@@ -442,3 +442,15 @@ Odoo creates the accounts after the module data loads, so set these by hand:
   brought (per lot when the manifest gives it): less, Odoo's backorder question. The differences
   stay on the truck lines (`difference_qty`, `difference_reels`) for the claim (NEW-05).
 - Transfers list: a *Trucks* column (trucks, arrived, mismatch); filter *Shipments with mismatch*.
+
+## standard_group_demo 20.0.2.64.0 (NEW-05: supplier claims)
+
+- Depends on `standardmh_purchase_claim` (its README). A gate entry with a truck checked as a
+  mismatch offers *Create Shortage Claim* (manifest against received, per product, net of the PO's
+  tolerance) before it is validated.
+- **WH/Rejected** (`pkg_location_qc_rejected`, beside the stock: under Quality Control the QC >
+  Stock push rule would store the rejected goods): the failure location of every quality point of
+  the reels and consumables; the reel condition raises a damage claim.
+- Procurement > Supplier Claims menu.
+- `standardmh_bond_license` 20.0.1.4.1: a vendor return gives the bond balance back only for goods
+  that were deducted (a reel rejected at QC never reached the Storage step).

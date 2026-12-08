@@ -1,0 +1,10 @@
+id,name,model_id,group_id/id,operation,domain
+access_claim_user,purchase.supplier.claim user,purchase.supplier.claim,purchase.group_purchase_user,cru,
+access_claim_manager,purchase.supplier.claim manager,purchase.supplier.claim,purchase.group_purchase_manager,crud,
+access_claim_stock,purchase.supplier.claim stock,purchase.supplier.claim,stock.group_stock_user,r,
+access_claim_portal,purchase.supplier.claim portal,purchase.supplier.claim,base.group_portal,r,"[('partner_id', 'child_of', [user.commercial_partner_id.id]), ('state', '!=', 'draft')]"
+access_claim_line_user,purchase.supplier.claim.line user,purchase.supplier.claim.line,purchase.group_purchase_user,crud,
+access_claim_line_stock,purchase.supplier.claim.line stock,purchase.supplier.claim.line,stock.group_stock_user,r,
+access_claim_line_portal,purchase.supplier.claim.line portal,purchase.supplier.claim.line,base.group_portal,r,"[('claim_id', 'access', 'read')]"
+access_claim_reply_user,purchase.supplier.claim.reply user,purchase.supplier.claim.reply,purchase.group_purchase_user,crud,
+access_claim_settle_manager,purchase.supplier.claim.settle manager,purchase.supplier.claim.settle,purchase.group_purchase_manager,crud,

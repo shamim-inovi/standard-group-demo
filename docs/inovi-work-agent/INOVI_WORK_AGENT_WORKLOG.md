@@ -1,0 +1,197 @@
+# Inovi Work Agent: work log and manual
+
+The work done by the Inovi official work agent (the work clone, `standard-group-demo-work`), one
+section per day, newest first. Each section says what changed, then shows how to use it step by
+step, with screenshots.
+
+Screenshots are taken on a throw-away database: the StandardMH demo (`standard_group_demo`) plus
+the sample records of the walk-through (so the company shows as "My Company" and the logo as
+Odoo's sample). They are in `img/<date>/`.
+
+---
+
+## 2026-12-08: import receipt (NEW-09, NEW-03, NEW-05)
+
+Branch `feature/import-receipt`, merged into `20.0` after the other developer's commit `cc2b53f`
+(new modules `standardmh_website` and `standardmh_management_dashboard`: no file in common, no
+conflict, nothing of theirs changed).
+
+### What changed
+
+| # | Item | Result |
+|---|---|---|
+| 1 | Fix List Part A, IMP-01..09 | Already done on 4 Dec (commit `8c0365b`). Checked in the code, tests pass. Marked in `docs/standardmh/01_Fix_List.md`. No code change. |
+| 2 | NEW-09: bond licence deducted at the wrong step | It was deducted at **Customs Release & Dispatch**. Now at **Storage (into WH/Stock)**. `standardmh_bond_license` 20.0.1.4.0 / 20.0.1.4.1, `standard_group_demo` 20.0.2.62.0 |
+| 3 | NEW-03: C&F reports, truck manifest, gate check | C&F reports as core documents, trucks on the Customs Release, Check Truck at the Gate Entry, mismatch report PDF + email. `standard_group_demo` 20.0.2.63.0 |
+| 4 | NEW-05: damage / short claim | **New module `standardmh_purchase_claim`** (claims CLM/), gate mismatch and QC failure as sources, portal reply, credit note / replacement. `standard_group_demo` 20.0.2.64.0 |
+
+Not done (on purpose): the claim tolerance on the supplier's portal quotation (VendorBid's portal,
+the other developer's area). The management dashboard's "Open Claims" (the other developer's
+module) still shows 0: it can now read `purchase.supplier.claim` (states draft, submitted,
+supplier_replied).
+
+### Step 0: after the push (Odoo.sh)
+
+The push updates `standard_group_demo`, `standardmh_bond_license` and installs
+`standardmh_purchase_claim` (a new dependency of `standard_group_demo`). If Apps does not show
+*Supplier Claims (Shortage, Damage, Quality)* as installed after the build: Apps > *Update Apps
+List*, search **Supplier Claims**, **Activate**.
+
+What the update does to the existing data:
+
+- Operation types: the C&F reports added to the import steps (Core), every import document set
+  to optional (once).
+- *Deduct Bond License*: on the main warehouse's **Storage**, off on Customs Release.
+- New location **WH/Rejected**: the failure location of the reel and consumable quality checks.
+- Halishahar C&F Agency and Karnaphuli Clearing & Forwarding tagged **C&F Agent**.
+
+---
+
+### NEW-09: the bond licence is deducted at Storage
+
+Client rule: the bond balance goes down when the goods reach **WH/Stock**, not at shipment,
+customs or the gate.
+
+- Inventory > Configuration > Operation Types > *Storage*: **Deduct Bond License** is on (the
+  company may choose another step: the box is on every internal operation type).
+- A receipt from the vendor does not deduct when a later step of the goods deducts; a step does
+  not deduct goods already deducted before (a transfer on the way when the box moved).
+- A vendor return gives the balance back only for goods that were deducted (a reel rejected at
+  quality control never reached the Storage: nothing to give back).
+
+Shipment on Board: the bond licence column shows the balance (600,000 kg), nothing deducted yet.
+
+![Shipment on Board with the C&F report activity](img/2026-12-08/01_shipment_on_board_cf_reports.png)
+
+After the Storage step: Inventory > Bond Licenses > Deduction Ledger shows the receipt from the
+**Storage transfer (WH/STOR/...)**, for the quantity stored (19,850 kg here: what the trucks
+brought).
+
+![Deduction ledger: deducted at Storage](img/2026-12-08/11_bond_deducted_at_storage.png)
+
+---
+
+### NEW-03: C&F reports, truck manifest, gate check
+
+**1. C&F reports.** Each import step asks for the C&F agent's report as a **Core** document
+(bold, first; the activity says "Upload (C&F report): ..."):
+
+| Step | Core (C&F report) | Optional |
+|---|---|---|
+| Shipment on Board | Vessel Report | B/L, Commercial Invoice, Packing List, LC Copy, Insurance, CoO |
+| Port Discharge | Berthing Report | IGM, Arrival Notice, Delivery Order |
+| Customs Assessment | Clearance Report | Bill of Entry, Assessment Notice, Duty Challan |
+| Customs Release & Dispatch | Delivery Report, Truck Report | Out of Charge, Port Gate Pass, Truck Challan |
+| Gate Entry | | Weighbridge Slip, Gate Entry Slip |
+
+All are optional (nothing blocks a step) until the client says which are mandatory (Q-15).
+Edit the lists in Inventory > Configuration > Operation Types > *Documents to Upload*.
+
+**2. C&F Agent on the PO.** Purchase order > *C&F Agent* (partners tagged C&F Agent). It shows on
+the import transfers and receives the gate mismatch reports.
+
+**3. Truck manifest.** Open the **Customs Release & Dispatch** transfer > tab **Trucks** > *Add a
+line*: truck no., C&F challan, driver and mobile, dispatch time, the truck report, and the goods
+(product, lot / reel, quantity, reels). The trucks cannot carry more than the transfer; less shows
+a warning (more trucks may follow). Validate the transfer: the trucks go to the Gate Entry.
+
+![Truck manifest on the Customs Release](img/2026-12-08/02_release_truck_manifest.png)
+
+**4. Gate check.** Open the **Gate Entry** transfer > tab **Trucks**. For each truck:
+
+1. **Arrived** when it reaches the gate.
+2. Open the truck: enter the **Received** quantity and **Reels Received** per line (they start as
+   the manifest), *Did Not Arrive*, *Damage Noted*, condition, photos.
+3. **Check Truck**: as on the manifest = *Checked OK*; different = *Mismatch*.
+
+![Gate entry: truck 2 arrived with one reel less](img/2026-12-08/03_gate_trucks_before_check.png)
+
+A mismatch makes the **Gate Mismatch Report** (PDF, on the gate entry, so in the PO's Documents
+folder, and in its chatter) and emails it to the C&F agent, the PO's buyer and the Procurement
+Managers.
+
+![The truck checked as a mismatch](img/2026-12-08/04_gate_truck_mismatch.png)
+
+PDF: [05_gate_mismatch_report.pdf](img/2026-12-08/05_gate_mismatch_report.pdf)
+
+**5. Validate the gate entry.** Every truck must be checked first. The gate receives what the
+trucks brought (19,850 kg): Odoo then asks for a backorder (more to come) or none (closed short).
+
+Transfers list: the *Trucks* column ("2 trucks, 2 arrived, 1 mismatch"); filter **Shipments with
+mismatch**.
+
+---
+
+### NEW-05: supplier claims
+
+Purchase > Orders > **Supplier Claims** (also Procurement > Supplier Claims).
+
+**Tolerance.** Settings > Purchase > *Supplier Claims* (company default 0.5 %), the vendor's
+Purchase tab, the PO (*Claim Tolerance*, from the vendor). For a **shortage** the tolerated
+quantity is the expected quantity x tolerance: 20,000 kg x 0.5 % = 100 kg, so 150 kg short = 50 kg
+claimed. Damaged or failed goods are claimed in full.
+
+**Where a claim starts**
+
+| Source | Button |
+|---|---|
+| Gate truck mismatch (NEW-03) | Gate Entry > **Create Shortage Claim** (as soon as a truck is a mismatch) |
+| Receipt closed short (no backorder) | Receipt > **Create Shortage Claim** |
+| Failed quality check (reel to **WH/Rejected**) | Quality check > **Create Claim**, or transfer > **Create Quality/Damage Claim** |
+| By hand | Purchase order > **Create Claim** |
+
+A button shows only above the tolerance and once per shortage; a lot is on one open claim only.
+
+**1. Create the claim** from the gate entry:
+
+![Create Shortage Claim on the gate entry](img/2026-12-08/06_gate_create_shortage_claim.png)
+
+The draft claim: expected 20,000, received 19,850, claimed 150, within tolerance 100, **net 50 kg
+= $35** at the PO's price.
+
+![Draft shortage claim](img/2026-12-08/07_shortage_claim_draft.png)
+
+**2. Submit to Supplier.** The supplier gets the claim PDF by email
+([08_claim_pdf.pdf](img/2026-12-08/08_claim_pdf.pdf)) and sees the claim on the portal (its PO
+page > *Claims*, and the claim page):
+
+![The claim on the supplier's portal](img/2026-12-08/09_portal_claim_supplier.png)
+
+**3. The supplier replies** on the portal: Accept, Reject (with a reason) or **Propose** an
+amount, with a comment and files. The buyer is emailed; the claim is *Supplier Replied*. A reply
+received by email: **Record Reply** on the claim.
+
+![The supplier proposed USD 30](img/2026-12-08/10_claim_supplier_replied.png)
+
+**4. Settle** (purchase managers): *Credit Note* / *Partial* (a vendor credit note for the
+settled amount, linked to the PO's bill), *Replacement* (an RFQ for the net quantity, free or at
+the PO's price) or *Rejected* (a reason). The supplier is emailed.
+
+![Claim settled by a credit note](img/2026-12-08/12_claim_settled_credit_note.png)
+
+![The vendor credit note](img/2026-12-08/13_credit_note.png)
+
+**5. Return to Supplier** (damage, quality claims): a vendor return of the claimed lots from
+where they are (WH/Rejected), so the stock, the PO's received quantity and the bond licence follow.
+
+Claims list (kanban by state too; filters open, my claims, by type; group by supplier):
+
+![Supplier claims](img/2026-12-08/14_claims_list.png)
+
+Smart buttons *Claims* on the PO, the transfer and the vendor; the vendor shows its claim % of
+purchases (scorecard).
+
+---
+
+### Tests (2026-12-08)
+
+On a throw-away database (`vb_test_work`), never the real one: `standardmh_bond_license` 27,
+`standardmh_purchase_claim` 7, `standard_group_demo` 13 (import operations, import bond, trucks,
+import claims), all pass. The upgrade of a copy of the work database (`-u standard_group_demo`)
+was checked too: the C&F reports added, the old documents optional, the Storage flagged.
+`standardmh_purchase_claim` is installed by that update (a new dependency of `standard_group_demo`).
+Everything installed together (with the other developer's `standardmh_website` and
+`standardmh_management_dashboard`): 58 tests, the only errors are the 3 `setUpClass` of
+`standardmh_import_lc` (an access error on `procurement.approval.step` when the demo data is
+installed). They fail the same way on `origin/20.0` without this work: not caused here, to look
+at separately.

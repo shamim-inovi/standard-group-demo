@@ -102,6 +102,7 @@ class StockMove(models.Model):
         Line = self.env['bond.license.line']
         done = set(Deduction.search([('move_id', 'in', self.ids)]).move_id.ids)
         vals_list = []
+        batch = {}  # move id -> license line id, deducted in this call (not created yet)
         no_license = defaultdict(list)
         overlaps = defaultdict(list)
         for move in self:
@@ -115,10 +116,15 @@ class StockMove(models.Model):
                 continue
             date = fields.Date.context_today(move, move.date)
             line = False
-            if kind == 'return':
-                # back to the item the goods were deducted from
-                line = Deduction.search([('move_id', '=', move.origin_returned_move_id.id)], limit=1).line_id \
-                    if move.origin_returned_move_id else False
+            if kind == 'return' and move.origin_returned_move_id:
+                # back to the item the goods were deducted from (the returned move or a step before it);
+                # goods never deducted (rejected at quality control before the storage step): nothing back
+                chain = move.origin_returned_move_id._rollup_move_origs()
+                deduction = Deduction.search([('move_id', 'in', list(chain)), ('type', '=', 'receipt')], limit=1)
+                in_batch = next((batch[i] for i in chain if i in batch), False)  # deducted in this call
+                if not deduction and not in_batch:
+                    continue
+                line = deduction.line_id or Line.browse(in_batch)
             if not line:
                 line, others = Line._find_for_product(move.product_id, date, move.company_id)
                 if others:
@@ -143,6 +149,8 @@ class StockMove(models.Model):
                 'purchase_id': purchase_line.order_id.id,
             })
             done.add(move.id)
+            if kind == 'receipt':
+                batch[move.id] = line.id
         if vals_list:
             Deduction.create(vals_list)
         for picking, items in overlaps.items():

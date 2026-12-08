@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_claim_reply_form" model="ir.ui.view">
+        <field name="name">purchase.supplier.claim.reply.form</field>
+        <field name="model">purchase.supplier.claim.reply</field>
+        <field name="arch" type="xml">
+            <form>
+                <group>
+                    <field name="claim_id" readonly="1"/>
+                    <field name="response" widget="radio"/>
+                    <field name="currency_id" invisible="1"/>
+                    <field name="amount" invisible="response != 'propose'" required="response == 'propose'"/>
+                    <field name="comment" required="response == 'reject'"/>
+                </group>
+                <footer>
+                    <button name="action_confirm" type="object" string="Record" class="btn-primary"/>
+                    <button special="cancel" string="Cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_claim_settle_form" model="ir.ui.view">
+        <field name="name">purchase.supplier.claim.settle.form</field>
+        <field name="model">purchase.supplier.claim.settle</field>
+        <field name="arch" type="xml">
+            <form>
+                <group>
+                    <field name="claim_id" readonly="1"/>
+                    <field name="settlement_type" widget="radio"/>
+                    <field name="currency_id" invisible="1"/>
+                    <field name="amount" invisible="settlement_type not in ('credit_note', 'partial')"
+                           required="settlement_type in ('credit_note', 'partial')"/>
+                    <field name="replacement_price" invisible="settlement_type != 'replacement'"/>
+                    <field name="comment" required="settlement_type == 'rejected'"/>
+                </group>
+                <footer>
+                    <button name="action_confirm" type="object" string="Settle" class="btn-primary"/>
+                    <button special="cancel" string="Cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

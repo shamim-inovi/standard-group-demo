@@ -158,5 +158,6 @@ class TestImportTrucks(TransactionCase):
         truck2.action_check()
         self.assertEqual(truck2.state, 'mismatch')
         self.assertEqual(truck2.actual_qty_total, 0)
-        gate.with_context(cancel_backorder=True).button_validate()
+        gate.with_context(skip_backorder=True, picking_ids_not_to_backorder=gate.ids).button_validate()
+        self.assertEqual(gate.state, 'done')
         self.assertEqual(gate.move_ids.quantity, 10000)

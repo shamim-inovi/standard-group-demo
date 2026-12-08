@@ -1,0 +1,184 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_supplier_claim_form" model="ir.ui.view">
+        <field name="name">purchase.supplier.claim.form</field>
+        <field name="model">purchase.supplier.claim</field>
+        <field name="arch" type="xml">
+            <form string="Supplier Claim">
+                <header>
+                    <button name="action_submit" type="object" string="Submit to Supplier" class="btn-primary"
+                            invisible="state != 'draft'"/>
+                    <button name="action_record_reply" type="object" string="Record Reply"
+                            invisible="state not in ('submitted', 'supplier_replied')"/>
+                    <button name="action_settle" type="object" string="Settle" class="btn-primary"
+                            invisible="state not in ('submitted', 'supplier_replied')" groups="purchase.group_purchase_manager"/>
+                    <button name="action_return_goods" type="object" string="Return to Supplier"
+                            invisible="state in ('draft', 'cancelled') or return_picking_id or claim_type == 'shortage'"
+                            confirm="The claimed lots go back to the supplier from where they are now. Continue?"/>
+                    <button name="action_cancel" type="object" string="Cancel"
+                            invisible="state not in ('draft', 'submitted', 'supplier_replied')"/>
+                    <button name="action_draft" type="object" string="Reset to Draft" invisible="state != 'cancelled'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,submitted,supplier_replied,settled"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_preview_portal" type="object" class="oe_stat_button" icon="business"
+                                string="Supplier View" invisible="state == 'draft'"
+                               />
+                    </div>
+                    <widget name="web_ribbon" title="Settled" bg_color="text-bg-success" invisible="state != 'settled'"/>
+                    <widget name="web_ribbon" title="Rejected" bg_color="text-bg-danger" invisible="state != 'rejected'"/>
+                    <div class="oe_title"><h1><field name="name" readonly="1"/></h1></div>
+                    <group>
+                        <group>
+                            <field name="purchase_id" readonly="state != 'draft'" options="{'no_create': True}"/>
+                            <field name="partner_id"/>
+                            <field name="picking_id" readonly="state != 'draft'" options="{'no_create': True}"/>
+                            <field name="claim_type" readonly="state != 'draft'"/>
+                        </group>
+                        <group>
+                            <field name="date" readonly="state != 'draft'"/>
+                            <field name="user_id" widget="many2one_avatar_user"/>
+                            <field name="tolerance" readonly="state != 'draft'" invisible="claim_type != 'shortage'"/>
+                            <field name="currency_id" invisible="1"/>
+                            <field name="company_id" invisible="1"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Goods" name="lines">
+                            <field name="line_ids" readonly="state != 'draft'">
+                                <list editable="bottom">
+                                    <field name="product_id" options="{'no_create': True}"/>
+                                    <field name="lot_id" optional="show" options="{'no_create': True}"/>
+                                    <field name="purchase_line_id" column_invisible="1"/>
+                                    <field name="qty_expected"/>
+                                    <field name="qty_received"/>
+                                    <field name="qty_claimed"/>
+                                    <field name="qty_tolerance" column_invisible="parent.claim_type != 'shortage'"/>
+                                    <field name="qty_net"/>
+                                    <field name="uom_id"/>
+                                    <field name="price_unit"/>
+                                    <field name="currency_id" column_invisible="1"/>
+                                    <field name="net_amount" sum="Total"/>
+                                    <field name="reason" optional="show"/>
+                                    <field name="attachment_ids" widget="many2many_binary" optional="hide"/>
+                                </list>
+                            </field>
+                            <group class="oe_subtotal_footer">
+                                <field name="amount_total"/>
+                                <field name="amount_claimable" class="oe_subtotal_footer_separator"/>
+                            </group>
+                            <field name="attachment_ids" widget="many2many_binary"/>
+                            <field name="note" placeholder="Notes for the supplier..."/>
+                        </page>
+                        <page string="Supplier's Reply" name="reply" invisible="not supplier_response">
+                            <group>
+                                <field name="supplier_response"/>
+                                <field name="supplier_amount" invisible="supplier_response != 'propose'"/>
+                                <field name="supplier_reply_date"/>
+                                <field name="supplier_comment"/>
+                                <field name="supplier_attachment_ids" widget="many2many_binary" readonly="1"/>
+                            </group>
+                        </page>
+                        <page string="Settlement" name="settlement" invisible="not settlement_type">
+                            <group>
+                                <field name="settlement_type"/>
+                                <field name="settled_amount" invisible="settlement_type not in ('credit_note', 'partial')"/>
+                                <field name="settlement_date"/>
+                                <field name="credit_note_id" invisible="not credit_note_id"/>
+                                <field name="replacement_po_id" invisible="not replacement_po_id"/>
+                                <field name="settlement_comment"/>
+                            </group>
+                        </page>
+                        <page string="Return" name="return" invisible="not return_picking_id">
+                            <group><field name="return_picking_id"/></group>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_supplier_claim_list" model="ir.ui.view">
+        <field name="name">purchase.supplier.claim.list</field>
+        <field name="model">purchase.supplier.claim</field>
+        <field name="arch" type="xml">
+            <list string="Supplier Claims" decoration-muted="state in ('cancelled', 'rejected')">
+                <field name="name"/>
+                <field name="date"/>
+                <field name="partner_id"/>
+                <field name="purchase_id"/>
+                <field name="picking_id" optional="show"/>
+                <field name="claim_type" widget="badge"/>
+                <field name="user_id" widget="many2one_avatar_user" optional="show"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="amount_claimable" sum="Total"/>
+                <field name="settled_amount" optional="show" sum="Total"/>
+                <field name="state" widget="badge" decoration-info="state in ('submitted', 'supplier_replied')"
+                       decoration-success="state == 'settled'" decoration-danger="state == 'rejected'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_supplier_claim_kanban" model="ir.ui.view">
+        <field name="name">purchase.supplier.claim.kanban</field>
+        <field name="model">purchase.supplier.claim</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="state" class="o_kanban_small_column">
+                <field name="currency_id"/>
+                <templates>
+                    <t t-name="card">
+                        <div class="d-flex justify-content-between">
+                            <field name="name" class="fw-bold"/>
+                            <field name="claim_type" widget="badge"/>
+                        </div>
+                        <field name="partner_id"/>
+                        <div class="d-flex justify-content-between text-muted">
+                            <field name="purchase_id"/>
+                            <field name="amount_claimable" widget="monetary"/>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="view_supplier_claim_search" model="ir.ui.view">
+        <field name="name">purchase.supplier.claim.search</field>
+        <field name="model">purchase.supplier.claim</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="partner_id"/>
+                <field name="purchase_id"/>
+                <field name="line_ids" string="Lot" filter_domain="[('line_ids.lot_id.name', 'ilike', self)]"/>
+                <filter name="open" string="Open" domain="[('state', 'in', ('draft', 'submitted', 'supplier_replied'))]"/>
+                <filter name="my" string="My Claims" domain="[('user_id', '=', uid)]"/>
+                <separator/>
+                <filter name="shortage" string="Shortage" domain="[('claim_type', '=', 'shortage')]"/>
+                <filter name="damage" string="Damage" domain="[('claim_type', '=', 'damage')]"/>
+                <filter name="quality" string="Quality" domain="[('claim_type', '=', 'quality')]"/>
+                <group>
+                    <filter name="group_partner" string="Supplier" context="{'group_by': 'partner_id'}"/>
+                    <filter name="group_state" string="Status" context="{'group_by': 'state'}"/>
+                    <filter name="group_type" string="Type" context="{'group_by': 'claim_type'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_supplier_claim" model="ir.actions.act_window">
+        <field name="name">Supplier Claims</field>
+        <field name="res_model">purchase.supplier.claim</field>
+        <field name="view_mode">list,kanban,form</field>
+        <field name="context">{'search_default_open': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No supplier claim</p>
+            <p>A receipt closed short, a failed quality check or the PO's Create Claim raise one.</p>
+        </field>
+    </record>
+
+    <menuitem id="menu_supplier_claim" name="Supplier Claims" parent="purchase.menu_procurement_management"
+              action="action_supplier_claim" sequence="40"/>
+</odoo>

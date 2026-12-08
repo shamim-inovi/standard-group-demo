@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- The supplier's PO page (Our Orders): its claims -->
+    <template id="portal_my_purchase_order_claims" name="Purchase Order: Supplier Claims"
+              inherit_id="purchase.portal_my_purchase_order">
+        <xpath expr="//div[@id='portal_purchase_content']" position="after">
+            <t t-set="portal_claims" t-value="order.sudo().claim_ids.filtered(lambda c: c.state != 'draft')"/>
+            <section id="supplier_claims" class="mt-5" t-if="portal_claims">
+                <h3>Claims</h3>
+                <hr class="mt-0 mb-3"/>
+                <table class="table table-sm">
+                    <thead><tr><th>Claim</th><th>Date</th><th>Type</th><th class="text-end">Amount</th><th>Status</th><th/></tr></thead>
+                    <tbody>
+                        <tr t-foreach="portal_claims" t-as="claim">
+                            <td t-out="claim.name"/>
+                            <td><span t-out="claim.date" t-options="{'widget': 'date'}"/></td>
+                            <td><span t-field="claim.claim_type"/></td>
+                            <td class="text-end"><span t-out="claim.amount_claimable" t-options="{'widget': 'monetary', 'display_currency': claim.currency_id}"/></td>
+                            <td>
+                                <span t-if="claim.state == 'submitted'" class="badge text-bg-warning">Waiting for your reply</span>
+                                <span t-else="" class="badge text-bg-secondary" t-field="claim.state"/>
+                            </td>
+                            <td><a t-att-href="claim.get_portal_url()">Open</a></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </section>
+        </xpath>
+    </template>
+
+    <template id="portal_supplier_claim_page" name="Supplier Claim">
+        <t t-call="portal.portal_layout">
+            <t t-set="o_portal_fullwidth_alert" groups="purchase.group_purchase_user">
+                <t t-call="portal.portal_back_in_edit_mode">
+                    <t t-set="backend_url" t-value="'/odoo/purchase.supplier.claim/%s' % claim.id"/>
+                </t>
+            </t>
+            <div class="row mt-4">
+                <div class="col-12 col-lg-10">
+                    <h2>Claim <t t-out="claim.name"/>
+                        <small class="text-muted">on <a t-att-href="claim.purchase_id.sudo().get_portal_url()" t-out="claim.purchase_id.name"/></small></h2>
+                    <div t-if="reply_success" class="alert alert-success">Thank you: your reply was sent.</div>
+                    <div t-if="reply_error" class="alert alert-danger" t-out="reply_error"/>
+                    <div class="row mb-3">
+                        <div class="col-3"><strong>Type</strong><div t-field="claim.claim_type"/></div>
+                        <div class="col-3"><strong>Date</strong><div t-out="claim.date" t-options="{'widget': 'date'}"/></div>
+                        <div class="col-3"><strong>Receipt</strong><div t-out="claim.sudo().picking_id.name or ''"/></div>
+                        <div class="col-3"><strong>Status</strong><div t-field="claim.state"/></div>
+                    </div>
+                    <table class="table table-sm">
+                        <thead>
+                            <tr><th>Product</th><th>Lot</th><th class="text-end">Expected</th><th class="text-end">Received</th>
+                                <th class="text-end">Claimed</th><th class="text-end">Within Tolerance</th><th class="text-end">Net</th>
+                                <th class="text-end">Unit Price</th><th class="text-end">Amount</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr t-foreach="claim.line_ids" t-as="line">
+                                <td><t t-out="line.product_id.display_name"/><div t-if="line.reason" class="small text-muted" t-out="line.reason"/></td>
+                                <td t-out="line.lot_id.name or ''"/>
+                                <td class="text-end"><span t-field="line.qty_expected"/></td>
+                                <td class="text-end"><span t-field="line.qty_received"/></td>
+                                <td class="text-end"><span t-field="line.qty_claimed"/></td>
+                                <td class="text-end"><span t-field="line.qty_tolerance"/></td>
+                                <td class="text-end"><t t-out="line.qty_net"/> <t t-out="line.uom_id.name"/></td>
+                                <td class="text-end"><span t-field="line.price_unit"/></td>
+                                <td class="text-end"><span t-field="line.net_amount"/></td>
+                            </tr>
+                        </tbody>
+                        <tfoot>
+                            <tr class="fw-bold"><td colspan="8" class="text-end">Net claimable (tolerance <t t-out="claim.tolerance"/> %)</td>
+                                <td class="text-end"><span t-field="claim.amount_claimable"/></td></tr>
+                        </tfoot>
+                    </table>
+                    <div t-if="claim.attachment_ids" class="mb-3"><strong>Attachments:</strong>
+                        <t t-foreach="claim.sudo().attachment_ids" t-as="attachment">
+                            <a t-att-href="'/web/content/%s?download=true&amp;access_token=%s' % (attachment.id, attachment.sudo().generate_access_token()[0])" t-out="attachment.name" class="me-2"/>
+                        </t>
+                    </div>
+
+                    <div t-if="claim.supplier_response" class="alert alert-info">
+                        <strong>Your reply:</strong> <span t-field="claim.supplier_response"/>
+                        <t t-if="claim.supplier_response == 'propose'">,
+                            <t t-out="claim.supplier_amount" t-options="{'widget': 'monetary', 'display_currency': claim.currency_id}"/></t>
+                        <div t-if="claim.supplier_comment" style="white-space: pre-line" t-out="claim.supplier_comment"/>
+                    </div>
+                    <div t-if="claim.state in ('settled', 'rejected')" class="alert alert-secondary">
+                        <strong t-field="claim.state"/>: <span t-field="claim.settlement_type"/>
+                        <t t-if="claim.settled_amount">,
+                            <t t-out="claim.settled_amount" t-options="{'widget': 'monetary', 'display_currency': claim.currency_id}"/></t>
+                    </div>
+
+                    <form t-if="can_reply" method="post" enctype="multipart/form-data"
+                          t-attf-action="/my/claims/#{claim.id}/reply" class="card card-body mb-4">
+                        <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                        <input type="hidden" name="access_token" t-att-value="claim.access_token"/>
+                        <h5>Your reply</h5>
+                        <div class="mb-2">
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input" type="radio" name="response" id="claim_accept" value="accept" checked="checked"/>
+                                <label class="form-check-label" for="claim_accept">Accept</label>
+                            </div>
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input" type="radio" name="response" id="claim_reject" value="reject"/>
+                                <label class="form-check-label" for="claim_reject">Reject</label>
+                            </div>
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input" type="radio" name="response" id="claim_propose" value="propose"/>
+                                <label class="form-check-label" for="claim_propose">Propose an amount</label>
+                            </div>
+                        </div>
+                        <div class="row g-2 mb-2">
+                            <div class="col-md-4">
+                                <label class="form-label small">Amount proposed (<t t-out="claim.currency_id.name"/>)</label>
+                                <input type="number" step="0.01" min="0" name="amount" class="form-control form-control-sm"/>
+                            </div>
+                            <div class="col-md-8">
+                                <label class="form-label small">Files</label>
+                                <input type="file" name="reply_files" multiple="multiple" class="form-control form-control-sm"/>
+                            </div>
+                        </div>
+                        <label class="form-label small">Comment (required to reject)</label>
+                        <textarea name="comment" rows="3" class="form-control form-control-sm mb-2"/>
+                        <div><button type="submit" class="btn btn-primary btn-sm">Send reply</button></div>
+                    </form>
+                </div>
+            </div>
+        </t>
+    </template>
+</odoo>

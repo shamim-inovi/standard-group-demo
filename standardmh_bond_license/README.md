@@ -81,3 +81,10 @@ opening and adjustments, sets the settings. Receipt and return deductions are sy
   e.g. Storage into WH/Stock; no deduction at the receipt when a later step deducts, none at the
   flagged step after an earlier deduction; vendor returns after a Storage step give the balance
   back.
+
+## Changes 20.0.1.4.1
+
+- A vendor return gives the balance back only when the returned goods were deducted (the returned
+  move or a step before it): goods rejected at quality control before a flagged Storage step were
+  never deducted, their return changes nothing. A return without an original move keeps the old
+  rule (the license item of the product).

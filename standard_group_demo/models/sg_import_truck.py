@@ -307,6 +307,28 @@ class StockPicking(models.Model):
             if gate:
                 picking.sg_truck_ids.filtered(lambda t: not t.gate_picking_id).gate_picking_id = gate
 
+    @api.depends('state', 'claim_ids.state', 'claim_ids.line_ids.lot_id', 'move_ids.quantity',
+                 'sg_gate_truck_ids.state', 'sg_gate_truck_ids.line_ids.actual_qty')
+    def _compute_claim_offers(self):
+        """Offered again when a truck is checked at the gate"""
+        return super()._compute_claim_offers()
+
+    def _claim_shortage_lines(self):
+        """A gate entry with trucks: the shortage is the trucks' (manifest against received, per
+        product), as soon as a truck is checked as a mismatch (standardmh_purchase_claim)"""
+        self.ensure_one()
+        trucks = self.sg_gate_truck_ids
+        if not self.sg_is_gate or not trucks.filtered(lambda t: t.state == 'mismatch'):
+            return super()._claim_shortage_lines()
+        expected, received = defaultdict(float), defaultdict(float)
+        for line in trucks.line_ids:
+            expected[line.product_id] += line.qty
+            received[line.product_id] += line.actual_qty
+        return [{'product': product, 'qty_expected': qty, 'qty_received': received[product],
+                 'reason': self.env._("Gate mismatch: %s", ', '.join(
+                     trucks.filtered(lambda t: t.state == 'mismatch').mapped('name')))}
+                for product, qty in expected.items() if product.uom_id.compare(received[product], qty) < 0]
+
     def _action_done(self):
         res = super()._action_done()
         self.filtered('sg_is_release')._sg_link_trucks_to_gate()

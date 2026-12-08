@@ -46,7 +46,7 @@ the CS/portal code belong to the other developer: leave them alone.
 - [x] **Step 5: C&F reports, truck manifest, gate cross-check (NEW-03).** ✅ 2026-12-08
       Source: `docs/standardmh/05_Prompt_NEW-03_CF_Reports_Truck_Manifest.md`.
       Plan first. Confirmed by the client.
-- [ ] **Step 6: Damage / short claim (NEW-05).**
+- [x] **Step 6: Damage / short claim (NEW-05).** ✅ 2026-12-08
       Source: `docs/standardmh/04_Prompt_NEW-05_Damage_Short_Claim.md`.
       Plan first. Confirmed by the client. Use the gate mismatch data from Step 5 as a claim source, in addition to QC failure.
 
@@ -69,3 +69,9 @@ the CS/portal code belong to the other developer: leave them alone.
   Procurement Managers), gate validated with the trucks' quantities (backorder for the rest),
   Trucks column and "Shipments with mismatch" filter (standard_group_demo 20.0.2.63.0).
   Tests: 7 truck tests + bond/import tests pass (41); screens checked in headless Chrome.
+- 2026-12-08, Step 6 (NEW-05): new module standardmh_purchase_claim 20.0.1.0.0 (claims CLM/,
+  tolerance company/vendor/PO, shortage from a receipt closed short, damage/quality from a failed
+  check, manual; portal reply; credit note / replacement / rejection; return to supplier);
+  standard_group_demo 20.0.2.64.0 (gate truck mismatch as a claim source, WH/Rejected failure
+  location, menu); standardmh_bond_license 20.0.1.4.1 (a return gives back only what was
+  deducted). Not done: tolerance on the VendorBid portal quotation. Tests pass.
