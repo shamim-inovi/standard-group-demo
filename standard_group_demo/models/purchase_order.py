@@ -1,4 +1,5 @@
 from odoo import api, models
+from odoo.tools import format_amount, format_date
 
 
 class PurchaseOrder(models.Model):
@@ -27,6 +28,137 @@ class PurchaseOrder(models.Model):
             picking_type = self._sg_receipt_type(order.partner_id, order.company_id, order.picking_type_id)
             if picking_type != order.picking_type_id:
                 order.picking_type_id = picking_type
+
+    # ---- the supplier's PO page: status cards (views/portal_purchase_status_views.xml) ----------
+
+    def _sg_portal_status_cards(self):
+        """The cards above the supplier's PO page: order, Proforma Invoice, import LC, delivery,
+        payment, claims. Each: title, icon, value, detail, tone (a Bootstrap colour; 'warning' =
+        the supplier has to act, with `action`), anchor (its section below), progress (0-100)."""
+        self.ensure_one()
+        order = self.sudo()
+        env = self.env
+        _ = env._
+
+        def card(title, icon, value, detail='', tone='secondary', anchor=None, action=None, progress=None):
+            return {'title': title, 'icon': icon, 'value': value, 'detail': detail, 'tone': tone,
+                    'anchor': anchor, 'action': action, 'progress': progress}
+
+        def amount(value, currency=None):
+            return format_amount(env, value, currency or order.currency_id)
+
+        confirmed = order.state == 'purchase'
+        cards = []
+
+        # the order
+        if order.state in ('draft', 'sent'):
+            cards.append(card(_("Order"), 'assignment', _("Request for Quotation"),
+                              format_date(env, order.date_order), 'info'))
+        elif order.state == 'to approve':
+            cards.append(card(_("Order"), 'assignment', _("Being approved"),
+                              _("We confirm it shortly"), 'info'))
+        elif order.state == 'cancel':
+            cards.append(card(_("Order"), 'assignment', _("Cancelled"), '', 'danger'))
+        else:
+            cards.append(card(_("Order"), 'assignment', _("Confirmed"),
+                              _("On %(date)s, %(amount)s", date=format_date(env, order.date_approve or order.date_order),
+                                amount=amount(order.amount_total)), 'success'))
+        if not confirmed:
+            return cards
+
+        # the supplier's Proforma Invoice (needed for the LC)
+        pi = order.supplier_pi_id
+        pi_label = pi and _("%(number)s (v%(version)s)", number=pi.pi_number, version=pi.version)
+        if not pi:
+            cards.append(card(_("Proforma Invoice"), 'description', _("Not uploaded"),
+                              _("Needed to open the LC") if order.lc_type else '',
+                              'warning' if order.lc_type else 'secondary', 'supplier_pi',
+                              _("upload your Proforma Invoice") if order.lc_type else None))
+        elif pi.state == 'amendment_requested':
+            cards.append(card(_("Proforma Invoice"), 'description', _("Amendment requested"), pi_label,
+                              'warning', 'supplier_pi', _("upload the amended Proforma Invoice")))
+        elif pi.state == 'accepted':
+            cards.append(card(_("Proforma Invoice"), 'description', _("Accepted"), pi_label, 'success', 'supplier_pi'))
+        else:
+            cards.append(card(_("Proforma Invoice"), 'description', _("Under review"), pi_label, 'info', 'supplier_pi'))
+
+        # the import LC: the supplier sees it from its opening on
+        lc = order.import_lc_ids.filtered(lambda l: l.state != 'cancelled')[:1]
+        if order.lc_type or lc:
+            terms = order._lc_label() if order.lc_type else ''
+            if not lc or lc.state in ('draft', 'to_approve', 'approved'):
+                cards.append(card(_("Import LC"), 'payments', _("Not opened yet"), terms, 'secondary'))
+            elif lc.state == 'submitted':
+                cards.append(card(_("Import LC"), 'payments', _("At our bank"),
+                                  _("Being opened (%s)", terms) if terms else _("Being opened"), 'info'))
+            else:
+                detail = _("LC %s", lc.lc_number) if lc.lc_number else terms
+                if lc.state == 'opened' and not lc.document_ids.filtered('by_supplier'):
+                    cards.append(card(_("Import LC"), 'payments', _("Opened"), detail, 'warning', 'import_lc',
+                                      _("upload the shipping documents")))
+                elif lc.state in ('opened', 'docs_received'):
+                    cards.append(card(_("Import LC"), 'payments',
+                                      _("Opened") if lc.state == 'opened' else _("Documents received"),
+                                      detail, 'primary', 'import_lc'))
+                elif lc.state == 'accepted':
+                    cards.append(card(_("Import LC"), 'payments', _("Accepted"),
+                                      _("Matures on %s", format_date(env, lc.maturity_date)) if lc.maturity_date else detail,
+                                      'success', 'import_lc'))
+                else:
+                    cards.append(card(_("Import LC"), 'payments', _("Paid"), detail, 'success', 'import_lc'))
+
+        # the delivery: received against ordered, line by line (weighted by value)
+        lines = order.order_line.filtered(lambda l: not l.display_type and l.product_id.type == 'consu' and l.product_qty)
+        if lines:
+            weights = [(l.price_subtotal or 1.0, min(l.qty_received / l.product_qty, 1.0)) for l in lines]
+            received = round(100 * sum(w * r for w, r in weights) / sum(w for w, r in weights))
+            if received >= 100:
+                cards.append(card(_("Delivery"), 'local_shipping', _("Received"), _("All goods received"),
+                                  'success', progress=100))
+            elif received:
+                cards.append(card(_("Delivery"), 'local_shipping', _("%s %% received", received),
+                                  _("Rest expected by %s", format_date(env, order.date_planned)) if order.date_planned else '',
+                                  'primary', progress=received))
+            else:
+                cards.append(card(_("Delivery"), 'local_shipping', _("To ship"),
+                                  _("Expected by %s", format_date(env, order.date_planned)) if order.date_planned else '',
+                                  'secondary', progress=0))
+
+        # payment: the posted bills
+        bills = order.invoice_ids.filtered(lambda m: m.state == 'posted' and m.move_type == 'in_invoice')
+        if not bills:
+            cards.append(card(_("Payment"), 'attach_money', _("Not billed yet"), '', 'secondary'))
+        else:
+            due = sum(bills.mapped('amount_residual'))
+            total = sum(bills.mapped('amount_total'))
+            if all(b.payment_state in ('paid', 'in_payment') for b in bills):
+                cards.append(card(_("Payment"), 'attach_money', _("Paid"), amount(total, bills[0].currency_id),
+                                  'success', progress=100))
+            else:
+                dates = [d for d in bills.filtered(lambda b: b.amount_residual).mapped('invoice_date_due') if d]
+                detail = _("%(amount)s due on %(date)s", amount=amount(due, bills[0].currency_id),
+                           date=format_date(env, min(dates))) if dates else amount(due, bills[0].currency_id)
+                paid = round(100 * (total - due) / total) if total else 0
+                cards.append(card(_("Payment"), 'attach_money', _("Partly paid") if paid else _("Billed"),
+                                  detail, 'primary', progress=paid))
+
+        # claims sent to the supplier
+        claims = order.claim_ids.filtered(lambda c: c.state not in ('draft', 'cancelled'))
+        waiting = claims.filtered(lambda c: c.state == 'submitted')
+        if not claims:
+            cards.append(card(_("Claims"), 'flag', _("None"), _("No shortage or damage"), 'success'))
+        elif waiting:
+            cards.append(card(_("Claims"), 'flag', _("%s to answer", len(waiting)),
+                              amount(sum(waiting.mapped('amount_claimable')), waiting[0].currency_id),
+                              'warning', 'supplier_claims',
+                              _("reply to claim %s", ', '.join(waiting.mapped('name')))))
+        else:
+            open_claims = claims.filtered(lambda c: c.state == 'supplier_replied')
+            cards.append(card(_("Claims"), 'flag',
+                              _("%s under review", len(open_claims)) if open_claims else _("%s closed", len(claims)),
+                              amount(sum(claims.mapped('amount_claimable')), claims[0].currency_id),
+                              'info' if open_claims else 'secondary', 'supplier_claims'))
+        return cards
 
     def _bond_applies(self):
         """Standard Group: the bond license covers what is bought against an LC (LC Type, local or

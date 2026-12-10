@@ -10,6 +10,63 @@ Odoo's sample). They are in `img/<date>/`.
 
 ---
 
+## 2026-12-10: supplier portal (claim tolerance, PO status cards)
+
+### What changed
+
+| # | Item | Result |
+|---|---|---|
+| 1 | NEW-05 rest: the vendor quotes its claim tolerance | Setting *Vendors Quote Their Tolerance* (Purchase settings, Supplier Claims). The quotation form on the portal asks the tolerance %, copied to the PO. `standardmh_purchase_claim` 20.0.1.1.0, `standard_group_demo` 20.0.2.66.0 (pushed) |
+| 2 | Supplier's PO page: status cards | Six cards above the order: Order, Proforma Invoice, Import LC, Delivery, Payment, Claims, and an *Action needed* line. `standard_group_demo` 20.0.2.67.0 |
+| 3 | Import LC on the portal | An LC without an issue date or number shows "-" (the details no longer shift). `standardmh_import_lc` 20.0.1.0.4 |
+| 4 | `standardmh_import_lc` tests | They pass with the demo approval steps installed (the setUpClass access error). 20.0.1.0.3 (pushed) |
+
+### 1. The vendor quotes its claim tolerance
+
+Purchase > Configuration > Settings > Supplier Claims: *Vendors Quote Their Tolerance* (on in the
+demo). The vendor's quotation form then has **Claim tolerance %**, prefilled with the vendor's own
+tolerance (its contact's Purchase tab) or the company's:
+
+![Claim tolerance on the quotation form](img/2026-12-10/01_portal_quotation_tolerance.png)
+
+The quotation's PO keeps it (*Claim Tolerance (%)* on the PO, used by the shortage claims). The
+vendor sees it on its quotation, and the managers in the requisition's quotation list (column
+*Claim Tolerance (%)*) before they accept:
+
+![The quotation page with the tolerance](img/2026-12-10/02_portal_quotation_view_tolerance.png)
+
+### 2. Status cards on the supplier's PO page
+
+Portal > Purchase Orders > an order. Each card gives one step at a glance and links to its section
+below:
+
+| Card | Shows |
+|---|---|
+| Order | RFQ, being approved, confirmed (date, amount), cancelled |
+| Proforma Invoice | not uploaded (amber when the PO is against an LC), under review, amendment requested (amber), accepted |
+| Import LC | not opened yet, at our bank, opened (amber until the shipping documents are uploaded), documents received, accepted (maturity), paid |
+| Delivery | to ship, n % received (a bar), received |
+| Payment | not billed yet, billed (amount due and date), partly paid, paid |
+| Claims | none, n to answer (amber), under review, closed |
+
+An RFQ shows the Order card only. Amber cards are listed in the **Action needed** line at the top.
+
+The supplier has to act: amend its PI and answer a claim; 60 % delivered:
+
+![PO page with actions for the supplier](img/2026-12-10/03_portal_po_status_actions.png)
+
+Further on: PI and LC accepted, all received, billed:
+
+![PO page, LC accepted](img/2026-12-10/04_portal_po_status_lc_accepted.png)
+
+### Tests (2026-12-10)
+
+On a throw-away database (`vb_test_work`), dropped afterwards: `standard_group_demo` 31 (with the
+new `TestQuotedTolerance` and `TestPortalPoStatus`), `standardmh_import_lc` 21,
+`standardmh_purchase_claim` 9, VendorBid's quotation currency tests: all pass.
+
+---
+
 ## 2026-12-08: import receipt (NEW-09, NEW-03, NEW-05)
 
 Branch `feature/import-receipt`, merged into `20.0` after the other developer's commit `cc2b53f`

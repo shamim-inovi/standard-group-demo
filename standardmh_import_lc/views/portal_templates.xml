@@ -113,8 +113,8 @@
             <div class="row">
                 <div class="col-md-6">
                     <dl class="row mb-0">
-                        <dt class="col-5">LC No.</dt><dd class="col-7" t-out="lc.lc_number"/>
-                        <dt class="col-5">Issue Date</dt><dd class="col-7" t-out="lc.issue_date"/>
+                        <dt class="col-5">LC No.</dt><dd class="col-7" t-out="lc.lc_number or '-'"/>
+                        <dt class="col-5">Issue Date</dt><dd class="col-7" t-out="lc.issue_date or '-'"/>
                         <dt class="col-5">Expiry Date</dt><dd class="col-7" t-out="lc.expiry_date or '-'"/>
                         <dt class="col-5" t-if="lc.latest_shipment_date">Latest Shipment</dt>
                         <dd class="col-7" t-if="lc.latest_shipment_date" t-out="lc.latest_shipment_date"/>

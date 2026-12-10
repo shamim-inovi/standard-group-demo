@@ -91,7 +91,10 @@ An Odoo 20 Enterprise demo for **Standard Group**, a Bangladesh corrugated carto
   standard_group_demo. Odoo 20 keeps a no-backorder move done with demand > quantity (no cancelled
   move). The vendor quotes its tolerance on the VendorBid portal quotation (setting
   `claim_tolerance_quoted`, claim 20.0.1.1.0; glue in standard_group_demo 20.0.2.66.0:
-  `controllers/portal.py` passes it in the context to the PO's create). Bond 20.0.1.4.1: a return gives back only what was deducted.
+  `controllers/portal.py` passes it in the context to the PO's create). Supplier's PO page status cards
+  (standard_group_demo 20.0.2.67.0, `purchase.order._sg_portal_status_cards`,
+  `views/portal_purchase_status_views.xml`): order, PI, import LC, delivery, payment, claims;
+  amber = Action needed. Bond 20.0.1.4.1: a return gives back only what was deducted.
 - Lot numbers per variant (standard_group_demo 20.0.2.46.0, `models/product.py`): `lot_code` on
   products (KPR, STA, INK, WIR) and attribute values (Liner L, Fluting F); `product.product.
   lot_sequence_id` stored per variant (prefix KPR-L-150-42-, padding 5), so Generate Lots fills it.

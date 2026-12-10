@@ -21,12 +21,9 @@
 
     <template id="portal_quotation_view_claim_tolerance" inherit_id="VendorBid.portal_supplies_rfq_form_view"
               name="Quotation view: claim tolerance">
-        <xpath expr="//t[@t-out='rfq.warrenty_period']/../../../../.." position="after">
-            <div class="col-6 col-md-3" t-if="rfq.company_id.sudo().claim_tolerance_quoted">
-                <div class="card h-100"><div class="card-body">
-                    <div class="text-muted small text-uppercase">Claim tolerance</div>
-                    <div class="fs-5 fw-bold"><t t-out="'%g' % rfq.claim_tolerance"/> %</div>
-                </div></div>
+        <xpath expr="//t[@t-out='rfq.warrenty_period']/../../.." position="inside">
+            <div class="small text-muted mt-1" t-if="rfq.company_id.sudo().claim_tolerance_quoted">
+                Claim tolerance <t t-out="'%g' % rfq.claim_tolerance"/> %
             </div>
         </xpath>
     </template>

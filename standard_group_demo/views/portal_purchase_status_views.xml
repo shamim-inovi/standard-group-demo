@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- The supplier's PO page (Our Orders): status cards above the order (order, delivery,
+         Proforma Invoice, import LC, bills, claims), each linked to its section below; a card in
+         amber asks the supplier to act -->
+    <template id="portal_purchase_status_cards" name="Purchase Order: status cards"
+              inherit_id="purchase.portal_my_purchase_order">
+        <xpath expr="//div[@id='portal_purchase_content']" position="before">
+            <t t-set="sg_order" t-value="order.sudo()"/>
+            <t t-set="sg_cards" t-value="sg_order._sg_portal_status_cards()"/>
+            <t t-set="sg_todo" t-value="[c for c in sg_cards if c['tone'] == 'warning']"/>
+            <div t-if="sg_todo" class="alert alert-warning d-flex align-items-center gap-2 d-print-none o_sg_po_todo">
+                <i class="oi fs-4" data-icon="error"/>
+                <div>
+                    <strong>Action needed:</strong>
+                    <t t-foreach="sg_todo" t-as="card">
+                        <a t-if="card['anchor']" t-att-href="'#' + card['anchor']" class="alert-link" t-out="card['action']"/>
+                        <span t-else="" t-out="card['action']"/><t t-if="not card_last">; </t>
+                    </t>
+                </div>
+            </div>
+            <div class="row g-3 mb-4 d-print-none o_sg_po_status">
+                <div t-foreach="sg_cards" t-as="card" class="col-12 col-sm-6 col-xl-4">
+                    <a t-if="card['anchor']" t-att-href="'#' + card['anchor']"
+                       t-attf-class="card h-100 text-decoration-none text-reset border-0 border-start border-4 border-#{card['tone']} shadow-sm o_sg_po_card">
+                        <t t-call="standard_group_demo.portal_purchase_status_card_body"/>
+                    </a>
+                    <div t-else=""
+                         t-attf-class="card h-100 border-0 border-start border-4 border-#{card['tone']} shadow-sm o_sg_po_card">
+                        <t t-call="standard_group_demo.portal_purchase_status_card_body"/>
+                    </div>
+                </div>
+            </div>
+        </xpath>
+    </template>
+
+    <template id="portal_purchase_status_card_body" name="Purchase Order: status card">
+        <div class="card-body p-3">
+            <div class="d-flex align-items-center gap-2 text-muted small text-uppercase mb-2">
+                <i t-attf-class="oi fs-5 text-#{card['tone']}" t-att-data-icon="card['icon']"/>
+                <span t-out="card['title']"/>
+            </div>
+            <div class="fw-bold fs-6 lh-sm" t-out="card['value']"/>
+            <div class="small text-muted mt-1" t-if="card['detail']" t-out="card['detail']"/>
+            <div t-if="card['progress'] is not None" class="progress mt-2" style="height: 4px;"
+                 role="progressbar" t-att-aria-valuenow="card['progress']" aria-valuemin="0" aria-valuemax="100">
+                <div t-attf-class="progress-bar bg-#{card['tone']}" t-attf-style="width: #{card['progress']}%"/>
+            </div>
+        </div>
+    </template>
+</odoo>
