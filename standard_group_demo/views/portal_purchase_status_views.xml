@@ -34,6 +34,14 @@
         </xpath>
     </template>
 
+    <!-- the order's dates and addresses: a header like the other sections (static/src/scss/portal_purchase.scss) -->
+    <template id="portal_purchase_informations_head" name="Purchase Order: Order details header"
+              inherit_id="purchase.purchase_order_portal_content">
+        <xpath expr="//div[@id='informations']/div[1]" position="before">
+            <h3 class="o_sg_po_info_head">Order details</h3>
+        </xpath>
+    </template>
+
     <template id="portal_purchase_status_card_body" name="Purchase Order: status card">
         <div class="card-body p-3">
             <div class="d-flex align-items-center gap-2 text-muted small text-uppercase mb-2">

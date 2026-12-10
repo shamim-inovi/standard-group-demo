@@ -1,0 +1,208 @@
+// The supplier's PO page (portal, Our Orders): each section in a card with its own colour (a
+// header bar, a tinted body, an accent border and icon), like the status cards above it, which
+// fade in one after the other and lift on hover. Odoo's templates stay as they are: only this
+// page's sections are styled (purchase.portal_my_purchase_order).
+
+$sg-po-radius: 0.6rem;
+$sg-po-pad: 1.25rem;
+$sg-po-border: $gray-300;
+
+// the accent colour of a section: its header, body tint, left border and icon follow it
+@mixin sg-po-accent($color) {
+    --sg-accent: #{$color};
+    --sg-head-bg: #{mix($color, $white, 22%)};
+    --sg-body-bg: #{mix($color, $white, 5%)};
+    --sg-head-fg: #{mix($color, $black, 55%)};
+}
+
+@mixin sg-po-card {
+    background-color: var(--sg-body-bg, #{$white});
+    border: 1px solid $sg-po-border;
+    border-left: 4px solid var(--sg-accent, #{$primary});
+    border-radius: $sg-po-radius;
+    box-shadow: 0 0.125rem 0.5rem rgba(0, 0, 0, 0.07);
+    overflow: hidden;
+    transition: box-shadow 0.25s ease, transform 0.25s ease;
+    animation: sg-po-rise 0.5s ease-out both;
+
+    &:hover {
+        box-shadow: 0 0.5rem 1.25rem rgba(0, 0, 0, 0.12);
+    }
+}
+
+@mixin sg-po-head($icon) {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin: 0 (-$sg-po-pad) 1rem;
+    padding: 0.8rem $sg-po-pad;
+    background-color: var(--sg-head-bg, #{$gray-200});
+    border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+    color: var(--sg-head-fg, #{$body-color});
+    font-size: 1.05rem;
+    font-weight: 600;
+
+    &::before {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 2rem;
+        height: 2rem;
+        border-radius: 50%;
+        background-color: var(--sg-accent, #{$primary});
+        color: $white;
+        font-family: 'Material Symbols Outlined';
+        font-weight: 400;
+        font-size: 1.15rem;
+        line-height: 1;
+        content: $icon;
+        text-rendering: geometricPrecision;
+        word-break: keep-all;
+        transition: transform 0.3s ease;
+    }
+}
+
+@keyframes sg-po-rise {
+    from {
+        opacity: 0;
+        transform: translateY(14px);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+@keyframes sg-po-grow {
+    from {
+        width: 0;
+    }
+}
+
+.o_portal_purchase_sidebar #quote_content {
+    // ---- the status cards (views/portal_purchase_status_views.xml) ----------------------------
+    .o_sg_po_todo {
+        animation: sg-po-rise 0.4s ease-out both;
+    }
+    .o_sg_po_status {
+        > div {
+            animation: sg-po-rise 0.45s ease-out both;
+            @for $i from 1 through 6 {
+                &:nth-child(#{$i}) {
+                    animation-delay: #{$i * 0.06}s;
+                }
+            }
+        }
+        .o_sg_po_card {
+            transition: transform 0.25s ease, box-shadow 0.25s ease;
+            &:hover {
+                transform: translateY(-3px);
+                box-shadow: 0 0.5rem 1.25rem rgba(0, 0, 0, 0.12) !important;
+            }
+        }
+        .progress-bar {
+            animation: sg-po-grow 1.1s ease-out both;
+            animation-delay: 0.4s;
+        }
+    }
+
+    // ---- the order's title, then its dates and addresses ----------------------------------------
+    #introduction h2 {
+        margin-bottom: 0.75rem !important;
+    }
+    #informations {
+        @include sg-po-accent($indigo);
+        @include sg-po-card;
+        padding: 0 $sg-po-pad 0.25rem;
+        margin-bottom: 1.5rem;
+        > h3.o_sg_po_info_head {
+            @include sg-po-head('assignment');
+        }
+        address {
+            margin-bottom: 0.75rem;
+        }
+    }
+
+    // ---- Pricing, Terms, Payment terms (Odoo), Proforma Invoice, Import LC, Claims (ours) -------
+    #portal_purchase_content section,
+    > section {
+        @include sg-po-card;
+        padding: 0 $sg-po-pad $sg-po-pad;
+        margin-top: 0 !important;
+        margin-bottom: 1.5rem;
+
+        > h3:first-child {
+            @include sg-po-head('article');
+            .badge {
+                font-size: 0.75rem !important;
+            }
+        }
+        &:hover > h3:first-child::before {
+            transform: rotate(-8deg) scale(1.08);
+        }
+        > hr {
+            display: none;
+        }
+        .table-responsive,
+        table {
+            margin-bottom: 0;
+        }
+        table > thead {
+            --bs-table-bg: transparent;
+            background-color: rgba(255, 255, 255, 0.65);
+        }
+        table {
+            --bs-table-bg: transparent;
+        }
+        #total {
+            margin-top: 0.5rem;
+        }
+    }
+
+    // each section its colour and icon
+    section#details {
+        @include sg-po-accent($blue);
+        > h3:first-child::before { content: 'sell'; }
+    }
+    section#terms {
+        @include sg-po-accent($teal);
+        > h3:first-child::before { content: 'article'; }
+    }
+    #portal_purchase_content section:not([id]) {
+        @include sg-po-accent($orange);
+        > h3:first-child::before { content: 'schedule'; }
+    }
+    section#supplier_pi {
+        @include sg-po-accent($green);
+        > h3:first-child::before { content: 'description'; }
+    }
+    section#import_lc {
+        @include sg-po-accent($cyan);
+        > h3:first-child::before { content: 'payments'; }
+    }
+    section#supplier_claims {
+        @include sg-po-accent($pink);
+        > h3:first-child::before { content: 'flag'; }
+    }
+
+    // ---- the messages ---------------------------------------------------------------------------
+    #purchase_order_communication {
+        @include sg-po-accent($purple);
+        @include sg-po-card;
+        padding: 0 $sg-po-pad $sg-po-pad;
+        h3:first-of-type {
+            @include sg-po-head('forum');
+        }
+    }
+    #portal_purchase_content ~ hr,
+    #purchase_order_communication + hr {
+        display: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .o_portal_purchase_sidebar #quote_content * {
+        animation: none !important;
+        transition: none !important;
+    }
+}

@@ -8,7 +8,7 @@ Odoo.sh production build.
     """,
     'author': "Shamim Hossen",
     'category': 'Hidden',
-    'version': '20.0.2.67.0',
+    'version': '20.0.2.68.0',
     'license': 'LGPL-3',
     'depends': [
         'contacts',
@@ -91,5 +91,9 @@ Odoo.sh production build.
         # the supplier's PO page: status cards (order, PI, LC, delivery, payment, claims)
         'views/portal_purchase_status_views.xml',
     ],
+    'assets': {
+        # the supplier's PO page: its sections as cards (views/portal_purchase_status_views.xml)
+        'web.assets_frontend': ['standard_group_demo/static/src/scss/portal_purchase.scss'],
+    },
     'post_init_hook': 'post_init_hook',
 }

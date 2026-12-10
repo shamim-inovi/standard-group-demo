@@ -18,6 +18,7 @@ Odoo's sample). They are in `img/<date>/`.
 |---|---|---|
 | 1 | NEW-05 rest: the vendor quotes its claim tolerance | Setting *Vendors Quote Their Tolerance* (Purchase settings, Supplier Claims). The quotation form on the portal asks the tolerance %, copied to the PO. `standardmh_purchase_claim` 20.0.1.1.0, `standard_group_demo` 20.0.2.66.0 (pushed) |
 | 2 | Supplier's PO page: status cards | Six cards above the order: Order, Proforma Invoice, Import LC, Delivery, Payment, Claims, and an *Action needed* line. `standard_group_demo` 20.0.2.67.0 |
+| 2b | Supplier's PO page: sections as cards | Order details, Pricing, Terms, Payment terms, Proforma Invoice, Import LC, Claims and Communication History each in a card of its own colour (header bar, tinted body, accent border, round icon); the cards rise in one after the other, lift on hover, the progress bars fill (CSS for this page only, no website theme; no animation with the browser's reduced motion). `standard_group_demo` 20.0.2.68.0 |
 | 3 | Import LC on the portal | An LC without an issue date or number shows "-" (the details no longer shift). `standardmh_import_lc` 20.0.1.0.4 |
 | 4 | `standardmh_import_lc` tests | They pass with the demo approval steps installed (the setUpClass access error). 20.0.1.0.3 (pushed) |
 
@@ -50,6 +51,10 @@ below:
 | Claims | none, n to answer (amber), under review, closed |
 
 An RFQ shows the Order card only. Amber cards are listed in the **Action needed** line at the top.
+
+Below the cards, every section of the page is a card too (header bar with an icon), so the page
+reads as one design. Only this page is styled (`static/src/scss/portal_purchase.scss`); the
+website's theme and Odoo's templates stay as they are.
 
 The supplier has to act: amend its PI and answer a claim; 60 % delivered:
 
