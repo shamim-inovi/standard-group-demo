@@ -11,7 +11,20 @@ for the sales, purchase and procurement managers.
 | Bond items with low balance; balances of the active licences | `bond.license.line` (`standardmh_bond_license`): remaining % under the item's Low Balance % |
 | Supplier on-time delivery (overall and per vendor) | Odoo's `vendor.delay.report` (quantity received by the promised date) |
 | Accepted price vs CS L1, orders that went to L1; per vendor | `purchase.order` confirmed after a Comparative Statement (`VendorBid`) |
-| Open claims (count, value) | 0 until the claim model (NEW-05) exists |
+| Open claims (count, net claimable BDT) | `purchase.supplier.claim` (`standardmh_purchase_claim`): draft, submitted or supplier replied |
+
+**Filters** (top of the dashboard, 20.0.1.1.0). Each applies to the data that has the field and
+leaves the rest as it is:
+
+| Filter | Pipeline | Export LCs | Import LCs | Bond | On-time | Price vs CS | Claims |
+|---|---|---|---|---|---|---|---|
+| Period | created | order date | issue date | | receipt date | confirmation | claim date |
+| Customer / Vendor | customer | customer | vendor | | vendor | vendor | vendor |
+| Salesperson / Buyer | salesperson | salesperson | buyer | | | buyer | buyer |
+| Product | | order lines | PO lines | | product | order lines | claim lines |
+| Bond Licence | | | | licence | | | |
+
+**Click a card**: it opens the records it counts (list), with the filters applied.
 
 Amounts are in the company currency (BDT): each record's currency converted at today's rate
 (`sum_currency`).
@@ -28,6 +41,3 @@ Fields added for the dashboard (inheritance only, the other modules' code is not
 The spreadsheet is generated: edit `tools/gen_management_dashboard.py` and run it, never the JSON.
 A module update writes the dashboard again: a change made in the Dashboards app is lost, so copy the
 dashboard to keep one.
-
-When the claim model exists, replace the two `=0` KPIs (Open Claims, Open Claims Value) in the
-script with a pivot on it.

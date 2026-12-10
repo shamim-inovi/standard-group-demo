@@ -9,6 +9,84 @@ a few sample records added only for the pictures. They are in `img/<date>/`.
 
 ---
 
+## 2026-12-10: dashboard filters and clickable cards, website logo from the company
+
+One commit on `20.0`: `standardmh_management_dashboard` 20.0.1.1.0, `standardmh_website`
+20.0.1.1.0. Both are already installed on Odoo.sh: the push updates them, no install needed.
+
+### What changed
+
+| Problem | Fix |
+|---|---|
+| The dashboard's cards could not be clicked | Each card opens the records it counts (a list), with the dashboard's filters applied |
+| No filter on top, the values did not follow any filter | Five filters: **Period**, **Customer / Vendor**, **Salesperson / Buyer**, **Product**, **Bond Licence**. Every card, chart and table follows them |
+| A filter typed in the search bar showed no chip, so it could not be seen or removed | Odoo 20 refreshes the chips only for some filter changes. A small patch refreshes them after every change, on every dashboard |
+| Open Claims always showed 0 | The claim module is merged now: the cards count the open claims (draft, submitted, supplier replied) and their net claimable amount |
+| The website showed a carton image with the company name, not the company's logo | The website now shows the company's logo (Settings > Companies). When the company's logo changes, the website follows. The carton image is removed from the company and the website at the update |
+
+### Flow 1: filter the dashboard
+
+**Step 1.** Open Dashboards > *StandardMH > Management*. The search bar and the Period button are
+at the top.
+
+![Dashboard with filters](img/2026-12-10/01_dashboard_filters.png)
+
+**Step 2.** Type a name in the search bar, for example a vendor. Choose which filter it is for:
+Customer / Vendor, Salesperson / Buyer, Product or Bond Licence.
+
+![Filter options](img/2026-12-10/02_filter_search.png)
+
+**Step 3.** Press Enter. The chip shows the filter and every card follows it. Here, for the vendor
+Klang Valley, the sales cards are 0, and *Price vs CS L1* shows only its own orders (2.2 %, 1 of 2).
+Click **x** on the chip to remove the filter.
+
+![Filter applied](img/2026-12-10/03_filter_applied.png)
+
+Each filter applies only where the data has that field: the Bond Licence filter changes only the
+bond cards, and the Product filter does not change the pipeline (opportunities have no product).
+
+**Step 4.** The **Period** button (All time by default) filters by date: the opportunity's creation,
+the sales order date, the import LC's issue date, the PO's confirmation, the receipt date, the
+claim date. The bond licence balances do not change with the period.
+
+![Period filter](img/2026-12-10/05_period_filter.png)
+
+### Flow 2: open the records behind a card
+
+Click a card. Its records open as a list, with the same filters. Here, *Price vs CS L1* with the
+Klang Valley filter opens its 2 purchase orders. *Dashboards* in the breadcrumb goes back.
+
+![Card opens the records](img/2026-12-10/04_card_opens_records.png)
+
+| Card | Opens |
+|---|---|
+| Open Pipeline, Open Opportunities | Pipeline (opportunities still open) |
+| Open Export LCs, Export LCs Due in 30d | Sales Orders with the back-to-back LC |
+| Open Import LCs, Import LCs Due in 30d | Import LCs |
+| Bond Items Low | The licence items under their low balance % |
+| Supplier On-Time | The receipts per vendor and product |
+| Price vs CS L1, Orders to L1 | Purchase Orders confirmed after a CS |
+| Open Claims, Open Claims Value | Supplier Claims |
+
+### Flow 3: the website logo
+
+Upload the logo in Settings > Companies > StandardMH Group (the picture at the top left). The
+website shows it. Below, a test logo uploaded on the company.
+
+![Website with the company logo](img/2026-12-10/06_website_company_logo.png)
+
+A website can still have its own logo (Website > Configuration > Settings > Logo). That logo is
+kept, and the company's is not copied over it.
+
+### Tests
+
+| Run | Result |
+|---|---|
+| `standardmh_management_dashboard` + `standardmh_website` | 13 tests, 0 failed (new: every card is linked to its records, every filter's field exists and filters, the website logo follows the company, a website's own logo is kept, the old carton logo is removed) |
+| Browser, full demo with sample data | all 12 cards open their list without an error; the vendor filter, its chip and its removal; Period = Last Month; the website header with the company's logo |
+
+---
+
 ## 2026-12-08: Fix List check, supplier portal branding, management dashboard
 
 Branch `feature/sales-procurement-dashboard`, merged into `20.0` as one commit.

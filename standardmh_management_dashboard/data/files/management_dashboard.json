@@ -462,7 +462,23 @@
         }
        }
       ],
-      "fieldMatching": {}
+      "fieldMatching": {
+       "chart-pipeline": {
+        "sg-f-period": {
+         "chain": "create_date",
+         "type": "datetime",
+         "offset": 0
+        },
+        "sg-f-partner": {
+         "chain": "partner_id",
+         "type": "many2one"
+        },
+        "sg-f-user": {
+         "chain": "user_id",
+         "type": "many2one"
+        }
+       }
+      }
      }
     },
     {
@@ -652,7 +668,23 @@
         "title": "Graph"
        }
       ],
-      "fieldMatching": {}
+      "fieldMatching": {
+       "chart-ontime": {
+        "sg-f-period": {
+         "chain": "date",
+         "type": "datetime",
+         "offset": 0
+        },
+        "sg-f-partner": {
+         "chain": "partner_id",
+         "type": "many2one"
+        },
+        "sg-f-product": {
+         "chain": "product_id",
+         "type": "many2one"
+        }
+       }
+      }
      }
     },
     {
@@ -760,11 +792,11 @@
     "B11": "=IF(ISNUMBER(PIVOT.VALUE(7,\"sg_is_l1:sum\")),PIVOT.VALUE(7,\"sg_is_l1:sum\"),0)&\" of \"&IF(ISNUMBER(PIVOT.VALUE(7,\"__count\")),PIVOT.VALUE(7,\"__count\"),0)",
     "C11": "=_t(\"confirmed after a CS\")",
     "A12": "=_t(\"Open Claims\")",
-    "B12": "=0",
-    "C12": "=_t(\"claims not installed yet\")",
+    "B12": "=IF(ISNUMBER(PIVOT.VALUE(9,\"__count\")),PIVOT.VALUE(9,\"__count\"),0)",
+    "C12": "=_t(\"draft, submitted or replied\")",
     "A13": "=_t(\"Open Claims Value\")",
-    "B13": "=0",
-    "C13": "=_t(\"claims not installed yet\")"
+    "B13": "=IF(ISNUMBER(PIVOT.VALUE(9,\"amount_claimable:sum_currency\")),PIVOT.VALUE(9,\"amount_claimable:sum_currency\"),0)",
+    "C13": "=_t(\"net claimable, BDT\")"
    },
    "styles": {},
    "formats": {
@@ -1094,7 +1126,21 @@
     }
    ],
    "sortedColumn": null,
-   "fieldMatching": {}
+   "fieldMatching": {
+    "sg-f-period": {
+     "chain": "create_date",
+     "type": "datetime",
+     "offset": 0
+    },
+    "sg-f-partner": {
+     "chain": "partner_id",
+     "type": "many2one"
+    },
+    "sg-f-user": {
+     "chain": "user_id",
+     "type": "many2one"
+    }
+   }
   },
   "2": {
    "type": "ODOO",
@@ -1134,7 +1180,25 @@
    "columns": [],
    "rows": [],
    "sortedColumn": null,
-   "fieldMatching": {}
+   "fieldMatching": {
+    "sg-f-period": {
+     "chain": "date_order",
+     "type": "datetime",
+     "offset": 0
+    },
+    "sg-f-partner": {
+     "chain": "partner_id",
+     "type": "many2one"
+    },
+    "sg-f-user": {
+     "chain": "user_id",
+     "type": "many2one"
+    },
+    "sg-f-product": {
+     "chain": "order_line.product_id",
+     "type": "many2one"
+    }
+   }
   },
   "3": {
    "type": "ODOO",
@@ -1179,7 +1243,25 @@
    "columns": [],
    "rows": [],
    "sortedColumn": null,
-   "fieldMatching": {}
+   "fieldMatching": {
+    "sg-f-period": {
+     "chain": "date_order",
+     "type": "datetime",
+     "offset": 0
+    },
+    "sg-f-partner": {
+     "chain": "partner_id",
+     "type": "many2one"
+    },
+    "sg-f-user": {
+     "chain": "user_id",
+     "type": "many2one"
+    },
+    "sg-f-product": {
+     "chain": "order_line.product_id",
+     "type": "many2one"
+    }
+   }
   },
   "4": {
    "type": "ODOO",
@@ -1213,7 +1295,25 @@
    "columns": [],
    "rows": [],
    "sortedColumn": null,
-   "fieldMatching": {}
+   "fieldMatching": {
+    "sg-f-period": {
+     "chain": "issue_date",
+     "type": "date",
+     "offset": 0
+    },
+    "sg-f-partner": {
+     "chain": "partner_id",
+     "type": "many2one"
+    },
+    "sg-f-user": {
+     "chain": "user_id",
+     "type": "many2one"
+    },
+    "sg-f-product": {
+     "chain": "order_id.order_line.product_id",
+     "type": "many2one"
+    }
+   }
   },
   "5": {
    "type": "ODOO",
@@ -1252,7 +1352,25 @@
    "columns": [],
    "rows": [],
    "sortedColumn": null,
-   "fieldMatching": {}
+   "fieldMatching": {
+    "sg-f-period": {
+     "chain": "issue_date",
+     "type": "date",
+     "offset": 0
+    },
+    "sg-f-partner": {
+     "chain": "partner_id",
+     "type": "many2one"
+    },
+    "sg-f-user": {
+     "chain": "user_id",
+     "type": "many2one"
+    },
+    "sg-f-product": {
+     "chain": "order_id.order_line.product_id",
+     "type": "many2one"
+    }
+   }
   },
   "6": {
    "type": "ODOO",
@@ -1282,7 +1400,12 @@
    "columns": [],
    "rows": [],
    "sortedColumn": null,
-   "fieldMatching": {}
+   "fieldMatching": {
+    "sg-f-license": {
+     "chain": "license_id",
+     "type": "many2one"
+    }
+   }
   },
   "7": {
    "type": "ODOO",
@@ -1329,7 +1452,25 @@
     }
    ],
    "sortedColumn": null,
-   "fieldMatching": {}
+   "fieldMatching": {
+    "sg-f-period": {
+     "chain": "date_approve",
+     "type": "datetime",
+     "offset": 0
+    },
+    "sg-f-partner": {
+     "chain": "partner_id",
+     "type": "many2one"
+    },
+    "sg-f-user": {
+     "chain": "user_id",
+     "type": "many2one"
+    },
+    "sg-f-product": {
+     "chain": "order_line.product_id",
+     "type": "many2one"
+    }
+   }
   },
   "8": {
    "type": "ODOO",
@@ -1355,10 +1496,76 @@
    "columns": [],
    "rows": [],
    "sortedColumn": null,
-   "fieldMatching": {}
+   "fieldMatching": {
+    "sg-f-period": {
+     "chain": "date",
+     "type": "datetime",
+     "offset": 0
+    },
+    "sg-f-partner": {
+     "chain": "partner_id",
+     "type": "many2one"
+    },
+    "sg-f-product": {
+     "chain": "product_id",
+     "type": "many2one"
+    }
+   }
+  },
+  "9": {
+   "type": "ODOO",
+   "id": "9",
+   "formulaId": "9",
+   "name": "Open Claims",
+   "model": "purchase.supplier.claim",
+   "domain": [
+    [
+     "state",
+     "in",
+     [
+      "draft",
+      "submitted",
+      "supplier_replied"
+     ]
+    ]
+   ],
+   "context": {},
+   "measures": [
+    {
+     "id": "__count",
+     "fieldName": "__count"
+    },
+    {
+     "id": "amount_claimable:sum_currency",
+     "fieldName": "amount_claimable",
+     "aggregator": "sum_currency"
+    }
+   ],
+   "columns": [],
+   "rows": [],
+   "sortedColumn": null,
+   "fieldMatching": {
+    "sg-f-period": {
+     "chain": "date",
+     "type": "date",
+     "offset": 0
+    },
+    "sg-f-partner": {
+     "chain": "partner_id",
+     "type": "many2one"
+    },
+    "sg-f-user": {
+     "chain": "user_id",
+     "type": "many2one"
+    },
+    "sg-f-product": {
+     "chain": "line_ids.product_id",
+     "type": "many2one"
+    }
+   }
   }
  },
- "pivotNextId": 9,
+ "pivotNextId": 10,
  "lists": {
   "1": {
    "id": "1",
@@ -1413,8 +1620,27 @@
      "asc": true
     }
    ],
-   "fieldMatching": {},
-   "translateHeaders": true
+   "fieldMatching": {
+    "sg-f-period": {
+     "chain": "date_order",
+     "type": "datetime",
+     "offset": 0
+    },
+    "sg-f-partner": {
+     "chain": "partner_id",
+     "type": "many2one"
+    },
+    "sg-f-user": {
+     "chain": "user_id",
+     "type": "many2one"
+    },
+    "sg-f-product": {
+     "chain": "order_line.product_id",
+     "type": "many2one"
+    }
+   },
+   "translateHeaders": true,
+   "actionXmlId": "sale.action_orders"
   },
   "2": {
    "id": "2",
@@ -1463,8 +1689,27 @@
      "asc": true
     }
    ],
-   "fieldMatching": {},
-   "translateHeaders": true
+   "fieldMatching": {
+    "sg-f-period": {
+     "chain": "issue_date",
+     "type": "date",
+     "offset": 0
+    },
+    "sg-f-partner": {
+     "chain": "partner_id",
+     "type": "many2one"
+    },
+    "sg-f-user": {
+     "chain": "user_id",
+     "type": "many2one"
+    },
+    "sg-f-product": {
+     "chain": "order_id.order_line.product_id",
+     "type": "many2one"
+    }
+   },
+   "translateHeaders": true,
+   "actionXmlId": "standardmh_import_lc.action_import_lc"
   },
   "3": {
    "id": "3",
@@ -1510,13 +1755,540 @@
      "asc": true
     }
    ],
-   "fieldMatching": {},
+   "fieldMatching": {
+    "sg-f-license": {
+     "chain": "license_id",
+     "type": "many2one"
+    }
+   },
    "translateHeaders": true
+  },
+  "4": {
+   "id": "4",
+   "name": "Open Opportunities",
+   "model": "crm.lead",
+   "domain": [
+    [
+     "type",
+     "=",
+     "opportunity"
+    ],
+    [
+     "won_status",
+     "=",
+     "pending"
+    ]
+   ],
+   "context": {},
+   "columns": [
+    {
+     "name": "name"
+    },
+    {
+     "name": "partner_id"
+    },
+    {
+     "name": "stage_id"
+    },
+    {
+     "name": "expected_revenue"
+    },
+    {
+     "name": "user_id"
+    }
+   ],
+   "orderBy": [
+    {
+     "name": "expected_revenue",
+     "asc": false
+    }
+   ],
+   "fieldMatching": {
+    "sg-f-period": {
+     "chain": "create_date",
+     "type": "datetime",
+     "offset": 0
+    },
+    "sg-f-partner": {
+     "chain": "partner_id",
+     "type": "many2one"
+    },
+    "sg-f-user": {
+     "chain": "user_id",
+     "type": "many2one"
+    }
+   },
+   "translateHeaders": true,
+   "actionXmlId": "crm.crm_lead_action_pipeline"
+  },
+  "5": {
+   "id": "5",
+   "name": "Open Export LCs",
+   "model": "sale.order",
+   "domain": [
+    [
+     "btb_lc_number",
+     "!=",
+     false
+    ],
+    [
+     "export_status",
+     "!=",
+     "paid"
+    ],
+    [
+     "state",
+     "=",
+     "sale"
+    ]
+   ],
+   "context": {},
+   "columns": [
+    {
+     "name": "name"
+    },
+    {
+     "name": "partner_id"
+    },
+    {
+     "name": "btb_lc_number"
+    },
+    {
+     "name": "btb_lc_amount"
+    },
+    {
+     "name": "maturity_date"
+    },
+    {
+     "name": "export_status"
+    }
+   ],
+   "orderBy": [
+    {
+     "name": "maturity_date",
+     "asc": true
+    }
+   ],
+   "fieldMatching": {
+    "sg-f-period": {
+     "chain": "date_order",
+     "type": "datetime",
+     "offset": 0
+    },
+    "sg-f-partner": {
+     "chain": "partner_id",
+     "type": "many2one"
+    },
+    "sg-f-user": {
+     "chain": "user_id",
+     "type": "many2one"
+    },
+    "sg-f-product": {
+     "chain": "order_line.product_id",
+     "type": "many2one"
+    }
+   },
+   "translateHeaders": true,
+   "actionXmlId": "sale.action_orders"
+  },
+  "6": {
+   "id": "6",
+   "name": "Open Import LCs",
+   "model": "purchase.import.lc",
+   "domain": [
+    [
+     "state",
+     "in",
+     [
+      "opened",
+      "docs_received",
+      "accepted"
+     ]
+    ]
+   ],
+   "context": {},
+   "columns": [
+    {
+     "name": "name"
+    },
+    {
+     "name": "partner_id"
+    },
+    {
+     "name": "lc_number"
+    },
+    {
+     "name": "amount"
+    },
+    {
+     "name": "maturity_date"
+    },
+    {
+     "name": "state"
+    }
+   ],
+   "orderBy": [
+    {
+     "name": "maturity_date",
+     "asc": true
+    }
+   ],
+   "fieldMatching": {
+    "sg-f-period": {
+     "chain": "issue_date",
+     "type": "date",
+     "offset": 0
+    },
+    "sg-f-partner": {
+     "chain": "partner_id",
+     "type": "many2one"
+    },
+    "sg-f-user": {
+     "chain": "user_id",
+     "type": "many2one"
+    },
+    "sg-f-product": {
+     "chain": "order_id.order_line.product_id",
+     "type": "many2one"
+    }
+   },
+   "translateHeaders": true,
+   "actionXmlId": "standardmh_import_lc.action_import_lc"
+  },
+  "7": {
+   "id": "7",
+   "name": "Bond Items Low",
+   "model": "bond.license.line",
+   "domain": [
+    [
+     "license_id.state",
+     "=",
+     "active"
+    ],
+    [
+     "sg_low_balance",
+     "=",
+     true
+    ]
+   ],
+   "context": {},
+   "columns": [
+    {
+     "name": "license_id"
+    },
+    {
+     "name": "name"
+    },
+    {
+     "name": "permitted_qty"
+    },
+    {
+     "name": "remaining_qty"
+    },
+    {
+     "name": "remaining_pct"
+    }
+   ],
+   "orderBy": [
+    {
+     "name": "remaining_pct",
+     "asc": true
+    }
+   ],
+   "fieldMatching": {
+    "sg-f-license": {
+     "chain": "license_id",
+     "type": "many2one"
+    }
+   },
+   "translateHeaders": true
+  },
+  "8": {
+   "id": "8",
+   "name": "Supplier On-Time",
+   "model": "vendor.delay.report",
+   "domain": [
+    [
+     "qty_total",
+     ">",
+     0
+    ]
+   ],
+   "context": {},
+   "columns": [
+    {
+     "name": "partner_id"
+    },
+    {
+     "name": "product_id"
+    },
+    {
+     "name": "date"
+    },
+    {
+     "name": "qty_total"
+    },
+    {
+     "name": "qty_on_time"
+    },
+    {
+     "name": "on_time_rate"
+    }
+   ],
+   "orderBy": [
+    {
+     "name": "date",
+     "asc": false
+    }
+   ],
+   "fieldMatching": {
+    "sg-f-period": {
+     "chain": "date",
+     "type": "datetime",
+     "offset": 0
+    },
+    "sg-f-partner": {
+     "chain": "partner_id",
+     "type": "many2one"
+    },
+    "sg-f-product": {
+     "chain": "product_id",
+     "type": "many2one"
+    }
+   },
+   "translateHeaders": true
+  },
+  "9": {
+   "id": "9",
+   "name": "Orders after a CS",
+   "model": "purchase.order",
+   "domain": [
+    [
+     "sg_cs_id",
+     "!=",
+     false
+    ],
+    [
+     "state",
+     "in",
+     [
+      "purchase",
+      "done"
+     ]
+    ]
+   ],
+   "context": {},
+   "columns": [
+    {
+     "name": "name"
+    },
+    {
+     "name": "partner_id"
+    },
+    {
+     "name": "sg_cs_id"
+    },
+    {
+     "name": "amount_total"
+    },
+    {
+     "name": "sg_price_vs_l1_pct"
+    },
+    {
+     "name": "sg_is_l1"
+    }
+   ],
+   "orderBy": [
+    {
+     "name": "date_approve",
+     "asc": false
+    }
+   ],
+   "fieldMatching": {
+    "sg-f-period": {
+     "chain": "date_approve",
+     "type": "datetime",
+     "offset": 0
+    },
+    "sg-f-partner": {
+     "chain": "partner_id",
+     "type": "many2one"
+    },
+    "sg-f-user": {
+     "chain": "user_id",
+     "type": "many2one"
+    },
+    "sg-f-product": {
+     "chain": "order_line.product_id",
+     "type": "many2one"
+    }
+   },
+   "translateHeaders": true,
+   "actionXmlId": "purchase.purchase_form_action"
+  },
+  "10": {
+   "id": "10",
+   "name": "Open Claims",
+   "model": "purchase.supplier.claim",
+   "domain": [
+    [
+     "state",
+     "in",
+     [
+      "draft",
+      "submitted",
+      "supplier_replied"
+     ]
+    ]
+   ],
+   "context": {},
+   "columns": [
+    {
+     "name": "name"
+    },
+    {
+     "name": "partner_id"
+    },
+    {
+     "name": "purchase_id"
+    },
+    {
+     "name": "date"
+    },
+    {
+     "name": "amount_claimable"
+    },
+    {
+     "name": "state"
+    }
+   ],
+   "orderBy": [
+    {
+     "name": "date",
+     "asc": false
+    }
+   ],
+   "fieldMatching": {
+    "sg-f-period": {
+     "chain": "date",
+     "type": "date",
+     "offset": 0
+    },
+    "sg-f-partner": {
+     "chain": "partner_id",
+     "type": "many2one"
+    },
+    "sg-f-user": {
+     "chain": "user_id",
+     "type": "many2one"
+    },
+    "sg-f-product": {
+     "chain": "line_ids.product_id",
+     "type": "many2one"
+    }
+   },
+   "translateHeaders": true,
+   "actionXmlId": "standardmh_purchase_claim.action_supplier_claim"
   }
  },
- "listNextId": 4,
+ "listNextId": 11,
  "customTableStyles": {},
  "namedRanges": [],
- "globalFilters": [],
- "odooLinkReferences": {}
+ "globalFilters": [
+  {
+   "id": "sg-f-period",
+   "type": "date",
+   "label": "Period"
+  },
+  {
+   "id": "sg-f-partner",
+   "type": "relation",
+   "label": "Customer / Vendor",
+   "modelName": "res.partner",
+   "defaultValueDisplayNames": []
+  },
+  {
+   "id": "sg-f-user",
+   "type": "relation",
+   "label": "Salesperson / Buyer",
+   "modelName": "res.users",
+   "defaultValueDisplayNames": []
+  },
+  {
+   "id": "sg-f-product",
+   "type": "relation",
+   "label": "Product",
+   "modelName": "product.product",
+   "defaultValueDisplayNames": []
+  },
+  {
+   "id": "sg-f-license",
+   "type": "relation",
+   "label": "Bond Licence",
+   "modelName": "bond.license",
+   "defaultValueDisplayNames": []
+  }
+ ],
+ "odooLinkReferences": {
+  "kpi-0": {
+   "type": "dataSource",
+   "dataSourceType": "list",
+   "dataSourceCoreId": "4"
+  },
+  "kpi-1": {
+   "type": "dataSource",
+   "dataSourceType": "list",
+   "dataSourceCoreId": "4"
+  },
+  "kpi-2": {
+   "type": "dataSource",
+   "dataSourceType": "list",
+   "dataSourceCoreId": "5"
+  },
+  "kpi-3": {
+   "type": "dataSource",
+   "dataSourceType": "list",
+   "dataSourceCoreId": "1"
+  },
+  "kpi-4": {
+   "type": "dataSource",
+   "dataSourceType": "list",
+   "dataSourceCoreId": "6"
+  },
+  "kpi-5": {
+   "type": "dataSource",
+   "dataSourceType": "list",
+   "dataSourceCoreId": "2"
+  },
+  "kpi-6": {
+   "type": "dataSource",
+   "dataSourceType": "list",
+   "dataSourceCoreId": "7"
+  },
+  "kpi-7": {
+   "type": "dataSource",
+   "dataSourceType": "list",
+   "dataSourceCoreId": "8"
+  },
+  "kpi-8": {
+   "type": "dataSource",
+   "dataSourceType": "list",
+   "dataSourceCoreId": "9"
+  },
+  "kpi-9": {
+   "type": "dataSource",
+   "dataSourceType": "list",
+   "dataSourceCoreId": "9"
+  },
+  "kpi-10": {
+   "type": "dataSource",
+   "dataSourceType": "list",
+   "dataSourceCoreId": "10"
+  },
+  "kpi-11": {
+   "type": "dataSource",
+   "dataSourceType": "list",
+   "dataSourceCoreId": "10"
+  }
+ }
 }

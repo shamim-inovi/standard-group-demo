@@ -11,8 +11,10 @@ Review of 4 Dec 2026, **PRC-02**: the supplier portal showed Odoo's sample websi
   phone and email instead of the sample ones.
 - Both read `website.company_id` in sudo (the public user cannot read the company's partner):
   nothing is hardcoded, the copyright line already prints the company name.
-- **Logo** (`static/img/standardmh_logo.png`): set on the company and its websites at every update,
-  only while they have Odoo's sample logo or none; a logo uploaded since stays.
+- **Logo**: the website shows the company's logo (Settings > Companies), set again whenever the
+  company's logo changes and at every update, unless the website was given a logo of its own
+  (Website > Configuration > Settings). 20.0.1.1.0: the StandardMH carton logo that 20.0.1.0.0
+  put on the company and the website is taken off (the module ships no logo any more).
 
-Tests: `tests/test_website.py` (the home page without the sample text, the logo, an uploaded logo
-kept).
+Tests: `tests/test_website.py` (the home page without the sample text, the website logo following
+the company's, a website's own logo kept, the old carton logo taken off).

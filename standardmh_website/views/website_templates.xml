@@ -106,6 +106,6 @@
         </xpath>
     </template>
 
-    <!-- the StandardMH Group logo on the company and its websites while they have Odoo's sample -->
+    <!-- the websites show the company's logo (unless they have their own) -->
     <function model="res.company" name="_sg_setup_website" eval="[[ref('base.main_company')]]"/>
 </odoo>

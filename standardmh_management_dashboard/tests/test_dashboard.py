@@ -42,7 +42,47 @@ class TestManagementDashboard(TransactionCase):
             cell = card['data']['keyValue'].split('!')[1]
             self.assertIn(cell, kpis['cells'], card['data']['title']['text'])
         claims = [c for c in scorecards if c['data']['title']['text'].startswith('Open Claims')]
-        self.assertEqual([kpis['cells'][c['data']['keyValue'].split('!')[1]] for c in claims], ['=0', '=0'])
+        self.assertTrue(all('PIVOT.VALUE(9,' in kpis['cells'][c['data']['keyValue'].split('!')[1]] for c in claims))
+
+    def test_scorecards_open_records(self):
+        """Every scorecard is linked to a list of the spreadsheet: a click opens its records"""
+        scorecards = [f for f in self.data['sheets'][0]['figures'] if f['data'].get('type') == 'scorecard']
+        links = self.data['odooLinkReferences']
+        for card in scorecards:
+            link = links.get(card['data']['chartId'])
+            self.assertTrue(link, card['data']['title']['text'])
+            self.assertEqual(link['type'], 'dataSource')
+            self.assertIn(link['dataSourceCoreId'], self.data['lists'])
+        for lst in self.data['lists'].values():
+            if lst.get('actionXmlId'):
+                action = self.env.ref(lst['actionXmlId'])
+                self.assertEqual(action.res_model, lst['model'], lst['actionXmlId'])
+
+    def test_filters_match_fields(self):
+        """Each filter's field exists on the data it applies to, and filters the records"""
+        filters = {f['id']: f for f in self.data['globalFilters']}
+        self.assertEqual(len(filters), 5)
+        sources = list(self.data['pivots'].values()) + list(self.data['lists'].values())
+        for figure in self.data['sheets'][0]['figures']:
+            for chart_id, matching in figure['data'].get('fieldMatching', {}).items():
+                chart = figure['data']['chartDefinitions'][chart_id]
+                sources.append({'model': chart['dataSource']['metaData']['resModel'], 'fieldMatching': matching})
+        for source in sources:
+            Model = self.env[source['model']]
+            for filter_id, match in source['fieldMatching'].items():
+                self.assertIn(filter_id, filters)
+                fields_ = Model._fields
+                field = None
+                for name in match['chain'].split('.'):
+                    field = fields_[name]
+                    if field.relational:
+                        fields_ = self.env[field.comodel_name]._fields
+                if filters[filter_id]['type'] == 'relation':
+                    self.assertEqual(field.comodel_name, filters[filter_id]['modelName'], match['chain'])
+                    Model.search_count([(match['chain'], 'in', [1])])
+                else:
+                    self.assertEqual(field.type, match['type'], match['chain'])
+                    Model.search_count([(match['chain'], '>=', '2026-01-01')])
 
     def test_matures_soon(self):
         partner = self.env['res.partner'].create({'name': 'Rupsha Test'})
