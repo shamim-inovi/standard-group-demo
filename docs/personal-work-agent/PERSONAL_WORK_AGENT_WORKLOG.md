@@ -9,6 +9,20 @@ a few sample records added only for the pictures. They are in `img/<date>/`.
 
 ---
 
+## 2026-12-10 (3): the dashboard renamed
+
+`standardmh_management_dashboard` 20.0.1.2.0, one commit on `20.0`: the push updates it on Odoo.sh.
+
+The dashboard's names no longer carry the company's name. In the Dashboards app's left menu,
+*STANDARDMH > Management* is now **IMPORT / EXPORT > LC & Trade Overview**. The module is shown in
+Apps as **Import / Export Dashboard**. Its technical name stays `standardmh_management_dashboard`
+(renaming it needs a data migration). The steps of the sections below are the same under the new
+names.
+
+Tests: the dashboard's 10 tests on a fresh database, 0 failed; the names checked after install.
+
+---
+
 ## 2026-12-10 (2): pass several quality checks at once
 
 `standard_group_demo` 20.0.2.65.0, one commit on `20.0`: the push updates it on Odoo.sh.

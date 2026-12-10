@@ -1,6 +1,6 @@
-# StandardMH Management Dashboard
+# Import / Export Dashboard (`standardmh_management_dashboard`)
 
-FR-57: one dashboard for management in Odoo's **Dashboards** app, *StandardMH > Management*,
+FR-57: one dashboard for management in Odoo's **Dashboards** app, *Import / Export > LC & Trade Overview* (20.0.1.2.0; it was *StandardMH > Management*),
 for the sales, purchase and procurement managers.
 
 | Scorecard / table | Source |
