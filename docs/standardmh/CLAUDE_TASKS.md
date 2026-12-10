@@ -40,7 +40,7 @@ the CS/portal code belong to the other developer: leave them alone.
 - [x] **Step 3: Bond deduction check (NEW-09).** ✅ 2026-12-08: deducted at Storage, not at customs release.
       Source: `docs/standardmh/03_Prompt_NEW-09_Bond_Deduction_Check.md`.
       Report your finding first, then fix after the user's OK.
-- [ ] **Step 4: PO approval, supplier PI, import LC (NEW-01).**
+- [x] **Step 4: PO approval, supplier PI, import LC (NEW-01).** ✅ 2026-12-04: `standardmh_import_lc` (see `HANDOFF_NEW-01.md`).
       Source: `docs/standardmh/02_Prompt_NEW-01_PO_Approval_Supplier_PI_Import_LC.md`.
       Plan first; it must reuse the CS approval-step design in `deemed_vendor_portal`.
 - [x] **Step 5: C&F reports, truck manifest, gate cross-check (NEW-03).** ✅ 2026-12-08
@@ -75,3 +75,11 @@ the CS/portal code belong to the other developer: leave them alone.
   standard_group_demo 20.0.2.64.0 (gate truck mismatch as a claim source, WH/Rejected failure
   location, menu); standardmh_bond_license 20.0.1.4.1 (a return gives back only what was
   deducted). Not done: tolerance on the VendorBid portal quotation. Tests pass.
+- 2026-12-10, Step 4 (NEW-01): ticked; built 2026-12-04 (standardmh_import_lc 20.0.1.0.0,
+  HANDOFF_NEW-01.md). standardmh_import_lc 20.0.1.0.3: the tests deactivate the demo approval
+  steps only after the test user is a Procurement Manager (the setUpClass access error with
+  standard_group_demo installed).
+- 2026-12-10, NEW-05 rest: the vendor quotes its claim tolerance % on the portal quotation
+  (setting "Vendors Quote Their Tolerance", standardmh_purchase_claim 20.0.1.1.0), prefilled with
+  its own or the company's, copied to the PO, shown on its quotation page and in the requisition's
+  quotation list (standard_group_demo 20.0.2.66.0: VendorBid glue, demo setting on).

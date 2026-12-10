@@ -19,6 +19,11 @@ the company's), the PO (from the vendor, editable). It applies to **shortages**:
 quantity = expected x tolerance %, net = claimed - tolerated (20,000 kg, 19,850 received, 0.5 %:
 150 - 100 = 50 kg). Damaged or failed goods are claimed in full.
 
+*Vendors Quote Their Tolerance* (same settings, off by default): the vendor gives its tolerance %
+with its quotation on the supplier portal (VendorBid, wired in `standard_group_demo`), prefilled
+with its own or the company's; it is copied to the quotation's PO and shown in the requisition's
+quotation list, so the managers see it before they accept.
+
 ## Where a claim starts
 
 - **Receipt closed short**: a done transfer validated without backorder (Odoo 20 keeps the demand
@@ -47,7 +52,3 @@ Purchase > Orders > Supplier Claims (list, kanban by state, form; filters open, 
 group by supplier, state). Claims smart buttons on the PO, the transfer and the vendor; the vendor's
 claim count and claim % of purchases (scorecard). Purchase users create and submit, purchase
 managers settle, stock users read; a portal user sees its own company's claims once submitted.
-
-## Not done
-
-- The tolerance on the supplier's portal quotation (VendorBid's portal: another developer's area).

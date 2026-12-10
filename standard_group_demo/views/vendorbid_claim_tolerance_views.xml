@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- the vendor's claim tolerance on its portal quotation (standardmh_purchase_claim's setting
+         "Vendors Quote Their Tolerance"), prefilled with its own or the company's -->
+    <template id="portal_quotation_claim_tolerance" inherit_id="VendorBid.portal_supplies_rfp_form_view"
+              name="Quotation: claim tolerance">
+        <xpath expr="//input[@id='warrenty_period']/../.." position="after">
+            <t t-set="sg_company" t-value="request.env.company.sudo()"/>
+            <div class="col-md-6" t-if="sg_company.claim_tolerance_quoted">
+                <label class="form-label fw-bold" for="claim_tolerance">Claim tolerance</label>
+                <div class="input-group">
+                    <input type="number" class="form-control" id="claim_tolerance" name="claim_tolerance"
+                           required="required" min="0" max="100" step="0.01"
+                           t-att-value="request.env.user.partner_id.commercial_partner_id.sudo().with_company(sg_company).claim_tolerance or sg_company.claim_tolerance"/>
+                    <span class="input-group-text">%</span>
+                </div>
+                <div class="form-text">A shortage up to this % of the ordered quantity is not claimed from you.</div>
+            </div>
+        </xpath>
+    </template>
+
+    <template id="portal_quotation_view_claim_tolerance" inherit_id="VendorBid.portal_supplies_rfq_form_view"
+              name="Quotation view: claim tolerance">
+        <xpath expr="//t[@t-out='rfq.warrenty_period']/../../../../.." position="after">
+            <div class="col-6 col-md-3" t-if="rfq.company_id.sudo().claim_tolerance_quoted">
+                <div class="card h-100"><div class="card-body">
+                    <div class="text-muted small text-uppercase">Claim tolerance</div>
+                    <div class="fs-5 fw-bold"><t t-out="'%g' % rfq.claim_tolerance"/> %</div>
+                </div></div>
+            </div>
+        </xpath>
+    </template>
+
+    <!-- the requisition's quotations compared: the tolerance each vendor quoted -->
+    <record id="view_requisition_quotation_list_claim_tolerance" model="ir.ui.view">
+        <field name="name">purchase.order.requisition.quotation.list.claim.tolerance</field>
+        <field name="model">purchase.order</field>
+        <field name="inherit_id" ref="VendorBid.view_requisition_quotation_list"/>
+        <field name="arch" type="xml">
+            <field name="warrenty_period" position="after">
+                <field name="claim_tolerance" string="Claim Tolerance (%)" readonly="1" optional="show"/>
+            </field>
+        </field>
+    </record>
+</odoo>

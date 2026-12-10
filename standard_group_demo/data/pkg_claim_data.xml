@@ -19,6 +19,14 @@
         <value eval="[ref('pkg_quality_reel_condition')]"/>
         <value eval="{'claim_type': 'damage'}"/>
     </function>
+    <!-- the vendors quote their claim tolerance on the portal quotation (install only: the
+         setting is the company's choice afterwards; migration 20.0.2.66.0 for existing databases) -->
+    <data noupdate="1">
+        <function model="res.company" name="write">
+            <value eval="[ref('base.main_company')]"/>
+            <value eval="{'claim_tolerance_quoted': True}"/>
+        </function>
+    </data>
     <!-- the claims in the Procurement menu too -->
     <menuitem id="menu_supplier_claim_procurement" name="Supplier Claims" parent="VendorBid.supplies_menu"
               action="standardmh_purchase_claim.action_supplier_claim" sequence="60"/>

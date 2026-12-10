@@ -38,8 +38,23 @@ class PurchaseOrder(models.Model):
         for order in self:
             order.picking_type_id = self._sg_receipt_type(order.partner_id, order.company_id, order.picking_type_id)
 
+    @api.model
+    def _sg_quoted_claim_tolerance(self, value):
+        """The tolerance % posted by the vendor's portal form, between 0 and 100, or None"""
+        try:
+            tolerance = float(value)
+        except (TypeError, ValueError):
+            return None
+        return tolerance if 0 <= tolerance <= 100 else None
+
     @api.model_create_multi
     def create(self, vals_list):
+        # the vendor's quoted claim tolerance (the portal's quotation, controllers/portal.py)
+        tolerance = self.env.context.get('sg_quoted_claim_tolerance')
+        if tolerance is not None:
+            for vals in vals_list:
+                if vals.get('rfp_id') and 'claim_tolerance' not in vals:
+                    vals['claim_tolerance'] = tolerance
         orders = super().create(vals_list)
         # the operation type given (the form's, after the partner onchange) stays
         for order, vals in zip(orders, vals_list):

@@ -19,7 +19,6 @@ class TestImportLcCommon(AccountTestInvoicingCommon):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
-        cls.env['procurement.approval.step'].search([]).active = False
         cls.company = cls.env.company
         cls.company.po_approval_enabled = False
         manager_group = cls.env.ref('VendorBid.group_supplies_approver')
@@ -27,6 +26,8 @@ class TestImportLcCommon(AccountTestInvoicingCommon):
         Users = cls.env['res.users'].with_context(no_reset_password=True)
         # the test's own user (an accountant) is a Procurement Manager and purchase user too
         cls.env.user.write({'group_ids': [Command.link(manager_group.id), Command.link(purchase_group.id)]})
+        # the demo data's steps (standard_group_demo) out of the way; only a manager may write them
+        cls.env['procurement.approval.step'].search([]).active = False
 
         def user(name, groups):
             return Users.create({'name': name, 'login': name.lower().replace(' ', '_'), 'email': f'{name[:4]}@sg.example.com',

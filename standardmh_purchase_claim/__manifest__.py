@@ -1,11 +1,12 @@
 {
     'name': 'Supplier Claims (Shortage, Damage, Quality)',
-    'version': '20.0.1.0.0',
+    'version': '20.0.1.1.0',
     'summary': 'Claims to suppliers above a tolerance: from a receipt shortage, a failed quality check or by hand',
     'description': """
 Supplier claims (CLM/YYYY/####) for a deemed exporter's purchases:
 
-- claim tolerance % (company default, vendor, PO): a shortage within it is not claimed;
+- claim tolerance % (company default, vendor, PO): a shortage within it is not claimed; optionally
+  quoted by the vendor (setting), copied to the PO;
 - claims from a receipt closed short (no backorder), a failed quality check on a lot (its failure
   location), or by hand from the PO; one open claim per lot;
 - submitted to the supplier (PDF by email, the PO's portal page), the supplier accepts, rejects or
