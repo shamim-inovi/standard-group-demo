@@ -155,6 +155,12 @@ The Quality Control step of every raw material receipt (imported or local) asks 
 before they are done (a Quality Manager may skip them, as in Odoo), a failed check raises a
 quality alert.
 
+**Pass several checks at once** (20.0.2.65.0): select them in a Quality Checks list > Actions >
+**Pass**. Pass/Fail and instruction checks pass; a measure passes only within its tolerance (the
+measure entered first, e.g. Moisture 6 to 9 %; an empty deviation counts as 0, which is within it);
+a picture only once taken. The others, and the checks done already, are left as they are and named
+in the message with the reason.
+
 | Check | Products | Per | Type |
 | --- | --- | --- | --- |
 | Reel condition (wrapper, water, core, edges, reel number) | Kraft paper reels | reel (lot) | Pass/Fail |

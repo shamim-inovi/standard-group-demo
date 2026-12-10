@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Quality checks list > select > Actions > Pass: several checks passed in one go -->
+    <record id="action_sg_quality_check_pass" model="ir.actions.server">
+        <field name="name">Pass</field>
+        <field name="model_id" ref="quality.model_quality_check"/>
+        <field name="binding_model_id" ref="quality.model_quality_check"/>
+        <field name="binding_view_types">list</field>
+        <field name="group_ids" eval="[(4, ref('quality.group_quality_user'))]"/>
+        <field name="state">code</field>
+        <field name="code">action = records.action_sg_pass_selected()</field>
+    </record>
+</odoo>

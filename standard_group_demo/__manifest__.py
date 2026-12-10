@@ -8,7 +8,7 @@ Odoo.sh production build.
     """,
     'author': "Shamim Hossen",
     'category': 'Hidden',
-    'version': '20.0.2.64.0',
+    'version': '20.0.2.65.0',
     'license': 'LGPL-3',
     'depends': [
         'contacts',
@@ -47,6 +47,8 @@ Odoo.sh production build.
         'data/pkg_import_route_data.xml',
         # quality checks at WH/Quality Control: reels (condition, moisture, GSM, deckle, strength), consumables
         'data/pkg_quality_data.xml',
+        # quality checks list: Actions > Pass, several checks at once
+        'views/quality_check_views.xml',
         # reordering rules (min/max in kg, Buy) for every raw material
         'data/pkg_orderpoint_data.xml',
         # landed cost services (transport, sea freight, marine insurance, C&F, import duty)

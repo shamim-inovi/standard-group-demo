@@ -9,6 +9,49 @@ a few sample records added only for the pictures. They are in `img/<date>/`.
 
 ---
 
+## 2026-12-10 (2): pass several quality checks at once
+
+`standard_group_demo` 20.0.2.65.0, one commit on `20.0`: the push updates it on Odoo.sh.
+
+### What changed
+
+The quality checks of a receipt (WH/Quality Control) had to be opened and passed one by one. Now a
+list of quality checks has **Actions > Pass**: it passes all the selected checks that can be passed,
+and says which ones it left and why.
+
+| Check type | Passed by Actions > Pass when |
+|---|---|
+| Pass/Fail (Reel condition, Strength test, Packing) | always |
+| Measure (Moisture, GSM deviation, Deckle width deviation) | the measure is within the tolerance. Enter the measure first. An empty deviation (GSM, Deckle) counts as 0, which is within it. An empty Moisture (0 %) is not. |
+| Picture | the picture is taken |
+| Already passed or failed | never: left as it is |
+
+### Flow
+
+**Step 1.** Open the quality checks: the **Quality Checks** button on the Quality Control transfer
+(WH/QC/...), or Quality > Quality Control > Quality Checks. Tick the checks, or the box in the
+header for all. Open **Actions** and click **Pass**.
+
+![Actions > Pass](img/2026-12-10/07_qc_actions_pass.png)
+
+**Step 2.** The checks are passed, with your name and the time. The message names the checks left,
+and why. Here the second Moisture check had no measure: open it, enter the measure, then pass or
+fail it.
+
+![Checks passed](img/2026-12-10/08_qc_passed.png)
+
+A failed check is still done one by one (Fail on the check): Odoo then asks for the failure
+location (WH/Rejected), and the claim follows from it.
+
+### Tests
+
+| Run | Result |
+|---|---|
+| `standard_group_demo` (all its tests, with the new `TestQualityBulkPass`) | 15 tests, 0 failed |
+| Browser | 6 checks selected, Actions > Pass: 5 passed, the Moisture without a measure left with the reason |
+
+---
+
 ## 2026-12-10: dashboard filters and clickable cards, website logo from the company
 
 One commit on `20.0`: `standardmh_management_dashboard` 20.0.1.1.0, `standardmh_website`
