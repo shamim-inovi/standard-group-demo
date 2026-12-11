@@ -524,11 +524,29 @@ class SuppliesRfp(models.Model):
 
     def action_print_comparative_statement(self):
         """
-        Comparative Statement (CS) of the requisition's quotations, to sign: once the requisition
-        is approved and quotations came in. After acceptance it shows every quotation (the others
-        are cancelled then), before only the ones still open.
+        Comparative Statement (CS) of the requisition's quotations, to sign: once quotations are
+        recommended. After acceptance it shows every quotation (the others are cancelled then),
+        before only the ones still open.
         """
         return self._cs_quotations().action_print_comparative_statement()
+
+    def _check_cs_printable(self):
+        """The CS is printed once quotations are recommended (then approved by the CS steps); a
+        rejected CS sends the requisition back to a new recommendation"""
+        self.ensure_one()
+        if self.state not in ('recommendation', 'accepted'):
+            raise UserError(self.env._(
+                "Recommend quotations of %s first: the Comparative Statement is printed after the "
+                "recommendation, then goes for approval.", self.rfp_number))
+
+    def _print_accepted_cs(self):
+        """Accepted: no new version nor approval, the approved CS (the accepted quotation marked
+        Approved); without one (no CS approval steps when accepted), the CS printed as it is"""
+        self.ensure_one()
+        cs = self.cs_ids.filtered(lambda c: c.state == 'approved').sorted('version', reverse=True)[:1]
+        if not cs:
+            return self.env.ref('VendorBid.action_report_comparative_statement').report_action(self._cs_quotations())
+        return cs.action_download()
 
     def _cs_quotations(self):
         """The quotations on the CS: all once accepted (the others are cancelled then), else the open ones"""

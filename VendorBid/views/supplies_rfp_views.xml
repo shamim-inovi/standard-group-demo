@@ -95,7 +95,7 @@
                             type="object"
                             icon="print"
                             groups="VendorBid.group_supplies_reviewer"
-                            invisible="state not in ('approved', 'closed', 'reopened', 'recommendation', 'accepted') or not total_rfq"
+                            invisible="state not in ('recommendation', 'accepted') or not total_rfq"
                     />
                     <button
                             name="action_generate_cs_ai_summary"

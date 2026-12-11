@@ -252,7 +252,7 @@
                             <tr>
                                 <td colspan="4" class="text-end">Status</td>
                                 <td t-foreach="vendors" t-as="v" colspan="2" class="text-center">
-                                    <span t-if="v['order'].state in ('to approve', 'purchase')" class="o_vb_cs_rec">Accepted</span>
+                                    <span t-if="v['order'].state in ('to approve', 'purchase')" class="o_vb_cs_rec">Approved</span>
                                     <span t-elif="v['order'].recommended and v['order'].state == 'cancel'">Recommended, not selected</span>
                                     <span t-elif="v['order'].recommended" class="o_vb_cs_rec">Recommended</span>
                                     <span t-elif="v['order'].state == 'cancel'" class="text-muted">Not selected</span>
@@ -286,7 +286,7 @@
                             </t>
                         </p>
                         <p class="mb-1" t-if="accepted">
-                            <strong>Accepted:</strong>
+                            <strong>Approved:</strong>
                             <span t-out="accepted['order'].partner_id.name"/>, purchase order <span t-out="accepted['order'].name"/>
                             <t t-if="rfp and rfp.date_accept">on <span t-out="rfp.date_accept" t-options="{'widget': 'date'}"/></t>.
                         </p>

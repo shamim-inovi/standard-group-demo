@@ -215,6 +215,26 @@ class SuppliesCs(models.Model):
                                         step=step.name, user=self.env.user.name, reason=reason))
         cs.rfp_id.message_post(body=Markup(self.env._("Comparative Statement %(cs)s rejected by %(user)s: %(reason)s")) % {
             'cs': cs._get_html_link(), 'user': self.env.user.name, 'reason': reason})
+        cs._reopen_recommendation(reason)
+
+    def _reopen_recommendation(self, reason):
+        """A rejected CS: the requisition back to Closed, its recommendation undone, so that the
+        officer recommends again (then prints a new CS for approval)"""
+        self.ensure_one()
+        rfp = self.rfp_id.sudo()
+        if rfp.state != 'recommendation':
+            return
+        rfp.rfq_ids.filtered('recommended').write({'recommended': False})
+        rfp.write({'state': 'closed'})
+        rfp.message_post(body=self.env._("Back to Closed: recommend the quotations again, then print a new "
+                                         "Comparative Statement for approval."))
+        officer = self.create_uid  # who printed it (the officer)
+        if officer and not officer.share:
+            rfp.activity_schedule(
+                'mail.mail_activity_data_todo', user_id=officer.id,
+                summary=self.env._("Recommend again"),
+                note=self.env._("%(cs)s was rejected: %(reason)s. Recommend the quotations again and print a new CS.",
+                                cs=self.name, reason=reason))
 
     def action_download(self):
         self.ensure_one()

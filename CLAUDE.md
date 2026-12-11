@@ -220,7 +220,11 @@ Open points and ideas:
   the same fingerprint (hash of prices, terms, scores, status, AI summary; timestamps fail within a
   transaction). Approved by Procurement > Configuration > CS Approval Steps (`supplies.cs.approver`)
   in sequence, an activity per step, Reject with a reason; a newer version supersedes a pending
-  one. With steps configured, Accept needs an approved CS including the quotation. Demo steps
+  one. With steps configured, Accept needs an approved CS including the quotation.
+  Order (VendorBid 20.0.1.39.0): recommend first (again = "already recommended"), then print the
+  CS (hidden before), approval; a rejected CS = requisition back to Closed, recommendation undone,
+  "Recommend again" activity; after Accept no new version, the approved CS reprinted with the
+  quotation marked Approved. Demo steps
   (standard_group_demo `pkg_cs_approval_data.xml`, noupdate): Farhana checks, Shahidul approves.
   Signatures (VendorBid 20.0.1.36.0): `res.users.cs_signature` (user-writeable, Preferences / user
   form; no Sign app needed), copied when printing (Prepared by) and approving (the step), the PDF

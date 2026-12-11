@@ -135,11 +135,19 @@ class PurchaseOrder(models.Model):
             raise UserError(_("Select quotations of one requisition."))
         if not self.env.user.has_group('VendorBid.group_supplies_reviewer'):
             raise UserError(_("Only a Procurement Officer can recommend quotations."))
+        if rfp.state in ('recommendation', 'accepted'):
+            done = rfp.rfq_ids.filtered('recommended')
+            raise UserError(_(
+                "%(rfp)s is already recommended (%(orders)s). It can be recommended again only if its "
+                "Comparative Statement is rejected.",
+                rfp=rfp.rfp_number, orders=', '.join(done.mapped(lambda o: f"{o.name}, {o.partner_id.name}")) or '-'))
         if rfp.state not in ('approved', 'reopened', 'closed'):
             raise UserError(_("Quotations are recommended on an approved, reopened or closed requisition."))
         if rfp.state in ('approved', 'reopened'):
             # recommending ends the call for quotations
             rfp.sudo().write({'state': 'closed'})
+        # this selection replaces an earlier one (its Comparative Statement was rejected)
+        (rfp.rfq_ids - self).filtered('recommended').write({'recommended': False})
         self.write({'recommended': True})
         rfp.action_recommendation()
         return {'type': 'ir.actions.client', 'tag': 'soft_reload'}
@@ -158,16 +166,17 @@ class PurchaseOrder(models.Model):
         return action
 
     def action_print_comparative_statement(self):
-        """The Comparative Statement (CS) of the selected quotations, kept on the requisition: a
-        new version (its PDF, sent for approval) unless the latest one has the same quotations,
-        unchanged since"""
+        """The Comparative Statement (CS) of the selected quotations, kept on the requisition, once
+        quotations are recommended: a new version (its PDF, sent for approval) unless the latest
+        one has the same quotations, unchanged since. After the acceptance no new version and no
+        approval: the approved CS, the accepted quotation marked Approved."""
         self._get_comparative_statement()  # refuses quotations of several requisitions
-        if len(self.rfp_id) == 1 and self.rfp_id.state in ('approved', 'reopened'):
-            # the CS is the evaluation: no more quotations from then on
-            self.rfp_id.sudo().write({'state': 'closed'})
-            self.rfp_id.message_post(body=_("Closed: the Comparative Statement was printed."))
-        if len(self.rfp_id) != 1:
+        rfp = self.rfp_id
+        if len(rfp) != 1:
             return self.env.ref('VendorBid.action_report_comparative_statement').report_action(self)
+        rfp._check_cs_printable()
+        if rfp.state == 'accepted':
+            return rfp._print_accepted_cs()
         return self.env['supplies.cs']._for_quotations(self).action_download()
 
     def _check_cs_approved(self):
@@ -253,6 +262,14 @@ class PurchaseOrder(models.Model):
         ])
         other_rfqs._notify_not_selected()
         other_rfqs.button_cancel()
+        # the approved CS printed again: this quotation marked Approved, the others not selected
+        approved_cs = self.env['supplies.cs'].sudo().search(
+            [('rfp_id', '=', self.rfp_id.id), ('state', '=', 'approved'), ('order_ids', 'in', self.ids)],
+            order='version desc', limit=1)
+        if approved_cs:
+            approved_cs._render_pdf()
+            approved_cs.message_post(body=_("%(order)s (%(vendor)s) approved by %(user)s: the CS printed again.",
+                                            order=self.name, vendor=self.partner_id.name, user=self.env.user.name))
         return {
             'type': 'ir.actions.act_window',
             'res_model': 'supplies.rfp',

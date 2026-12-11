@@ -10,6 +10,34 @@ Odoo's sample). They are in `img/<date>/`.
 
 ---
 
+## 2026-12-10 (2): recommendation, CS and approval in order (VendorBid 20.0.1.39.0)
+
+### How it works now
+
+1. **Officer**: scores the quotations, selects the ones to put forward, *Recommend*. The
+   requisition moves to Recommendation (no more quotations). Pressing Recommend again says the
+   requisition is **already recommended**.
+2. **Comparative Statement**: the button shows from the recommendation on (hidden before; the
+   quotation list's button and Actions > Comparative Statement say to recommend first). Printing
+   keeps the CS (v1, v2...) and starts the **CS approval steps** (demo: Farhana checks, Shahidul
+   approves).
+3. **Rejected CS**: the requisition goes back to Closed, its recommendation undone, and the officer
+   who printed it gets a *Recommend again* activity: recommend (the same or other quotations),
+   print, approval again.
+4. **Approved CS**: the manager accepts one quotation (a justification when it is not L1). No more
+   approval after that: the approved CS is printed again with that quotation marked
+   **Approved**, and *Comparative Statement* gives this CS (no new version).
+
+### Tests (2026-12-10)
+
+Throw-away database with `standard_group_demo` (its CS approval steps installed): VendorBid,
+`standardmh_import_lc` and `standard_group_demo` tests, 62, all pass. New: print only after the
+recommendation, "already recommended", reject then recommend again (v2), accept then print (no new
+version, Approved on the PDF). `test_ton_to_kg` is skipped when VendorBid is installed alone (its
+receipts need `purchase_stock`, not a VendorBid dependency).
+
+---
+
 ## 2026-12-10: supplier portal (claim tolerance, PO status cards)
 
 ### What changed

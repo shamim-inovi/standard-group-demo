@@ -23,6 +23,8 @@ class TestCsApproval(TransactionCase):
         Users = cls.env['res.users'].with_context(no_reset_password=True)
         cls.checker = Users.create({'name': 'Checker', 'login': 'cs_checker', 'group_ids': [Command.set(groups.ids)]})
         cls.head = Users.create({'name': 'Head', 'login': 'cs_head', 'group_ids': [Command.set(groups.ids)]})
+        # the test's user is the officer (scores, recommends, prints the CS)
+        cls.env.user.write({'group_ids': [Command.link(cls.env.ref('VendorBid.group_supplies_reviewer').id)]})
         cls.Step = cls.env['supplies.cs.approver']
         cls.Step.create([
             {'sequence': 10, 'name': 'Checked by', 'user_id': cls.checker.id},
@@ -43,6 +45,11 @@ class TestCsApproval(TransactionCase):
             'partner_id': vendor.id, 'rfp_id': cls.rfp.id,
             'order_line': [Command.create({'product_id': cls.product.id, 'product_qty': 10, 'price_unit': 100 + n})],
         } for n, vendor in enumerate(vendors)])
+
+    def setUp(self):
+        super().setUp()
+        # the officer recommends the cheapest: the CS can be printed from then on
+        self.orders[0].action_recommend_quotations()
 
     def _print(self, orders):
         action = orders.action_print_comparative_statement()
@@ -104,8 +111,52 @@ class TestCsApproval(TransactionCase):
         self.assertEqual(cs.approval_ids.mapped('state'), ['rejected', 'cancelled'])
         self.assertEqual(cs.approval_ids[0].comment, 'Prices of Mill 2 to check')
         self.assertFalse(cs.activity_ids)
-        # printed again: a new version for approval
+        # back to a new recommendation: no CS before it
+        self.assertEqual(self.rfp.state, 'closed')
+        self.assertFalse(self.orders.filtered('recommended'))
+        self.assertIn('Recommend again', self.rfp.activity_ids.mapped('summary'), "who printed it recommends again")
+        with self.assertRaises(UserError):
+            self._print(self.orders)
+        # recommended again (another quotation): a new version for approval
+        self.orders[1].action_recommend_quotations()
+        self.assertEqual(self.orders.filtered('recommended'), self.orders[1])
         self.assertEqual(self._print(self.orders).version, 2)
+
+    def test_print_after_recommendation_only(self):
+        rfp = self.env['supplies.rfp'].create({
+            'product_category_id': self.product.categ_id.id,
+            'required_date': '2099-12-31',
+            'product_line_ids': [Command.create({'product_id': self.product.id, 'product_qty': 10})],
+        })
+        rfp.write({'state': 'approved'})
+        order = self.env['purchase.order'].create({
+            'partner_id': self.orders[0].partner_id.id, 'rfp_id': rfp.id,
+            'order_line': [Command.create({'product_id': self.product.id, 'product_qty': 10, 'price_unit': 100})],
+        })
+        with self.assertRaises(UserError):
+            order.action_print_comparative_statement()
+        with self.assertRaises(UserError):
+            rfp.action_print_comparative_statement()
+
+    def test_already_recommended(self):
+        self.assertEqual(self.rfp.state, 'recommendation')
+        with self.assertRaisesRegex(UserError, 'already recommended'):
+            self.orders[1].action_recommend_quotations()
+
+    def test_accepted_no_new_approval(self):
+        cs = self._print(self.orders)
+        cs.with_user(self.checker).action_approve()
+        cs.with_user(self.head).action_approve()
+        self.assertEqual(cs.state, 'approved')
+        self.orders[0].with_user(self.head).sudo().action_accept()
+        self.assertEqual(self.rfp.state, 'accepted')
+        html = cs.attachment_id.raw.content.decode()  # HTML in tests (no wkhtmltopdf)
+        self.assertIn('o_vb_cs_rec">Approved<', html, "the accepted quotation marked Approved")
+        # printed after the acceptance: the approved CS, no new version, no approval
+        action = self.rfp.action_print_comparative_statement()
+        self.assertIn(str(cs.attachment_id.id), action['url'])
+        self.assertEqual(self.rfp.cs_count, 1)
+        self.assertFalse(self.rfp.cs_ids.filtered(lambda c: c.state == 'to_approve'))
 
     def test_no_step(self):
         self.Step.search([]).active = False

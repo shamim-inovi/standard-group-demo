@@ -35,15 +35,20 @@ class TestProcurementRules(TestVendorNotifications):
         self.assertEqual(rfp.accept_justification, 'Delivers 3 weeks earlier')
         self.assertIn('Delivers 3 weeks earlier', str(rfp.message_ids.mapped('body')))
 
-    def test_cs_closes_the_requisition(self):
+    def test_cs_after_the_recommendation(self):
+        """The CS is printed once quotations are recommended; recommending closes the call"""
         rfp = self._approved_rfp()
         quotation = self._quote(rfp, self.vendors[0], 90)
+        with self.assertRaises(UserError):
+            quotation.with_user(self.officer).action_print_comparative_statement()
+        quotation.with_user(self.officer).action_recommend_quotations()
+        self.assertEqual(rfp.state, 'recommendation', "closed for quotations, recommended")
         self.env.registry['ir.actions.report']._render_qweb_pdf = lambda self, *a, **k: (b'%PDF-1.4 cs', 'pdf')
         try:
-            quotation.with_user(self.officer).action_print_comparative_statement()
+            action = quotation.with_user(self.officer).action_print_comparative_statement()
         finally:
             del self.env.registry['ir.actions.report']._render_qweb_pdf
-        self.assertEqual(rfp.state, 'closed')
+        self.assertEqual(action['type'], 'ir.actions.act_url')
 
     def test_score_landed_cost_and_lc_term(self):
         self.env.company.write({'vb_insurance_percent': 1.0, 'vb_freight_percent': 5.0})
@@ -75,6 +80,8 @@ class TestProcurementRules(TestVendorNotifications):
 
     def test_ton_to_kg(self):
         """Bought in tonnes, stocked in kg: 20 t received as 20,000 kg"""
+        if 'picking_ids' not in self.env['purchase.order']._fields:
+            self.skipTest("receipts need purchase_stock (not a VendorBid dependency)")
         kg = self.env.ref('uom.product_uom_kgm')
         ton = self.env.ref('uom.product_uom_ton')
         reel = self.env['product.product'].create({'name': 'Reel', 'is_storable': True, 'uom_id': kg.id})

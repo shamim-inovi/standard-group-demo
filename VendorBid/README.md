@@ -194,6 +194,19 @@ After the containers are running, follow these steps to complete the Odoo config
 - Established core dependencies including wkhtml2pdf, Pydantic 2, and Pydantic email validator.
 - Licensed under GNU LGPL-3.0.
 
+## Changes 20.0.1.39.0 (recommendation, CS and approval in order)
+
+- The officer scores, selects quotations and recommends them (the call for quotations closes).
+  Recommending a requisition already recommended says so (it is recommended again only after a
+  rejected CS); a new recommendation replaces the earlier selection.
+- The Comparative Statement is printed once quotations are recommended (the button is hidden
+  before; the list's button and the Actions menu say to recommend first), then goes through the
+  CS approval steps.
+- A rejected CS sends the requisition back to Closed, its recommendation undone, and gives the
+  officer who printed it a "Recommend again" activity: recommend, print, approval again.
+- After the manager accepts a quotation (on an approved CS) no more approval: the approved CS is
+  printed again with that quotation marked **Approved**; Print gives that CS, no new version.
+
 ## Changes 20.0.1.38.0 (review of 4 Dec 2026)
 
 - Invitation email: required date, Incoterm, items and quantities, and a button to the
@@ -202,7 +215,8 @@ After the containers are running, follow these steps to complete the Odoo config
   and recommends.
 - Accepting a quotation that is not the lowest offer (L1) asks for a justification, kept on the
   requisition (*Why not the lowest offer*) and in its chatter.
-- Printing the Comparative Statement closes an approved / reopened requisition (no more quotes).
+- Printing the Comparative Statement closes an approved / reopened requisition (no more quotes);
+  since 20.0.1.39.0 the CS comes after the recommendation, which closes it.
 - System score against the requisition's other quotations: price (normalised landed cost) 45,
   delivery date 25, credit (usance LC tenor or payment days) 15, warranty 15; the breakdown and
   L1 in the quotation list.
