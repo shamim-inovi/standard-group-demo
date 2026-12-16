@@ -1,3 +1,5 @@
+from markupsafe import Markup
+
 from odoo import api, fields, models
 from odoo.exceptions import UserError
 
@@ -32,6 +34,12 @@ class PurchaseOrder(models.Model):
         string="Vendor's Quotation PDF", copy=False,
         help="The quotation documents the vendor uploaded on the portal, one per revision (the latest last)")
     vb_vendor_editable = fields.Boolean(compute='_compute_vb_vendor_editable')
+    # more of the vendor's offer, given on the portal (20.0.1.41.0)
+    vb_offer_validity = fields.Date(string='Offer Valid Until', copy=False, tracking=True)
+    vb_port_of_loading = fields.Char(string='Port of Loading', copy=False, tracking=True)
+    vb_mill = fields.Char(string='Manufacturer / Mill', copy=False, tracking=True)
+    vb_lead_time_days = fields.Integer(string='Lead Time (days)', copy=False, tracking=True,
+                                       help="Production and shipment, from the order, as quoted by the vendor")
     # every change the vendor makes on the portal is a new version (v1, v2...), kept as a snapshot
     vb_version = fields.Integer(string='Version', copy=False, readonly=True, default=0)
     vb_version_ids = fields.One2many('vb.quotation.version', 'order_id', string='Versions', copy=False)
@@ -78,8 +86,36 @@ class PurchaseOrder(models.Model):
         for order in self.filtered('rfp_id'):
             users = order.rfp_id.create_uid | order.rfp_id.review_by
             partners = users.filtered(lambda u: not u.share).partner_id
-            if partners:
-                order.message_subscribe(partner_ids=partners.ids)
+            # and the vendor, for the answers
+            partners |= order.partner_id
+            order.message_subscribe(partner_ids=partners.ids)
+
+    def message_post(self, **kwargs):
+        """A message of the vendor on its quotation (a question, mostly): the procurement team
+        sees it on the requisition too (the quotation may be a draft, hidden there) and gets an
+        activity to answer it from the quotation's chatter"""
+        message = super().message_post(**kwargs)
+        if len(self) == 1 and self.rfp_id and message.message_type == 'comment' and message.author_id \
+                and message.author_id.commercial_partner_id == self.partner_id.commercial_partner_id:
+            self._vb_vendor_message_posted(message)
+        return message
+
+    def _vb_vendor_message_posted(self, message):
+        self.ensure_one()
+        rfp = self.rfp_id.sudo()
+        link = Markup('<a href="/odoo/purchase/%s">%s</a>') % (self.id, self.name)
+        rfp.message_post(
+            body=Markup('%s %s %s%s:<br/>%s') % (
+                self.env._("Question from"), self.partner_id.display_name, self.env._("on quotation "), link,
+                message.body),
+            subtype_xmlid='mail.mt_note')
+        users = (rfp.create_uid | rfp.review_by).filtered(lambda u: not u.share and u.active)
+        summary = self.env._("Answer the vendor's question")
+        open_ones = self.sudo().activity_ids.filtered(lambda a: a.summary == summary)
+        for user in users - open_ones.user_id:
+            self.sudo().activity_schedule(
+                'mail.mail_activity_data_todo', user_id=user.id, summary=summary,
+                note=message.body)
 
     def _vb_vendor_confirm(self):
         """The vendor sends its draft: now one of the requisition's quotations, the reviewer told"""

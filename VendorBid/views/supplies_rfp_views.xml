@@ -289,6 +289,10 @@
                 <field name="lc_type" readonly="1" optional="show"/>
                 <field name="date_planned" string="Delivery" readonly="1" options="{'show_time': false}"/>
                 <field name="warrenty_period" string="Warranty (months)" readonly="1"/>
+                <field name="vb_lead_time_days" readonly="1" optional="show"/>
+                <field name="vb_offer_validity" readonly="1" optional="show"/>
+                <field name="vb_mill" readonly="1" optional="hide"/>
+                <field name="vb_port_of_loading" readonly="1" optional="hide"/>
                 <field name="system_score" string="System score" readonly="1"/>
                 <field name="system_score_detail" string="Score breakdown" readonly="1" optional="show"/>
                 <field name="is_l1" string="L1" readonly="1" optional="show"/>

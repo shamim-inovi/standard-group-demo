@@ -9,6 +9,88 @@ a few sample records added only for the pictures. They are in `img/<date>/`.
 
 ---
 
+## 2026-12-16 (4): blocks the vendor can resize (VendorBid 20.0.1.43.0)
+
+On the requisition page and on the quotation page, every block has a blue handle in its bottom
+right corner. Drag it up to make the block shorter (its content then scrolls) or down to make it
+taller.
+
+- The browser remembers the heights for that page.
+- *Reset layout* (top right, shown once something was resized) gives every block its own height again.
+- Only the height changes; the width stays as it is, so the columns do not break.
+
+![Resizable blocks](img/2026-12-16/10_resizable_blocks.png)
+
+**Test (headless Chrome, real mouse drag):** the *Your prices* block went from 286 px to 136 px.
+After a reload it was still 136 px, and *Reset layout* brought it back to 286 px.
+
+## 2026-12-16 (3): fixes from the demo, and a clearer form (VendorBid 20.0.1.42.0)
+
+**1. Line totals and *Add a charge* did nothing on Odoo.sh.** The browser used the old
+`portal.js` from its cache. The file is now loaded with its version in the URL, so a new
+version is always fetched.
+
+![Live totals](img/2026-12-16/06_live_totals.png)
+
+**2. The reviewer did not see the vendor's question.** A question now also appears in the
+requisition's chatter, with a link to the vendor's quotation. Who raised the requisition, and its
+reviewer, get an *Answer the vendor's question* activity. They answer in the quotation's
+chatter (*Send message*), and the vendor sees the answer on its quotation page and by email.
+
+![Question on the requisition](img/2026-12-16/07_question_on_requisition.png)
+
+**3. The product columns were hard to tell apart, and the white looked plain.** Both pages, the
+requisition form and the quotation page, now follow Facebook's design, in the **website's own
+colours** (its palette, *Website > Edit > Theme*):
+
+- a light page (the palette's light colour) with white cards, rounded and lightly shadowed;
+- the palette's first colour for buttons, links, step numbers and totals;
+- block headers as in Facebook's logo: a box in that colour with white text, and the step number
+  white with a figure in that colour; column headers in a lighter shade with white text;
+- one grey band per product, with the *Unit price* and *Line total* columns tinted blue;
+- the quantity in a pill;
+- a blue *Your offer* badge (the text turns yellow once something is written).
+
+![Styled form](img/2026-12-16/08_form_styled.png)
+
+![Styled quotation page](img/2026-12-16/09_quotation_page_styled.png)
+
+With Odoo's default palette (purple, as in the pictures above) the pages are purple. If the first
+colour of the palette is changed to Facebook's blue (#1877F2), the pages turn blue:
+
+![Facebook blue palette](img/2026-12-16/11_palette_facebook_blue.png)
+
+The colours are CSS variables of the website (`--o-color-1`, `--o-color-3`). The lighter shades
+are mixed from them in the browser. Facebook's blue is used only if a website has no palette.
+
+A question asked before this version stays only on the quotation (P00028 on Odoo.sh). Open it
+from *Purchase > RFQs*.
+
+**Tests:** `VendorBid`, 27 tests, 0 failed. A temporary test for the question flow passed. Browser checks as in the pictures.
+
+## 2026-12-16 (2): lead time, offer validity, mill, port of loading (VendorBid 20.0.1.41.0)
+
+The vendor fills in four more fields, all optional, under *Delivery and terms*:
+
+- *Lead time* (days);
+- *Offer valid until*;
+- *Manufacturer / mill*;
+- *Port of loading*.
+
+![Form](img/2026-12-16/04_offer_fields_form.png)
+
+They appear in these places:
+
+- the vendor's quotation page;
+- the PO (next to the LC fields);
+- the requisition's quotation list (*Lead time* and *Offer valid until* shown; *Mill* and *Port of loading* in the optional columns);
+- each version;
+- the Comparative Statement, as one row each.
+
+![Quotation page](img/2026-12-16/05_offer_fields_page.png)
+
+**Tests:** `VendorBid` all and a temporary test, 28 tests, 0 failed. Full demo `TestQuotedTolerance` and the temporary test, 5 tests, 0 failed.
+
 ## 2026-12-16: the vendor's quotation on the portal (VendorBid 20.0.1.40.0)
 
 **What changed**

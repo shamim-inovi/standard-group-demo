@@ -194,6 +194,36 @@ After the containers are running, follow these steps to complete the Odoo config
 - Established core dependencies including wkhtml2pdf, Pydantic 2, and Pydantic email validator.
 - Licensed under GNU LGPL-3.0.
 
+## Changes 20.0.1.43.0 (resizable blocks)
+
+- On the vendor's requisition and quotation pages every block (card) can be made taller or shorter
+  with its corner handle (scrolling inside when shorter). The heights are kept in the browser, per
+  page (`localStorage`); *Reset layout* forgets them. Height only: a width change would break the
+  columns. `portal.js` is loaded on the quotation page too.
+
+## Changes 20.0.1.42.0 (portal fixes and look)
+
+- `portal.js` is loaded with `?v=<version>`: browsers and the Odoo.sh CDN kept the old file (line
+  totals stayed 0.00, *Add a charge* did nothing). Bump the `?v=` with the file.
+- A vendor's message on its quotation (a question) is copied as a note on the requisition, with
+  a link to the quotation. The requisition's creator and reviewer get one "Answer the vendor's
+  question" activity on the quotation; the vendor follows the quotation, so the answer reaches it.
+- The requisition and quotation pages are styled after Facebook, in the website palette's colours
+  (`vb_portal_quotation_style`, scoped to `.o_vb_fb`; `--o-color-1` and `--o-color-3`, the tints mixed
+  with `color-mix`, Facebook's blue only without a palette): a light page, white cards, block and
+  column headers in the primary colour with white text (as Facebook's logo), one band per product, the unit price and line total columns tinted,
+  the quantity as a pill, a "Your offer" badge, and the totals in a box.
+- An empty specification on an edited quotation lost its field: QWeb drops an element whose `t-out` is
+  False. Write `or ''`.
+
+## Changes 20.0.1.41.0 (more of the vendor's offer)
+
+- The vendor gives on the portal, all optional: lead time (days, production and shipment),
+  offer valid until, manufacturer / mill and port of loading (`vb_lead_time_days`,
+  `vb_offer_validity`, `vb_mill`, `vb_port_of_loading` on the PO). They appear on the
+  quotation page, the PO, the requisition's quotation list, each version and the CS. They are
+  part of the CS fingerprint, so a change makes a new CS version.
+
 ## Changes 20.0.1.40.0 (the vendor's quotation on the portal)
 
 - No Delivery and Tax % columns on the portal any more. A local vendor's lines take the

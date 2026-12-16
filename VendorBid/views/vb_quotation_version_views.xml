@@ -27,6 +27,10 @@
             · <strong>Payment:</strong> <t t-out="order.payment_term_id.name or '-'"/>
             <t t-if="order.lc_type"> · <strong>LC:</strong> <t t-out="order._lc_label()"/></t>
             · <strong>Warranty:</strong> <t t-out="order.warrenty_period"/> months
+            <t t-if="order.vb_lead_time_days"> · <strong>Lead time:</strong> <t t-out="order.vb_lead_time_days"/> days</t>
+            <t t-if="order.vb_offer_validity"> · <strong>Valid until:</strong> <t t-out="order.vb_offer_validity"/></t>
+            <t t-if="order.vb_mill"> · <strong>Mill:</strong> <t t-out="order.vb_mill"/></t>
+            <t t-if="order.vb_port_of_loading"> · <strong>Port of loading:</strong> <t t-out="order.vb_port_of_loading"/></t>
         </p>
     </template>
 

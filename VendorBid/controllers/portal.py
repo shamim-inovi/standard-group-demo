@@ -367,6 +367,8 @@ class SuppliesPortal(CustomerPortal):
                 if data.get('lc_type') != 'usance':
                     data['lc_tenor_days'] = 0
                 # Save draft or Send for review; a post without the button (an older form) sends it
+                for key in ('vb_offer_validity', 'vb_port_of_loading', 'vb_mill', 'vb_lead_time_days'):
+                    data.setdefault(key, False)
                 confirm = request.httprequest.form.get('vb_action', 'confirm') == 'confirm'
                 try:
                     rfq = self._vb_save_quotation(rfp, my_rfq, data, order_line, charges)

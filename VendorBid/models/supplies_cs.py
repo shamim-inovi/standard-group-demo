@@ -86,7 +86,9 @@ class SuppliesCs(models.Model):
         for order in orders:
             data.append([order.id, order.partner_id.id, order.currency_id.id, order.amount_total, order.incoterm_id.id,
                          order.payment_term_id.id, order.lc_type, order.lc_tenor_days, str(order.date_planned),
-                         order.warrenty_period, order.score, order.recommended, order.state])
+                         order.warrenty_period, order.score, order.recommended, order.state,
+                         order.vb_lead_time_days, str(order.vb_offer_validity), order.vb_mill or '',
+                         order.vb_port_of_loading or ''])
             data.extend([line.product_id.id, line.product_qty, line.price_unit, line.delivery_charge]
                         for line in order.order_line)
         return hashlib.sha256(repr(data).encode()).hexdigest()

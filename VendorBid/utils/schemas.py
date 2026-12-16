@@ -354,6 +354,18 @@ class PurchaseOrderSchema(BaseModel):
     payment_term_id: Optional[int] = None
     lc_type: Optional[str] = None
     lc_tenor_days: Optional[int] = None
+    # the vendor's offer: validity, port of loading, mill, lead time (all optional)
+    vb_offer_validity: Optional[date] = None
+    vb_port_of_loading: Optional[str] = None
+    vb_mill: Optional[str] = None
+    vb_lead_time_days: Optional[int] = Field(default=None, ge=0)
+
+    @field_validator('vb_offer_validity', 'vb_port_of_loading', 'vb_mill', 'vb_lead_time_days', mode='before')
+    @classmethod
+    def offer_empty_to_none(cls, value):
+        if isinstance(value, str):
+            value = value.strip()
+        return None if value in ('', None) else value
 
     @field_validator('payment_term_id', 'lc_tenor_days', 'incoterm_id', mode='before')
     @classmethod

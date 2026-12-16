@@ -769,12 +769,80 @@
         </t>
     </template>
 
+    <!-- The vendor's requisition and quotation pages: Facebook-like colours (grey page, white
+         cards with a soft shadow, blue accents), coloured column headers and one band per product -->
+    <template id="vb_portal_quotation_style" name="Vendor quotation pages: style">
+        <style>
+            /* the colours come from the website's palette (Website > Edit > Theme): its first colour
+               (o-color-1) for the headers, tints mixed from it, its light colour (o-color-3) for the page;
+               Facebook's blue when there is no palette */
+            #wrapwrap main:has(.o_vb_fb) { background: color-mix(in srgb, var(--o-color-1, #1877F2) 5%, var(--o-color-3, #F0F2F5)); }
+            .o_vb_fb {
+                --vb-primary: var(--o-color-1, var(--primary, #1877F2));
+                --vb-primary-dark: color-mix(in srgb, var(--vb-primary) 85%, #000000);
+                --vb-head: color-mix(in srgb, var(--vb-primary) 78%, #FFFFFF);
+                --vb-head-2: color-mix(in srgb, var(--vb-primary) 89%, #FFFFFF);
+                --vb-tint: color-mix(in srgb, var(--vb-primary) 9%, #FFFFFF);
+                --vb-tint-2: color-mix(in srgb, var(--vb-primary) 15%, #FFFFFF);
+                --vb-focus: color-mix(in srgb, var(--vb-primary) 25%, transparent);
+                color: #050505; padding-top: 1rem;
+            }
+            .o_vb_fb .text-muted, .o_vb_fb .form-text { color: #65676B !important; }
+            .o_vb_fb .card { border: 0; border-radius: 10px; box-shadow: 0 1px 2px rgba(0, 0, 0, .15); background: #FFFFFF; overflow: hidden; }
+            .o_vb_fb .card-header { background: var(--vb-primary); color: #FFFFFF; border-bottom: 0; }
+            .o_vb_fb .card-header .text-muted, .o_vb_fb .card-header label, .o_vb_fb .card-header .oi { color: #FFFFFF !important; }
+            .o_vb_fb .card-header .form-select { background-color: #FFFFFF; border-color: #FFFFFF; }
+            .o_vb_fb .card-footer { border-top: 1px solid #E4E6EB; }
+            .o_vb_fb .badge.rounded-pill.text-bg-primary { background: #FFFFFF !important; color: var(--vb-primary) !important; }
+            .o_vb_fb a:not(.btn) { color: var(--vb-primary); }
+            .o_vb_fb .btn-primary { background: var(--vb-primary); border-color: var(--vb-primary); color: #FFFFFF; }
+            .o_vb_fb .btn-primary:hover { background: var(--vb-primary-dark); border-color: var(--vb-primary-dark); }
+            .o_vb_fb .btn-outline-primary { color: var(--vb-primary); border-color: var(--vb-primary); }
+            .o_vb_fb .btn-outline-primary:hover { background: var(--vb-tint); color: var(--vb-primary); }
+            .o_vb_fb .form-control, .o_vb_fb .form-select { background-color: #F0F2F5; border-color: #E4E6EB; border-radius: 6px; }
+            .o_vb_fb .form-control:focus, .o_vb_fb .form-select:focus { background-color: #FFFFFF; border-color: var(--vb-primary);
+                box-shadow: 0 0 0 .15rem var(--vb-focus); }
+            .o_vb_fb .input-group-text { background: #E4E6EB; border-color: #E4E6EB; color: #65676B; }
+            .o_vb_fb .table { --bs-table-bg: transparent; margin-bottom: 0; }
+            .o_vb_fb .table thead th, .o_vb_fb .table thead tr.table-light th { background: var(--vb-head); color: #FFFFFF; font-weight: 600;
+                text-transform: uppercase; font-size: .76rem; letter-spacing: .03em; border-bottom: 0; }
+            .o_vb_fb .table td, .o_vb_fb .table th { vertical-align: middle; border-color: #E4E6EB; }
+            .o_vb_fb .o_vb_table .o_vb_col + .o_vb_col { border-left: 1px solid #DADDE1; }
+            .o_vb_fb .o_vb_table thead .o_vb_col + .o_vb_col { border-left-color: rgba(255, 255, 255, .35); }
+            .o_vb_fb .o_vb_product td { background: #F7F8FA; }
+            .o_vb_fb .o_vb_product:nth-of-type(even) td { background: #EEF0F3; }
+            .o_vb_fb .o_vb_product { border-bottom: 3px solid #FFFFFF; }
+            .o_vb_fb .o_vb_product td.o_vb_price { background: var(--vb-tint) !important; }
+            .o_vb_fb .o_vb_product td.o_vb_total { background: var(--vb-tint-2) !important; color: var(--vb-primary); }
+            .o_vb_fb .o_vb_table thead th.o_vb_price { background: var(--vb-head-2); }
+            .o_vb_fb .o_vb_table thead th.o_vb_total { background: var(--vb-primary); }
+            .o_vb_fb .o_vb_product .form-control { background-color: #FFFFFF; }
+            .o_vb_fb .o_vb_qty { display: inline-block; min-width: 4.5rem; padding: .2rem .7rem; border-radius: 1rem;
+                background: #FFFFFF; box-shadow: inset 0 0 0 1px #DADDE1; text-align: center; }
+            .o_vb_fb .o_vb_spec { display: flex; gap: .5rem; align-items: flex-start; }
+            .o_vb_fb .o_vb_spec .badge { margin-top: .35rem; white-space: nowrap; background: var(--vb-primary) !important; color: #FFFFFF !important; }
+            .o_vb_fb .o_vb_spec textarea:not(:placeholder-shown) { background: #FFF8E1; border-color: #F7D774; }
+            .o_vb_fb .o_vb_price input { font-weight: 600; }
+            .o_vb_fb #vendorbid_charges tbody td { background: #F7F8FA; }
+            .o_vb_fb .o_vb_totals { background: #F0F2F5; border-radius: 8px; padding: .9rem 1rem; }
+            .o_vb_fb .o_vb_totals .o_vb_grand, .o_vb_fb .fs-3.fw-bold { color: var(--vb-primary); }
+            .o_vb_fb .table-hover tbody tr:hover td { background: #F2F3F5; }
+            .o_vb_fb .o_portal_chatter { background: transparent; }
+            /* blocks the vendor can make taller or shorter (portal.js) */
+            .o_vb_fb .card.o_vb_resizable { resize: vertical; overflow: auto; min-height: 3.5rem; }
+            .o_vb_fb .card.o_vb_resizable::-webkit-resizer { background: linear-gradient(135deg, transparent 50%, var(--vb-primary) 50%); border-radius: 0 0 10px 0; }
+            .o_vb_fb .o_vb_reset_layout { display: block; margin: -.5rem 0 .25rem auto; color: var(--vb-primary); }
+        </style>
+    </template>
+
     <template id="portal_supplies_rfp_form_view" name="Supplier Requisition Portal Form View">
         <t t-if="not rfp" t-call="http_routing.404"/>
         <t t-if="rfp" t-call="portal.portal_layout">
-            <script src="/VendorBid/static/src/js/portal.js" defer=""/>
+            <!-- not in an asset bundle: the ?v= makes browsers and the CDN load a changed file (bump it with the file) -->
+            <script src="/VendorBid/static/src/js/portal.js?v=20.0.1.43.0" defer=""/>
             <t t-set="symbol" t-value="(quote_currency or rfp.currency_id).symbol"/>
-            <div class="container mb-5">
+            <t t-call="VendorBid.vb_portal_quotation_style"/>
+            <div class="container mb-5 o_vb_fb">
                 <!-- After submitting -->
                 <div t-if="submitted_rfq" class="card my-5">
                     <div class="card-body text-center py-5">
@@ -858,20 +926,20 @@
                                 <input t-elif="quote_currency" type="hidden" name="currency_id" t-att-value="quote_currency.id"/>
                             </div>
                             <div class="table-responsive">
-                                <table class="table align-middle mb-0">
+                                <table class="table align-middle mb-0 o_vb_table">
                                     <thead>
-                                        <tr class="table-light">
-                                            <th>Product</th>
-                                            <th class="text-end">Quantity</th>
-                                            <th style="width: 18%">Unit price</th>
-                                            <th class="text-end" style="width: 16%">Line total</th>
+                                        <tr>
+                                            <th class="o_vb_col">Product</th>
+                                            <th class="o_vb_col text-center" style="width: 13%">Quantity</th>
+                                            <th class="o_vb_col o_vb_price" style="width: 20%">Unit price</th>
+                                            <th class="o_vb_col o_vb_total text-end" style="width: 17%">Line total</th>
                                         </tr>
                                     </thead>
-                                    <tbody>
                                         <t t-foreach="rfp.product_line_ids" t-as="line">
                                             <t t-set="quoted" t-value="product_lines.filtered(lambda l: l.product_id == line.product_id)[:1] if product_lines else False"/>
+                                            <tbody class="o_vb_product">
                                             <tr>
-                                                <td class="border-bottom-0">
+                                                <td class="o_vb_col border-bottom-0">
                                                     <input type="hidden" t-att-name="'line-' + str(line.id) + '-product_id'" t-att-value="line.product_id.id"/>
                                                     <input type="hidden" t-att-name="'line-' + str(line.id) + '-product_qty'" t-att-value="line.product_qty"/>
                                                     <input type="hidden" t-if="line.product_uom" t-att-name="'line-' + str(line.id) + '-product_uom'" t-att-value="line.product_uom.id"/>
@@ -885,11 +953,13 @@
                                                         </div>
                                                     </div>
                                                 </td>
-                                                <td class="text-end text-nowrap border-bottom-0">
-                                                    <span class="fw-bold" t-att-data-qty-line-id="line.id" t-att-data-qty="line.product_qty" t-out="line.product_qty"/>
-                                                    <span class="text-muted small" t-out="line.product_uom.name or line.product_id.uom_id.name"/>
+                                                <td class="o_vb_col text-center text-nowrap border-bottom-0">
+                                                    <span class="o_vb_qty">
+                                                        <span class="fw-bold" t-att-data-qty-line-id="line.id" t-att-data-qty="line.product_qty" t-out="line.product_qty"/>
+                                                        <span class="text-muted small" t-out="line.product_uom.name or line.product_id.uom_id.name"/>
+                                                    </span>
                                                 </td>
-                                                <td class="border-bottom-0">
+                                                <td class="o_vb_col o_vb_price border-bottom-0">
                                                     <div class="input-group input-group-sm">
                                                         <span class="input-group-text o_vb_symbol" t-out="symbol"/>
                                                         <input type="number" class="form-control text-end input_price_unit"
@@ -898,21 +968,24 @@
                                                                step="0.01" min="0" required="required" placeholder="0.00"/>
                                                     </div>
                                                 </td>
-                                                <td class="text-end text-nowrap fw-bold border-bottom-0">
+                                                <td class="o_vb_col o_vb_total text-end text-nowrap fw-bold border-bottom-0">
                                                     <span class="o_vb_symbol" t-out="symbol"/> <span class="line_subtotal" t-att-data-line-id="line.id">0.00</span>
                                                 </td>
                                             </tr>
                                             <tr>
                                                 <td colspan="4" class="pt-0">
                                                     <!-- what the vendor offers when it is not exactly what was asked -->
+                                                    <div class="o_vb_spec">
+                                                    <span class="badge text-bg-warning">Your offer</span>
                                                     <textarea class="form-control form-control-sm" rows="1"
                                                               t-att-name="'line-' + str(line.id) + '-vb_vendor_spec'"
                                                               placeholder="Your product: its details and how it differs from the requirement (grade, GSM, size, brand, origin...). Leave empty if it is exactly as asked."
-                                                              t-out="quoted.vb_vendor_spec if quoted else ''"/>
+                                                              t-out="(quoted.vb_vendor_spec or '') if quoted else ''"/>
+                                                    </div>
                                                 </td>
                                             </tr>
+                                            </tbody>
                                         </t>
-                                    </tbody>
                                 </table>
                             </div>
                         </div>
@@ -927,9 +1000,9 @@
                                     Add what your unit prices do not include, for example the freight with an FOB price,
                                     or the marine insurance with a CFR price. Leave it empty if your prices include everything.
                                 </p>
-                                <table class="table table-sm align-middle mb-2" id="vendorbid_charges">
+                                <table class="table table-sm align-middle mb-2 o_vb_table" id="vendorbid_charges">
                                     <thead>
-                                        <tr class="table-light">
+                                        <tr>
                                             <th style="width: 28%">Charge</th>
                                             <th>Description</th>
                                             <th style="width: 20%">Amount</th>
@@ -981,7 +1054,7 @@
                                     <i class="oi me-1 align-middle" data-icon="add"/>Add a charge
                                 </button>
                                 <div class="row justify-content-end mt-3">
-                                    <div class="col-md-5">
+                                    <div class="col-md-5"><div class="o_vb_totals">
                                         <div class="d-flex justify-content-between mb-1">
                                             <span class="text-muted">Subtotal (products)</span>
                                             <span><span class="o_vb_symbol" t-out="symbol"/> <span id="vendorbid_products_total">0.00</span></span>
@@ -990,11 +1063,11 @@
                                             <span class="text-muted">Charges</span>
                                             <span><span class="o_vb_symbol" t-out="symbol"/> <span id="vendorbid_charges_total">0.00</span></span>
                                         </div>
-                                        <div class="d-flex justify-content-between border-top pt-2 fs-5 fw-bold">
+                                        <div class="d-flex justify-content-between border-top pt-2 fs-5 fw-bold o_vb_grand">
                                             <span>Total</span>
                                             <span><span class="o_vb_symbol" t-out="symbol"/> <span id="vendorbid_grand_total">0.00</span></span>
                                         </div>
-                                    </div>
+                                    </div></div>
                                 </div>
                             </div>
                         </div>
@@ -1057,6 +1130,34 @@
                                                    t-att-value="str(edit_rfq.warrenty_period if edit_rfq else 0)"/>
                                             <span class="input-group-text">months</span>
                                         </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-bold" for="vb_lead_time_days">Lead time</label>
+                                        <div class="input-group">
+                                            <input type="number" class="form-control" id="vb_lead_time_days" name="vb_lead_time_days"
+                                                   min="0" step="1" placeholder="Production and shipment"
+                                                   t-att-value="edit_rfq.vb_lead_time_days if edit_rfq and edit_rfq.vb_lead_time_days else None"/>
+                                            <span class="input-group-text">days</span>
+                                        </div>
+                                        <div class="form-text">From our order to the goods shipped.</div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-bold" for="vb_offer_validity">Offer valid until</label>
+                                        <input type="date" class="form-control" id="vb_offer_validity" name="vb_offer_validity"
+                                               t-att-min="datetime.date.today().strftime('%Y-%m-%d')"
+                                               t-att-value="edit_rfq.vb_offer_validity.strftime('%Y-%m-%d') if edit_rfq and edit_rfq.vb_offer_validity else None"/>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-bold" for="vb_mill">Manufacturer / mill</label>
+                                        <input type="text" class="form-control" id="vb_mill" name="vb_mill" maxlength="200"
+                                               placeholder="Who makes the goods"
+                                               t-att-value="edit_rfq.vb_mill if edit_rfq else None"/>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-bold" for="vb_port_of_loading">Port of loading</label>
+                                        <input type="text" class="form-control" id="vb_port_of_loading" name="vb_port_of_loading" maxlength="200"
+                                               placeholder="e.g. Qingdao, Port Klang (imports)"
+                                               t-att-value="edit_rfq.vb_port_of_loading if edit_rfq else None"/>
                                     </div>
                                     <div class="col-12">
                                         <label class="form-label fw-bold" for="notes">Terms and conditions</label>
@@ -1317,7 +1418,9 @@
                 'draft': ('Submitted', 'info'), 'sent': ('Submitted', 'info'), 'to approve': ('Under review', 'warning'),
                 'purchase': ('Accepted', 'success'), 'cancel': ('Not selected', 'secondary'),
             }.get(rfq.state, (rfq.state, 'secondary'))"/>
-            <div class="container mb-5">
+            <script src="/VendorBid/static/src/js/portal.js?v=20.0.1.43.0" defer=""/>
+            <t t-call="VendorBid.vb_portal_quotation_style"/>
+            <div class="container mb-5 o_vb_fb">
                 <!-- Header -->
                 <div t-attf-class="card mb-4 #{'border-danger' if not req else ''}">
                     <div class="card-body d-flex flex-wrap align-items-center gap-3">
@@ -1465,6 +1568,18 @@
                                 </p>
                                 <p t-if="rfq.lc_type" class="mb-2">
                                     <span class="text-muted">LC:</span> <strong t-out="rfq._lc_label()"/>
+                                </p>
+                                <p t-if="rfq.vb_lead_time_days" class="mb-2">
+                                    <span class="text-muted">Lead time:</span> <strong><t t-out="rfq.vb_lead_time_days"/> days</strong>
+                                </p>
+                                <p t-if="rfq.vb_offer_validity" class="mb-2">
+                                    <span class="text-muted">Offer valid until:</span> <strong t-field="rfq.vb_offer_validity"/>
+                                </p>
+                                <p t-if="rfq.vb_mill" class="mb-2">
+                                    <span class="text-muted">Manufacturer / mill:</span> <strong t-out="rfq.vb_mill"/>
+                                </p>
+                                <p t-if="rfq.vb_port_of_loading" class="mb-2">
+                                    <span class="text-muted">Port of loading:</span> <strong t-out="rfq.vb_port_of_loading"/>
                                 </p>
                                 <div t-if="rfq.note" t-field="rfq.note"/>
                                 <p t-else="" class="text-muted mb-0">No terms given.</p>

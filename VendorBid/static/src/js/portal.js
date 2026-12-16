@@ -78,3 +78,53 @@ document.addEventListener('DOMContentLoaded', function () {
     });
     refresh();
 });
+
+// The vendor's requisition and quotation pages: every block (card) can be made taller or shorter
+// with its corner handle; the heights are kept in the browser per page, "Reset layout" forgets them
+document.addEventListener('DOMContentLoaded', function () {
+    const root = document.querySelector('.o_vb_fb');
+    if (!root) {
+        return;
+    }
+    const cards = [...root.querySelectorAll('.card')].filter((card) => !card.parentElement.closest('.card'));
+    const key = 'vb_layout:' + location.pathname;
+    let saved = {};
+    try {
+        saved = JSON.parse(localStorage.getItem(key) || '{}');
+    } catch {
+        saved = {};
+    }
+    cards.forEach((card, index) => {
+        card.classList.add('o_vb_resizable');
+        if (saved[index]) {
+            card.style.height = saved[index] + 'px';
+        }
+    });
+
+    const reset = document.createElement('button');
+    reset.type = 'button';
+    reset.className = 'btn btn-sm btn-link o_vb_reset_layout';
+    reset.textContent = 'Reset layout';
+    reset.title = 'Give every block its own height again';
+    reset.hidden = !Object.keys(saved).length;
+    reset.addEventListener('click', () => {
+        cards.forEach((card) => card.style.removeProperty('height'));
+        localStorage.removeItem(key);
+        reset.hidden = true;
+    });
+    root.prepend(reset);
+
+    // the browser writes the new height on the card when the handle is dragged
+    document.addEventListener('mouseup', () => {
+        const heights = {};
+        cards.forEach((card, index) => {
+            if (card.style.height) {
+                heights[index] = parseInt(card.style.height, 10);
+            }
+        });
+        if (Object.keys(heights).length) {
+            localStorage.setItem(key, JSON.stringify(heights));
+            reset.hidden = false;
+        }
+    });
+});

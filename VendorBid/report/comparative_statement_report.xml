@@ -228,6 +228,28 @@
                                 </td>
                             </tr>
                             <tr>
+                                <td colspan="4" class="text-end">Lead time</td>
+                                <td t-foreach="vendors" t-as="v" colspan="2" class="text-center">
+                                    <t t-if="v['order'].vb_lead_time_days"><span t-out="v['order'].vb_lead_time_days"/> days</t>
+                                    <t t-else="">-</t>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td colspan="4" class="text-end">Offer valid until</td>
+                                <td t-foreach="vendors" t-as="v" colspan="2" class="text-center">
+                                    <span t-if="v['order'].vb_offer_validity" t-out="v['order'].vb_offer_validity" t-options="{'widget': 'date'}"/>
+                                    <t t-else="">-</t>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td colspan="4" class="text-end">Manufacturer / mill</td>
+                                <td t-foreach="vendors" t-as="v" colspan="2" class="text-center" t-out="v['order'].vb_mill or '-'"/>
+                            </tr>
+                            <tr>
+                                <td colspan="4" class="text-end">Port of loading</td>
+                                <td t-foreach="vendors" t-as="v" colspan="2" class="text-center" t-out="v['order'].vb_port_of_loading or '-'"/>
+                            </tr>
+                            <tr>
                                 <td colspan="4" class="text-end">Payment terms</td>
                                 <td t-foreach="vendors" t-as="v" colspan="2" class="text-center"
                                     t-out="v['order'].payment_term_id.name or '-'"/>
