@@ -56,8 +56,10 @@ class SuppliesRfp(models.Model):
     incoterm_id = fields.Many2one('account.incoterms', string='Preferred Incoterm', tracking=True)
     approved_supplier_id = fields.Many2one('res.partner', string='Approved Supplier')
     product_line_ids = fields.One2many('supplies.rfp.product.line', 'rfp_id', string='Product Lines')
-    # all the quotations of the requisition (the "Recommended" column tells which to look at)
-    rfq_ids = fields.One2many('purchase.order', 'rfp_id', string='Quotations')
+    # all the quotations of the requisition (the "Recommended" column tells which to look at), but
+    # not a vendor's draft on the portal: only once the vendor sent it
+    rfq_ids = fields.One2many('purchase.order', 'rfp_id', string='Quotations',
+                              domain=[('vb_vendor_confirmed', '=', True)])
     num_rfq = fields.Integer(string='Number of Quotations', compute='_compute_num_rfq', store=True)
     total_amount = fields.Monetary(string='Total (tax excl.)', compute='_compute_total_amount', store=True)
     accept_justification = fields.Text(string='Why not the lowest offer', readonly=True, copy=False,
@@ -177,7 +179,7 @@ class SuppliesRfp(models.Model):
             'view_mode': 'list,form',
             'views': [(self.env.ref('VendorBid.view_requisition_quotation_list').id, 'list'), (False, 'form')],
             'search_view_id': [self.env.ref('VendorBid.view_requisition_quotation_search').id],
-            'domain': [('rfp_id', '=', self.id)],
+            'domain': [('rfp_id', '=', self.id), ('vb_vendor_confirmed', '=', True)],
             'context': {'create': False, 'delete': False},
         }
 
@@ -218,7 +220,8 @@ class SuppliesRfp(models.Model):
         vendor who sent one is told by email. Refused once a quotation became a purchase order
         (accepted): cancel the purchase order first.
         """
-        quotations = self.sudo().rfq_ids
+        # the vendors' drafts too
+        quotations = self.env['purchase.order'].sudo().search([('rfp_id', 'in', self.ids)])
         ordered = quotations.filtered(lambda q: q.state in ('to approve', 'purchase'))
         if ordered:
             raise UserError(
@@ -282,7 +285,7 @@ class SuppliesRfp(models.Model):
                 vals['rfp_number'] = self.env['ir.sequence'].next_by_code('supplies.rfp.number') or 'New'
         return super(SuppliesRfp, self).create(vals_list)
 
-    @api.depends('rfq_ids')
+    @api.depends('rfq_ids', 'rfq_ids.vb_vendor_confirmed')
     def _compute_num_rfq(self):
         """
         Compute the number of RFQs associated with the current updates the 'num_rfq' field.

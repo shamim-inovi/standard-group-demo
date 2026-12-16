@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- The snapshot of a vendor's quotation at one version (vb.quotation.version.summary) -->
+    <template id="vb_quotation_version_summary" name="Vendor quotation version">
+        <t t-set="money" t-value="{'widget': 'monetary', 'display_currency': order.currency_id}"/>
+        <table class="table table-sm o_vb_version">
+            <thead>
+                <tr><th>Product / charge</th><th class="text-end">Quantity</th><th class="text-end">Unit price</th><th class="text-end">Total</th></tr>
+            </thead>
+            <tbody>
+                <tr t-foreach="order.order_line.filtered(lambda l: not l.display_type)" t-as="line">
+                    <td>
+                        <t t-if="line.vb_charge_type"><em>Charge:</em> <t t-out="line.name"/></t>
+                        <t t-else="" t-out="line.product_id.display_name"/>
+                        <div t-if="line.vb_vendor_spec" class="text-muted small">Offered: <t t-out="line.vb_vendor_spec"/></div>
+                    </td>
+                    <td class="text-end" t-out="line.product_qty"/>
+                    <td class="text-end" t-out="line.price_unit" t-options="money"/>
+                    <td class="text-end" t-out="line.price_subtotal" t-options="money"/>
+                </tr>
+            </tbody>
+        </table>
+        <p>
+            <strong>Total:</strong> <t t-out="order.amount_total" t-options="money"/>
+            · <strong>Incoterm:</strong> <t t-out="order.incoterm_id.code or '-'"/>
+            · <strong>Delivery:</strong> <t t-out="order.date_planned and order.date_planned.date()"/>
+            · <strong>Payment:</strong> <t t-out="order.payment_term_id.name or '-'"/>
+            <t t-if="order.lc_type"> · <strong>LC:</strong> <t t-out="order._lc_label()"/></t>
+            · <strong>Warranty:</strong> <t t-out="order.warrenty_period"/> months
+        </p>
+    </template>
+
+    <record id="vb_quotation_version_view_list" model="ir.ui.view">
+        <field name="name">vb.quotation.version.list</field>
+        <field name="model">vb.quotation.version</field>
+        <field name="arch" type="xml">
+            <list create="false" edit="false" delete="false">
+                <field name="version" string="Version"/>
+                <field name="create_date" string="Saved On"/>
+                <field name="sent" widget="boolean"/>
+                <field name="amount_total"/>
+                <field name="currency_id" column_invisible="True"/>
+                <field name="attachment_id" widget="many2one_binary" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="vb_quotation_version_view_form" model="ir.ui.view">
+        <field name="name">vb.quotation.version.form</field>
+        <field name="model">vb.quotation.version</field>
+        <field name="arch" type="xml">
+            <form create="false" edit="false" delete="false">
+                <sheet>
+                    <h2><field name="name"/></h2>
+                    <group>
+                        <group>
+                            <field name="create_date" string="Saved On"/>
+                            <field name="sent"/>
+                        </group>
+                        <group>
+                            <field name="amount_total"/>
+                            <field name="currency_id" invisible="1"/>
+                            <field name="attachment_id"/>
+                        </group>
+                    </group>
+                    <field name="summary"/>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- the quotation's versions on the purchase order -->
+    <record id="purchase_order_form_vb_versions" model="ir.ui.view">
+        <field name="name">purchase.order.form.vb.versions</field>
+        <field name="model">purchase.order</field>
+        <field name="inherit_id" ref="purchase.purchase_order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//notebook" position="inside">
+                <page string="Vendor Versions" name="vb_versions" invisible="not vb_version_ids">
+                    <field name="vb_version_ids" readonly="1"/>
+                </page>
+            </xpath>
+        </field>
+    </record>
+</odoo>

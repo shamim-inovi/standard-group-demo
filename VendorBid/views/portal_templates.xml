@@ -819,8 +819,14 @@
                                 </t>
                             </div>
                         </div>
-                        <t t-set="my_quotations" t-value="rfp.rfq_ids.filtered(lambda q: q.partner_id.commercial_partner_id == request.env.user.partner_id.commercial_partner_id and q.state != 'cancel')"/>
-                        <div t-if="my_quotations" class="card-footer bg-info-subtle">
+                        <t t-set="my_quotations" t-value="rfp.rfq_ids.filtered(lambda q: q.partner_id.commercial_partner_id == request.env.user.partner_id.commercial_partner_id and q.state != 'cancel') - (edit_rfq or rfp.rfq_ids.browse())"/>
+                        <div t-if="edit_rfq" class="card-footer bg-warning-subtle">
+                            You are editing your quotation
+                            <a t-attf-href="/my/supplies/rfq/{{edit_rfq.name}}" t-out="edit_rfq.name"/>
+                            <t t-if="edit_rfq.vb_vendor_confirmed">(sent for review: your changes update it).</t>
+                            <t t-else="">(draft: the procurement team does not see it until you send it).</t>
+                        </div>
+                        <div t-elif="my_quotations" class="card-footer bg-info-subtle">
                             You already sent
                             <t t-foreach="my_quotations" t-as="q">
                                 <a t-attf-href="/my/supplies/rfq/{{q.name}}" t-out="q.name"/><t t-if="not q_last">, </t>
@@ -829,7 +835,9 @@
                         </div>
                     </div>
 
-                    <form method="post" t-attf-action="/my/supplies/{{rfp.rfp_number}}">
+                    <t t-set="product_lines" t-value="edit_rfq.order_line.filtered(lambda l: not l.vb_charge_type) if edit_rfq else False"/>
+                    <t t-set="charge_lines" t-value="edit_rfq.order_line.filtered('vb_charge_type') if edit_rfq else []"/>
+                    <form method="post" t-attf-action="/my/supplies/{{rfp.rfp_number}}" enctype="multipart/form-data" id="vendorbid_quotation_form">
                         <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
                         <input type="hidden" name="rfp_id" t-att-value="rfp.id"/>
 
@@ -842,7 +850,8 @@
                                     <label for="vendorbid_currency" class="small text-muted mb-0">Currency</label>
                                     <select id="vendorbid_currency" name="currency_id" class="form-select form-select-sm w-auto">
                                         <option t-foreach="quote_currencies" t-as="currency" t-att-value="currency.id"
-                                                t-att-data-symbol="currency.symbol" t-att-selected="currency == quote_currency"
+                                                t-att-data-symbol="currency.symbol"
+                                                t-att-selected="currency == (edit_rfq.currency_id if edit_rfq else quote_currency)"
                                                 t-out="currency.name"/>
                                     </select>
                                 </div>
@@ -854,102 +863,175 @@
                                         <tr class="table-light">
                                             <th>Product</th>
                                             <th class="text-end">Quantity</th>
-                                            <th style="width: 15%">Unit price</th>
-                                            <th style="width: 15%">Delivery</th>
-                                            <th style="width: 11%">Tax %</th>
-                                            <th class="text-end" style="width: 14%">Line total</th>
+                                            <th style="width: 18%">Unit price</th>
+                                            <th class="text-end" style="width: 16%">Line total</th>
                                         </tr>
                                     </thead>
                                     <tbody>
-                                        <tr t-foreach="rfp.product_line_ids" t-as="line">
-                                            <td>
-                                                <input type="hidden" t-att-name="'line-' + str(line.id) + '-product_id'" t-att-value="line.product_id.id"/>
-                                                <input type="hidden" t-att-name="'line-' + str(line.id) + '-product_qty'" t-att-value="line.product_qty"/>
-                                                <input type="hidden" t-if="line.product_uom" t-att-name="'line-' + str(line.id) + '-product_uom'" t-att-value="line.product_uom.id"/>
-                                                <input type="hidden" t-att-name="'line-' + str(line.id) + '-name'" t-att-value="line.description"/>
-                                                <div class="d-flex align-items-center gap-2">
-                                                    <img t-if="line.product_id.image_128" t-att-src="image_data_uri(line.product_id.image_128)"
-                                                         class="rounded border" alt="Product image" width="40" height="40"/>
-                                                    <div>
-                                                        <div class="fw-bold" t-out="line.product_id.with_context(display_default_code=False).display_name"/>
-                                                        <div t-if="line.description" class="small text-muted" t-out="line.description"/>
+                                        <t t-foreach="rfp.product_line_ids" t-as="line">
+                                            <t t-set="quoted" t-value="product_lines.filtered(lambda l: l.product_id == line.product_id)[:1] if product_lines else False"/>
+                                            <tr>
+                                                <td class="border-bottom-0">
+                                                    <input type="hidden" t-att-name="'line-' + str(line.id) + '-product_id'" t-att-value="line.product_id.id"/>
+                                                    <input type="hidden" t-att-name="'line-' + str(line.id) + '-product_qty'" t-att-value="line.product_qty"/>
+                                                    <input type="hidden" t-if="line.product_uom" t-att-name="'line-' + str(line.id) + '-product_uom'" t-att-value="line.product_uom.id"/>
+                                                    <input type="hidden" t-att-name="'line-' + str(line.id) + '-name'" t-att-value="line.description"/>
+                                                    <div class="d-flex align-items-center gap-2">
+                                                        <img t-if="line.product_id.image_128" t-att-src="image_data_uri(line.product_id.image_128)"
+                                                             class="rounded border" alt="Product image" width="40" height="40"/>
+                                                        <div>
+                                                            <div class="fw-bold" t-out="line.product_id.with_context(display_default_code=False).display_name"/>
+                                                            <div t-if="line.description" class="small text-muted" t-out="line.description"/>
+                                                        </div>
                                                     </div>
-                                                </div>
-                                            </td>
-                                            <td class="text-end text-nowrap">
-                                                <span class="fw-bold" t-att-data-qty-line-id="line.id" t-att-data-qty="line.product_qty" t-out="line.product_qty"/>
-                                                <span class="text-muted small" t-out="line.product_uom.name or line.product_id.uom_id.name"/>
-                                            </td>
-                                            <td>
-                                                <div class="input-group input-group-sm">
-                                                    <span class="input-group-text o_vb_symbol" t-out="symbol"/>
-                                                    <input type="number" class="form-control text-end input_price_unit"
-                                                           t-att-name="'line-' + str(line.id) + '-price_unit'" t-att-data-line-id="line.id"
-                                                           step="0.01" min="0" required="required" placeholder="0.00"/>
-                                                </div>
-                                            </td>
-                                            <td>
-                                                <div class="input-group input-group-sm">
-                                                    <span class="input-group-text o_vb_symbol" t-out="symbol"/>
-                                                    <input type="number" class="form-control text-end input_delivery_charge"
-                                                           t-att-name="'line-' + str(line.id) + '-delivery_charge'" t-att-data-line-id="line.id"
-                                                           step="0.01" min="0" required="required" value="0"/>
-                                                </div>
-                                            </td>
-                                            <td>
-                                                <!-- an import (a vendor abroad): no VAT on the quotation -->
-                                                <t t-set="vb_country" t-value="request.env.user.partner_id.commercial_partner_id.country_id"/>
-                                                <t t-if="vb_country and vb_country != res_company.country_id">
-                                                    <input type="hidden" class="input_tax" t-att-name="'line-' + str(line.id) + '-tax'"
-                                                           t-att-data-line-id="line.id" value="0"/>
-                                                    <span class="small text-muted">No VAT (import)</span>
-                                                </t>
-                                                <div t-else="" class="input-group input-group-sm">
-                                                    <input type="number" class="form-control text-end input_tax"
-                                                           t-att-name="'line-' + str(line.id) + '-tax'" t-att-data-line-id="line.id"
-                                                           step="0.01" min="0" required="required" value="0"/>
-                                                    <span class="input-group-text">%</span>
-                                                </div>
-                                            </td>
-                                            <td class="text-end text-nowrap fw-bold">
-                                                <span class="o_vb_symbol" t-out="symbol"/> <span class="line_subtotal" t-att-data-line-id="line.id">0.00</span>
-                                            </td>
-                                        </tr>
+                                                </td>
+                                                <td class="text-end text-nowrap border-bottom-0">
+                                                    <span class="fw-bold" t-att-data-qty-line-id="line.id" t-att-data-qty="line.product_qty" t-out="line.product_qty"/>
+                                                    <span class="text-muted small" t-out="line.product_uom.name or line.product_id.uom_id.name"/>
+                                                </td>
+                                                <td class="border-bottom-0">
+                                                    <div class="input-group input-group-sm">
+                                                        <span class="input-group-text o_vb_symbol" t-out="symbol"/>
+                                                        <input type="number" class="form-control text-end input_price_unit"
+                                                               t-att-name="'line-' + str(line.id) + '-price_unit'" t-att-data-line-id="line.id"
+                                                               t-att-value="quoted.price_unit if quoted else None"
+                                                               step="0.01" min="0" required="required" placeholder="0.00"/>
+                                                    </div>
+                                                </td>
+                                                <td class="text-end text-nowrap fw-bold border-bottom-0">
+                                                    <span class="o_vb_symbol" t-out="symbol"/> <span class="line_subtotal" t-att-data-line-id="line.id">0.00</span>
+                                                </td>
+                                            </tr>
+                                            <tr>
+                                                <td colspan="4" class="pt-0">
+                                                    <!-- what the vendor offers when it is not exactly what was asked -->
+                                                    <textarea class="form-control form-control-sm" rows="1"
+                                                              t-att-name="'line-' + str(line.id) + '-vb_vendor_spec'"
+                                                              placeholder="Your product: its details and how it differs from the requirement (grade, GSM, size, brand, origin...). Leave empty if it is exactly as asked."
+                                                              t-out="quoted.vb_vendor_spec if quoted else ''"/>
+                                                </td>
+                                            </tr>
+                                        </t>
                                     </tbody>
                                 </table>
                             </div>
                         </div>
 
-                        <!-- 2. Terms -->
+                        <!-- 2. Charges and totals -->
                         <div class="card mb-4">
                             <div class="card-header fw-bold">
-                                <span class="badge rounded-pill text-bg-primary me-2">2</span>Delivery and terms
+                                <span class="badge rounded-pill text-bg-primary me-2">2</span>Charges and total
+                            </div>
+                            <div class="card-body">
+                                <p class="text-muted small">
+                                    Add what your unit prices do not include, for example the freight with an FOB price,
+                                    or the marine insurance with a CFR price. Leave it empty if your prices include everything.
+                                </p>
+                                <table class="table table-sm align-middle mb-2" id="vendorbid_charges">
+                                    <thead>
+                                        <tr class="table-light">
+                                            <th style="width: 28%">Charge</th>
+                                            <th>Description</th>
+                                            <th style="width: 20%">Amount</th>
+                                            <th style="width: 1%"/>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <t t-foreach="charge_lines" t-as="charge">
+                                            <tr class="o_vb_charge_row">
+                                                <td>
+                                                    <select class="form-select form-select-sm" t-att-name="'charge-%d-type' % charge_index">
+                                                        <option t-foreach="charge_types" t-as="ctype" t-att-value="ctype[0]"
+                                                                t-att-selected="ctype[0] == charge.vb_charge_type" t-out="ctype[1]"/>
+                                                    </select>
+                                                </td>
+                                                <td><input type="text" class="form-control form-control-sm" t-att-name="'charge-%d-name' % charge_index" t-att-value="charge.name"/></td>
+                                                <td>
+                                                    <div class="input-group input-group-sm">
+                                                        <span class="input-group-text o_vb_symbol" t-out="symbol"/>
+                                                        <input type="number" class="form-control text-end input_charge" step="0.01" min="0"
+                                                               t-att-name="'charge-%d-amount' % charge_index" t-att-value="charge.price_unit"/>
+                                                    </div>
+                                                </td>
+                                                <td><button type="button" class="btn btn-sm btn-link text-danger o_vb_charge_remove" title="Remove">
+                                                    <i class="oi align-middle" data-icon="close"/></button></td>
+                                            </tr>
+                                        </t>
+                                    </tbody>
+                                </table>
+                                <template id="vendorbid_charge_template">
+                                    <tr class="o_vb_charge_row">
+                                        <td>
+                                            <select class="form-select form-select-sm" name="charge-__N__-type">
+                                                <option t-foreach="charge_types" t-as="ctype" t-att-value="ctype[0]" t-out="ctype[1]"/>
+                                            </select>
+                                        </td>
+                                        <td><input type="text" class="form-control form-control-sm" name="charge-__N__-name" placeholder="e.g. Sea freight Shanghai - Chattogram"/></td>
+                                        <td>
+                                            <div class="input-group input-group-sm">
+                                                <span class="input-group-text o_vb_symbol" t-out="symbol"/>
+                                                <input type="number" class="form-control text-end input_charge" step="0.01" min="0" name="charge-__N__-amount" placeholder="0.00"/>
+                                            </div>
+                                        </td>
+                                        <td><button type="button" class="btn btn-sm btn-link text-danger o_vb_charge_remove" title="Remove">
+                                            <i class="oi align-middle" data-icon="close"/></button></td>
+                                    </tr>
+                                </template>
+                                <button type="button" class="btn btn-sm btn-outline-primary" id="vendorbid_add_charge">
+                                    <i class="oi me-1 align-middle" data-icon="add"/>Add a charge
+                                </button>
+                                <div class="row justify-content-end mt-3">
+                                    <div class="col-md-5">
+                                        <div class="d-flex justify-content-between mb-1">
+                                            <span class="text-muted">Subtotal (products)</span>
+                                            <span><span class="o_vb_symbol" t-out="symbol"/> <span id="vendorbid_products_total">0.00</span></span>
+                                        </div>
+                                        <div class="d-flex justify-content-between mb-2">
+                                            <span class="text-muted">Charges</span>
+                                            <span><span class="o_vb_symbol" t-out="symbol"/> <span id="vendorbid_charges_total">0.00</span></span>
+                                        </div>
+                                        <div class="d-flex justify-content-between border-top pt-2 fs-5 fw-bold">
+                                            <span>Total</span>
+                                            <span><span class="o_vb_symbol" t-out="symbol"/> <span id="vendorbid_grand_total">0.00</span></span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 3. Terms -->
+                        <div class="card mb-4">
+                            <div class="card-header fw-bold">
+                                <span class="badge rounded-pill text-bg-primary me-2">3</span>Delivery and terms
                             </div>
                             <div class="card-body">
                                 <div class="row g-3">
                                     <div class="col-md-6">
                                         <label class="form-label fw-bold" for="date_planned">Your delivery date</label>
                                         <input type="date" class="form-control" id="date_planned" name="date_planned" required="required"
+                                               t-att-value="edit_rfq.date_planned.strftime('%Y-%m-%d') if edit_rfq and edit_rfq.date_planned else None"
                                                t-att-min="(datetime.datetime.now() + datetime.timedelta(days=1)).strftime('%Y-%m-%d')"/>
                                         <div class="form-text" t-if="rfp.required_date">Required by <span t-field="rfp.required_date"/>.</div>
                                     </div>
                                     <div class="col-md-6">
+                                        <t t-set="selected_incoterm" t-value="edit_rfq.incoterm_id if edit_rfq else quote_incoterm"/>
                                         <label class="form-label fw-bold" for="vendorbid_incoterm">Incoterm</label>
                                         <select class="form-select" id="vendorbid_incoterm" name="incoterm_id" required="required">
-                                            <option value="" disabled="disabled" t-att-selected="not quote_incoterm">Choose the Incoterm of your price</option>
+                                            <option value="" disabled="disabled" t-att-selected="not selected_incoterm">Choose the Incoterm of your price</option>
                                             <option t-foreach="quote_incoterms" t-as="incoterm" t-att-value="incoterm.id"
-                                                    t-att-selected="incoterm == quote_incoterm">
+                                                    t-att-selected="incoterm == selected_incoterm">
                                                 <t t-out="incoterm.code"/> (<t t-out="incoterm.name"/>)
                                             </option>
                                         </select>
                                         <div class="form-text" t-if="rfp.incoterm_id">We prefer <t t-out="rfp.incoterm_id.code"/>; quote another one if you need to.</div>
                                     </div>
                                     <div class="col-md-6">
+                                        <t t-set="selected_term" t-value="edit_rfq.payment_term_id if edit_rfq else quote_payment_term"/>
                                         <label class="form-label fw-bold" for="vendorbid_payment_term">Payment terms</label>
                                         <select class="form-select" id="vendorbid_payment_term" name="payment_term_id">
                                             <option value="">Other: write them in the terms and conditions</option>
                                             <option t-foreach="quote_payment_terms" t-as="term" t-att-value="term.id"
-                                                    t-att-selected="term == quote_payment_term" t-out="term.name"/>
+                                                    t-att-selected="term == selected_term" t-out="term.name"/>
                                         </select>
                                     </div>
                                     <div class="col-md-6">
@@ -957,10 +1039,11 @@
                                         <div class="input-group">
                                             <select class="form-select" id="vendorbid_lc_type" name="lc_type">
                                                 <option value="">No LC / other</option>
-                                                <option value="sight">LC at sight</option>
-                                                <option value="usance">Usance LC (deferred)</option>
+                                                <option value="sight" t-att-selected="edit_rfq and edit_rfq.lc_type == 'sight'">LC at sight</option>
+                                                <option value="usance" t-att-selected="edit_rfq and edit_rfq.lc_type == 'usance'">Usance LC (deferred)</option>
                                             </select>
                                             <input type="number" class="form-control" name="lc_tenor_days" min="0" step="1"
+                                                   t-att-value="edit_rfq.lc_tenor_days if edit_rfq and edit_rfq.lc_tenor_days else None"
                                                    placeholder="Usance days" aria-label="Usance tenor (days)"/>
                                             <span class="input-group-text">days</span>
                                         </div>
@@ -970,32 +1053,85 @@
                                         <label class="form-label fw-bold" for="warrenty_period">Warranty</label>
                                         <div class="input-group">
                                             <input type="number" class="form-control" id="warrenty_period" name="warrenty_period"
-                                                   required="required" min="0" step="1" value="0"/>
+                                                   required="required" min="0" step="1"
+                                                   t-att-value="str(edit_rfq.warrenty_period if edit_rfq else 0)"/>
                                             <span class="input-group-text">months</span>
                                         </div>
                                     </div>
                                     <div class="col-12">
                                         <label class="form-label fw-bold" for="notes">Terms and conditions</label>
                                         <textarea class="form-control" id="notes" name="notes" rows="3" required="required"
-                                                  placeholder="Other payment terms, validity of the offer, what the price includes..."/>
+                                                  placeholder="Other payment terms, validity of the offer, what the price includes..."
+                                                  t-out="edit_rfq_notes"/>
                                     </div>
                                 </div>
                             </div>
                         </div>
 
-                        <!-- 3. Submit -->
+                        <!-- 4. The vendor's quotation document -->
+                        <div class="card mb-4">
+                            <div class="card-header fw-bold">
+                                <span class="badge rounded-pill text-bg-primary me-2">4</span>Your quotation document
+                            </div>
+                            <div class="card-body">
+                                <label class="form-label" for="quotation_pdf">Upload your signed quotation as a PDF (optional, up to 10 MB). Each upload is kept as a new revision.</label>
+                                <input type="file" class="form-control" id="quotation_pdf" name="quotation_pdf" accept="application/pdf,.pdf"/>
+                                <ul t-if="edit_rfq and edit_rfq.vb_quotation_pdf_ids" class="list-unstyled small mt-2 mb-0">
+                                    <li t-foreach="edit_rfq.vb_quotation_pdf_ids" t-as="pdf">
+                                        <i class="oi me-1 align-middle" data-icon="picture_as_pdf"/>
+                                        <a t-attf-href="/my/supplies/rfq/#{edit_rfq.name}/pdf/#{pdf.id}" t-out="pdf.name"/>
+                                        <span class="text-muted">· <span t-field="pdf.create_date"/></span>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+
+                        <!-- 5. Save or send -->
                         <div class="card">
                             <div class="card-body d-flex flex-wrap align-items-center justify-content-between gap-3">
-                                <div>
-                                    <div class="text-muted small text-uppercase">Your total, tax and delivery included</div>
-                                    <div class="fs-3 fw-bold"><span class="o_vb_symbol" t-out="symbol"/> <span id="vendorbid_grand_total">0.00</span></div>
+                                <div class="text-muted small" style="max-width: 32rem;">
+                                    <t t-if="edit_rfq and edit_rfq.vb_vendor_confirmed">
+                                        Your quotation is with the procurement team. You can still change it until it is recommended.
+                                    </t>
+                                    <t t-else="">
+                                        <strong>Save draft</strong> keeps your quotation to finish later: the procurement team does not see it yet.
+                                        <strong>Send for review</strong> sends it; you can still change it until it is recommended.
+                                    </t>
                                 </div>
-                                <button type="submit" class="btn btn-primary btn-lg">
-                                    <i class="oi me-1 align-middle" data-icon="send"/> Submit quotation
-                                </button>
+                                <div class="d-flex gap-2">
+                                    <t t-if="edit_rfq and edit_rfq.vb_vendor_confirmed">
+                                        <button type="submit" name="vb_action" value="save" class="btn btn-primary btn-lg">
+                                            <i class="oi me-1 align-middle" data-icon="save"/> Save changes
+                                        </button>
+                                    </t>
+                                    <t t-else="">
+                                        <button type="submit" name="vb_action" value="save" class="btn btn-outline-primary btn-lg">
+                                            <i class="oi me-1 align-middle" data-icon="save"/> Save draft
+                                        </button>
+                                        <button type="submit" name="vb_action" value="confirm" class="btn btn-primary btn-lg">
+                                            <i class="oi me-1 align-middle" data-icon="send"/> Send for review
+                                        </button>
+                                    </t>
+                                </div>
                             </div>
                         </div>
                     </form>
+
+                    <!-- Questions to the procurement team about the requirement -->
+                    <div class="card mt-4" id="vb_questions">
+                        <div class="card-header fw-bold"><i class="oi me-2 align-middle" data-icon="forum"/>Questions about this requisition</div>
+                        <div class="card-body">
+                            <p class="text-muted small">Not sure about a specification, the quantity or the terms? Ask the procurement team: the answer comes back here and by email.</p>
+                            <t t-if="edit_rfq">
+                                <t t-call="portal.message_thread" object="edit_rfq" token="edit_rfq._portal_ensure_token()" hide_header="True"/>
+                            </t>
+                            <form t-else="" method="post" t-attf-action="/my/supplies/#{rfp.rfp_number}/question">
+                                <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                                <textarea name="question" class="form-control mb-2" rows="3" required="required" placeholder="Your question"/>
+                                <button type="submit" class="btn btn-outline-primary"><i class="oi me-1 align-middle" data-icon="send"/> Ask</button>
+                            </form>
+                        </div>
+                    </div>
                 </t>
             </div>
         </t>
@@ -1177,7 +1313,7 @@
             <t t-set="money" t-value="{'widget': 'monetary', 'display_currency': rfq.currency_id}"/>
             <t t-set="req" t-value="rfq.rfp_id"/>
             <!-- the vendor's view of the quotation's state -->
-            <t t-set="status" t-value="('Withdrawn', 'danger') if not req else {
+            <t t-set="status" t-value="('Withdrawn', 'danger') if not req else ('Draft: not sent', 'warning') if not rfq.vb_vendor_confirmed else ('Recommended', 'primary') if rfq.recommended and rfq.state in ('draft', 'sent') else {
                 'draft': ('Submitted', 'info'), 'sent': ('Submitted', 'info'), 'to approve': ('Under review', 'warning'),
                 'purchase': ('Accepted', 'success'), 'cancel': ('Not selected', 'secondary'),
             }.get(rfq.state, (rfq.state, 'secondary'))"/>
@@ -1189,6 +1325,7 @@
                             <div class="d-flex align-items-center gap-2 mb-1">
                                 <h2 class="mb-0">Quotation <span t-out="rfq.name"/></h2>
                                 <span t-attf-class="badge text-bg-#{status[1]}" t-out="status[0]"/>
+                                <span t-if="rfq.vb_version" class="badge text-bg-light border">v<t t-out="rfq.vb_version"/></span>
                             </div>
                             <div class="text-muted">
                                 <t t-if="req">for Purchase Requisition
@@ -1196,13 +1333,34 @@
                                     <strong t-else="" t-out="req.rfp_number"/>
                                 </t>
                                 <t t-else="">the requisition was withdrawn</t>
-                                · submitted on <span t-field="rfq.create_date" t-options="{'widget': 'date'}"/>
+                                <t t-if="rfq.vb_vendor_confirmed_date">· sent on <span t-field="rfq.vb_vendor_confirmed_date" t-options="{'widget': 'date'}"/></t>
+                                <t t-else="">· started on <span t-field="rfq.create_date" t-options="{'widget': 'date'}"/></t>
                             </div>
                         </div>
                         <div class="text-end">
                             <div class="text-muted small text-uppercase">Total</div>
                             <div class="fs-3 fw-bold" t-out="rfq.amount_total" t-options="money"/>
                         </div>
+                    </div>
+                    <div t-if="saved" class="card-footer bg-success-subtle text-success-emphasis">
+                        <i class="oi me-1 align-middle" data-icon="check_circle"/>
+                        <t t-if="saved == 'sent'">Your quotation was sent to the procurement team.</t>
+                        <t t-elif="saved == 'pdf'">Your quotation PDF was uploaded.</t>
+                        <t t-else="">Your draft was saved (version <t t-out="rfq.vb_version"/>). Send it when it is ready.</t>
+                    </div>
+                    <div t-if="error" class="card-footer bg-danger-subtle text-danger-emphasis" t-out="error"/>
+                    <div t-if="req and rfq.vb_vendor_editable" class="card-footer d-flex flex-wrap align-items-center gap-2">
+                        <span class="text-muted small me-auto">
+                            <t t-if="rfq.vb_vendor_confirmed">With the procurement team. You can still change it until it is recommended.</t>
+                            <t t-else="">Draft: the procurement team does not see it until you send it.</t>
+                        </span>
+                        <a t-attf-href="/my/supplies/#{req.rfp_number}" class="btn btn-outline-primary">
+                            <i class="oi me-1 align-middle" data-icon="edit"/> Edit
+                        </a>
+                        <form t-if="not rfq.vb_vendor_confirmed" method="post" t-attf-action="/my/supplies/rfq/#{rfq.name}/confirm" class="d-inline">
+                            <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                            <button type="submit" class="btn btn-primary"><i class="oi me-1 align-middle" data-icon="send"/> Send for review</button>
+                        </form>
                     </div>
                     <div t-if="not req" class="card-footer bg-danger-subtle text-danger-emphasis">
                         <i class="oi me-1 align-middle" data-icon="cancel"/>
@@ -1264,13 +1422,11 @@
                                     <th>Product</th>
                                     <th class="text-end">Quantity</th>
                                     <th class="text-end">Unit price</th>
-                                    <th class="text-end">Delivery</th>
-                                    <th class="text-end">Tax</th>
                                     <th class="text-end">Total</th>
                                 </tr>
                             </thead>
                             <tbody>
-                                <tr t-foreach="rfq.order_line" t-as="line">
+                                <tr t-foreach="rfq.order_line.filtered(lambda l: not l.vb_charge_type)" t-as="line">
                                     <td>
                                         <div class="d-flex align-items-center gap-2">
                                             <img t-if="line.product_id.image_128" t-att-src="image_data_uri(line.product_id.image_128)"
@@ -1278,6 +1434,7 @@
                                             <div>
                                                 <div class="fw-bold" t-out="line.product_id.with_context(display_default_code=False).display_name"/>
                                                 <div t-if="line.name and line.name != line.product_id.display_name" class="small text-muted" t-out="line.name"/>
+                                                <div t-if="line.vb_vendor_spec" class="small text-warning-emphasis"><strong>Offered:</strong> <t t-out="line.vb_vendor_spec"/></div>
                                             </div>
                                         </div>
                                     </td>
@@ -1286,10 +1443,6 @@
                                         <span class="text-muted small" t-out="line.uom_id.name"/>
                                     </td>
                                     <td class="text-end text-nowrap" t-out="line.price_unit" t-options="money"/>
-                                    <td class="text-end text-nowrap" t-out="line.delivery_charge" t-options="money"/>
-                                    <td class="text-end text-nowrap">
-                                        <t t-out="', '.join(line.tax_ids.mapped('name')) or '-'"/>
-                                    </td>
                                     <td class="text-end text-nowrap fw-bold" t-out="line.price_subtotal" t-options="money"/>
                                 </tr>
                             </tbody>
@@ -1322,9 +1475,12 @@
                         <div class="card h-100">
                             <div class="card-body">
                                 <div class="d-flex justify-content-between mb-1">
-                                    <span class="text-muted">Subtotal</span><span t-out="rfq.amount_untaxed" t-options="money"/>
+                                    <span class="text-muted">Subtotal (products)</span><span t-out="rfq.vb_amount_products" t-options="money"/>
                                 </div>
-                                <div class="d-flex justify-content-between mb-2">
+                                <div t-foreach="rfq.order_line.filtered('vb_charge_type')" t-as="charge" class="d-flex justify-content-between mb-1">
+                                    <span class="text-muted" t-out="charge.name"/><span t-out="charge.price_subtotal" t-options="money"/>
+                                </div>
+                                <div t-if="rfq.amount_tax" class="d-flex justify-content-between mb-2">
                                     <span class="text-muted">Tax</span><span t-out="rfq.amount_tax" t-options="money"/>
                                 </div>
                                 <div class="d-flex justify-content-between border-top pt-2 fs-5 fw-bold">
@@ -1332,6 +1488,58 @@
                                 </div>
                             </div>
                         </div>
+                    </div>
+                </div>
+
+                <!-- The vendor's quotation PDFs and versions -->
+                <div class="row g-3 mt-1">
+                    <div class="col-md-6">
+                        <div class="card h-100">
+                            <div class="card-header fw-bold"><i class="oi me-2 align-middle" data-icon="picture_as_pdf"/>Your quotation document</div>
+                            <div class="card-body">
+                                <ul t-if="rfq.vb_quotation_pdf_ids" class="list-unstyled small">
+                                    <li t-foreach="rfq.vb_quotation_pdf_ids" t-as="pdf">
+                                        <a t-attf-href="/my/supplies/rfq/#{rfq.name}/pdf/#{pdf.id}" t-out="pdf.name"/>
+                                        <span class="text-muted">· <span t-field="pdf.create_date"/></span>
+                                    </li>
+                                </ul>
+                                <p t-else="" class="text-muted small">No PDF uploaded.</p>
+                                <form t-if="req and rfq.vb_vendor_editable" method="post" enctype="multipart/form-data"
+                                      t-attf-action="/my/supplies/rfq/#{rfq.name}/pdf" class="d-flex gap-2">
+                                    <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                                    <input type="file" name="quotation_pdf" accept="application/pdf,.pdf" required="required" class="form-control form-control-sm"/>
+                                    <button type="submit" class="btn btn-sm btn-outline-primary text-nowrap">Upload a revision</button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="card h-100">
+                            <div class="card-header fw-bold"><i class="oi me-2 align-middle" data-icon="history"/>Versions</div>
+                            <div class="card-body p-0">
+                                <table t-if="rfq.vb_version_ids" class="table table-sm mb-0">
+                                    <thead><tr class="table-light"><th>Version</th><th>Saved on</th><th>Status</th><th class="text-end">Total</th></tr></thead>
+                                    <tbody>
+                                        <tr t-foreach="rfq.vb_version_ids" t-as="version">
+                                            <td>v<t t-out="version.version"/></td>
+                                            <td><span t-field="version.create_date"/></td>
+                                            <td><t t-if="version.sent">Sent</t><t t-else="">Draft</t></td>
+                                            <td class="text-end" t-out="version.amount_total" t-options="{'widget': 'monetary', 'display_currency': version.currency_id}"/>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                                <p t-else="" class="text-muted small p-3 mb-0">No version yet.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Questions and messages with the procurement team -->
+                <div class="card mt-4" id="vb_questions">
+                    <div class="card-header fw-bold"><i class="oi me-2 align-middle" data-icon="forum"/>Questions and messages</div>
+                    <div class="card-body">
+                        <p class="text-muted small">Ask the procurement team about the requirement here; their answers come back on this page and by email.</p>
+                        <t t-call="portal.message_thread" object="rfq" token="rfq._portal_ensure_token()" hide_header="True"/>
                     </div>
                 </div>
             </div>

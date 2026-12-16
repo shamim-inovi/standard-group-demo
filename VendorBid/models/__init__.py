@@ -15,3 +15,4 @@ from . import supplies_profile_edit_req
 from . import portal_entry
 from . import res_users
 from . import res_company
+from . import purchase_order_portal

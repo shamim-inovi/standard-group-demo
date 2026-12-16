@@ -9,6 +9,66 @@ a few sample records added only for the pictures. They are in `img/<date>/`.
 
 ---
 
+## 2026-12-16: the vendor's quotation on the portal (VendorBid 20.0.1.40.0)
+
+**What changed**
+
+- The Delivery and Tax % columns are gone from the quotation form.
+- Under each product the vendor can describe its product when it differs from the requirement.
+- The vendor adds charges (freight, marine insurance...) under the products. The form shows Subtotal, Charges and Total.
+- *Save draft* keeps the quotation hidden from the procurement team. *Send for review* sends it.
+- The vendor can keep editing until the quotation is recommended or cancelled. Every save is a new version (v1, v2...).
+- The vendor uploads its own quotation PDF, once or several times. Each upload is a new revision.
+- The vendor asks questions on the requisition page and on the quotation page. The officer
+  who raised the requisition gets them and answers from the PO's chatter.
+
+**Step 1.** The vendor opens the requisition from *My Account > Purchase Requisitions* and
+fills in:
+
+- the unit prices;
+- what is different about its product, if anything;
+- the charges (*Add a charge*);
+- the terms;
+- the PDF, if it has one.
+
+Then it clicks *Save draft* or *Send for review*. At the bottom is *Questions about this requisition*.
+
+![Quotation form](img/2026-12-16/01_quotation_form.png)
+
+**Step 2.** The quotation page shows:
+
+- the status and the version;
+- *Edit*, and *Send for review* while it is a draft;
+- the products, with what the vendor offers in yellow;
+- the charges and the total;
+- the PDF revisions, with *Upload a revision*;
+- the versions;
+- the messages with the procurement team.
+
+![Quotation page](img/2026-12-16/02_quotation_page.png)
+
+**Step 3.** In Odoo the quotation shows *Sent by the Vendor*, *Sent On* and the PDFs. The
+*Vendor Versions* tab lists each version, and opening one shows its snapshot. The chatter
+holds the questions, the versions and the changes.
+
+![Backend](img/2026-12-16/03_backend_versions.png)
+
+**Notes**
+
+- The requisition's quotation list, the score and the CS only count quotations the vendor has sent.
+  The Purchase app's RFQ list still shows drafts too, with *Sent by the Vendor* unticked.
+- When the vendor changes a quotation after sending it, the next CS print makes a new CS version.
+- The claim tolerance glue (`standard_group_demo`) copies the tolerance only when the quotation
+  is created, not when the vendor edits it. That code belongs to the other developer and was left as it is.
+
+**Tests**
+
+| Run | Result |
+|---|---|
+| `VendorBid`, all, plus a temporary portal test (draft, edit, send, versions, PDF, question, not a PDF) | 27 tests, 0 failed |
+| Full demo: `TestQuotedTolerance` (claim glue), `TestQuotationIncoterm`, the portal test | 7 tests, 0 failed |
+| Browser (headless Chrome) | as in the pictures, no error |
+
 ## 2026-12-10 (3): the dashboard renamed
 
 `standardmh_management_dashboard` 20.0.1.2.0, one commit on `20.0`: the push updates it on Odoo.sh.

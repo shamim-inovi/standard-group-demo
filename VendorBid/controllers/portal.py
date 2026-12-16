@@ -11,7 +11,10 @@ from ..utils import mail_utils
 from ..utils.common import get_descendant_category_ids
 from pydantic import ValidationError
 from ..utils.mail_utils import get_smtp_server_email, get_reviewers, get_reviewer_emails
-from odoo.exceptions import AccessDenied
+from odoo.exceptions import AccessDenied, UserError
+from odoo.http.stream import content_disposition
+from odoo.tools import html2plaintext
+from ..models.purchase_order_portal import CHARGE_TYPES
 import base64
 
 
@@ -122,6 +125,150 @@ class SuppliesPortal(CustomerPortal):
             }
         )
 
+    # ---- the vendor's quotation on the portal: a draft it edits, then sends (20.0.1.40.0) ----
+
+    def _vb_my_quotation(self, rfq_ref):
+        """The current vendor's quotation of that reference (else an empty recordset)"""
+        commercial = request.env.user.partner_id.commercial_partner_id
+        return request.env['purchase.order'].sudo().search(
+            [('name', '=', rfq_ref), ('partner_id.commercial_partner_id', '=', commercial.id)], limit=1)
+
+    def _vb_my_editable_quotation(self, rfp):
+        """The vendor's quotation of the requisition it may still change (its latest)"""
+        commercial = request.env.user.partner_id.commercial_partner_id
+        quotations = request.env['purchase.order'].sudo().search(
+            [('rfp_id', '=', rfp.id), ('partner_id.commercial_partner_id', '=', commercial.id),
+             ('state', 'in', ('draft', 'sent')), ('recommended', '=', False)], order='id desc')
+        return quotations.filtered(lambda q: q._vb_vendor_editable())[:1]
+
+    @staticmethod
+    def _vb_posted_charges(form):
+        """The charge rows of the form (charge-N-type, -name, -amount): those with an amount"""
+        rows = {}
+        for key, value in form.items():
+            parts = key.split('-', 2)
+            if len(parts) == 3 and parts[0] == 'charge':
+                rows.setdefault(parts[1], {})[parts[2]] = value
+        labels = dict(CHARGE_TYPES)
+        charges = []
+        for _index, row in sorted(rows.items(), key=lambda item: int(item[0]) if item[0].isdigit() else 0):
+            amount = (row.get('amount') or '').strip()
+            if not amount:
+                continue
+            try:
+                amount = float(amount)
+            except ValueError:
+                raise UserError("A charge amount is not a number: %s" % amount)
+            if amount < 0:
+                raise UserError("A charge cannot be negative.")
+            charge_type = row.get('type') if row.get('type') in labels else 'other'
+            charges.append({'type': charge_type, 'name': (row.get('name') or '').strip() or labels[charge_type],
+                            'amount': amount})
+        return charges
+
+    def _vb_save_quotation(self, rfp, rfq, data, order_lines, charges):
+        """Creates the vendor's draft quotation, or updates the one it is editing: its product
+        lines (price, its own specification), its charges (written again)"""
+        Order = request.env['purchase.order'].sudo()
+        Line = request.env['purchase.order.line'].sudo()
+        # an id of 0 (the requisition not reviewed yet: no reviewer) is no record
+        data = {key: value for key, value in data.items() if not (key.endswith('_id') and value == 0)}
+        if rfq:
+            rfq.write(data)
+        else:
+            rfq = Order.create(dict(data, vb_vendor_confirmed=False))
+            rfq._vb_follow_reviewers()
+        for vals in order_lines:
+            vals.pop('tax', None)
+            vals['vb_vendor_spec'] = (vals.get('vb_vendor_spec') or '').strip() or False
+            line = rfq.order_line.filtered(
+                lambda l: not l.vb_charge_type and l.product_id.id == vals['product_id'])[:1]
+            if line:
+                line.write({key: vals[key] for key in (
+                    'price_unit', 'product_qty', 'name', 'date_planned', 'vb_vendor_spec', 'delivery_charge')
+                    if key in vals})
+            else:
+                Line.create(dict(vals, order_id=rfq.id))
+        if rfq._is_import():
+            # an import: no VAT on the quotation (nor in the stock's value)
+            rfq.order_line.tax_ids = [Command.clear()]
+        rfq.order_line.filtered('vb_charge_type').unlink()
+        charge_product = request.env.ref('VendorBid.product_quotation_charge').sudo()
+        for charge in charges:
+            Line.create({
+                'order_id': rfq.id,
+                'product_id': charge_product.id,
+                'name': charge['name'],
+                'product_qty': 1,
+                'price_unit': charge['amount'],
+                'vb_charge_type': charge['type'],
+                'tax_ids': [Command.clear()],
+                'date_planned': data.get('date_planned') or fields.Datetime.now(),
+            })
+        return rfq
+
+    @http.route('/my/supplies/<string:rfp_number>/question', type='http', auth='user', website=True,
+                methods=['POST'])
+    def supplies_portal_rfp_question(self, rfp_number, **post):
+        """A vendor's question on a requisition, before it quoted: its quotation is opened as an
+        empty draft (hidden from the requisition's quotations until sent) and the question posted
+        in its chatter, which the procurement team follows"""
+        search_domain = utils.get_rfp_general_search_domain(request.env)
+        rfp = request.env['supplies.rfp'].sudo().search(search_domain + [('rfp_number', '=', rfp_number)], limit=1)
+        question = (post.get('question') or '').strip()
+        partner = request.env.user.partner_id
+        if not rfp or not question or partner.supplier_rank < 1:
+            return request.redirect('/my/supplies/%s' % rfp_number)
+        rfq = self._vb_my_editable_quotation(rfp)
+        if not rfq:
+            currencies, currency = request.env['purchase.order'].sudo()._vendor_quotation_currencies(partner)
+            rfq = request.env['purchase.order'].sudo().create({
+                'rfp_id': rfp.id, 'partner_id': partner.id, 'user_id': rfp.review_by.id,
+                'currency_id': currency.id, 'vb_vendor_confirmed': False,
+            })
+            rfq._vb_follow_reviewers()
+        rfq.message_post(body=question, message_type='comment', subtype_xmlid='mail.mt_comment',
+                         author_id=partner.id)
+        return request.redirect('/my/supplies/%s#vb_questions' % rfp_number)
+
+    @http.route('/my/supplies/rfq/<string:rfq_ref>/confirm', type='http', auth='user', website=True,
+                methods=['POST'])
+    def supplies_portal_rfq_confirm(self, rfq_ref, **kw):
+        """The vendor sends its draft: from now on the procurement team sees it"""
+        rfq = self._vb_my_quotation(rfq_ref)
+        if not rfq or not rfq._vb_vendor_editable():
+            return request.redirect('/my/supplies/rfq/%s' % rfq_ref)
+        try:
+            rfq._vb_vendor_confirm()
+        except UserError as e:
+            return request.redirect('/my/supplies/rfq/%s?error=%s' % (rfq_ref, str(e)))
+        return request.redirect('/my/supplies/rfq/%s?saved=sent' % rfq_ref)
+
+    @http.route('/my/supplies/rfq/<string:rfq_ref>/pdf', type='http', auth='user', website=True,
+                methods=['POST'])
+    def supplies_portal_rfq_upload_pdf(self, rfq_ref, **kw):
+        """A new revision of the vendor's quotation PDF"""
+        rfq = self._vb_my_quotation(rfq_ref)
+        pdf = request.httprequest.files.get('quotation_pdf')
+        if not rfq or not rfq._vb_vendor_editable() or not pdf or not pdf.filename:
+            return request.redirect('/my/supplies/rfq/%s' % rfq_ref)
+        try:
+            rfq._vb_new_version(rfq._vb_add_quotation_pdf(pdf.filename, pdf.read()))
+        except UserError as e:
+            return request.redirect('/my/supplies/rfq/%s?error=%s' % (rfq_ref, str(e)))
+        return request.redirect('/my/supplies/rfq/%s?saved=pdf' % rfq_ref)
+
+    @http.route('/my/supplies/rfq/<string:rfq_ref>/pdf/<int:attachment_id>', type='http', auth='user')
+    def supplies_portal_rfq_download_pdf(self, rfq_ref, attachment_id, **kw):
+        rfq = self._vb_my_quotation(rfq_ref)
+        attachment = rfq.vb_quotation_pdf_ids.filtered(lambda a: a.id == attachment_id)
+        if not attachment:
+            raise request.not_found()
+        return request.make_response(bytes(attachment.raw), headers=[
+            ('Content-Type', 'application/pdf'),
+            ('Content-Disposition', content_disposition(attachment.name)),
+        ])
+
     def _quote_payment_terms(self, rfp):
         """The payment terms a vendor can pick on a quotation: the company's"""
         company = request.env.company
@@ -178,6 +325,7 @@ class SuppliesPortal(CustomerPortal):
         error_list = []
         page_contexts = {}
 
+        my_rfq = self._vb_my_editable_quotation(rfp)
         if request.httprequest.method == 'POST':
             try:
                 partner_id = request.env.user.partner_id
@@ -191,11 +339,12 @@ class SuppliesPortal(CustomerPortal):
                         user_id=rfp.review_by.id
                     )
                 )
+                charges = self._vb_posted_charges(request.httprequest.form)
             except ValidationError as e:
                 errors = e.errors()
                 for error in errors:
                     error_list.append(error['msg'])
-            except AttributeError as e:
+            except (AttributeError, UserError) as e:
                 error_list.append(str(e))
             else:
                 data = rfq_schema.model_dump(exclude_none=True)
@@ -212,52 +361,26 @@ class SuppliesPortal(CustomerPortal):
                 # else goes in the terms and conditions), the LC type and a usance LC's tenor
                 term_id = data.pop('payment_term_id', None)
                 term = self._quote_payment_terms(rfp).filtered(lambda t: t.id == term_id)
-                if term:
-                    data['payment_term_id'] = term.id
+                data['payment_term_id'] = term.id if term else False
                 if data.get('lc_type') not in ('sight', 'usance'):
-                    data.pop('lc_type', None)
+                    data['lc_type'] = False
                 if data.get('lc_type') != 'usance':
-                    data.pop('lc_tenor_days', None)
-                rfq = request.env['purchase.order'].sudo().create(data)
-                for line in order_line:
-                    line['order_id'] = rfq.id
-                    # link tax_ids
-                    tax_amount = line.pop('tax')
-                    tax_id = False
-                    if rfq._is_import():
-                        # an import: no VAT on the quotation (nor in the stock's value)
-                        tax_amount = 0
-                        line['tax_ids'] = [Command.clear()]
-                    if tax_amount:
-                        if ac_tax := request.env['account.tax'].sudo().search([
-                            ('amount', '=', tax_amount), ('type_tax_use', '=', 'purchase'),
-                            ('price_include', '=', False), ('amount_type', '=', 'percent'),
-                            ('company_id', 'in', (False, rfq.company_id.id)),
-                        ], limit=1):
-                            tax_id = ac_tax.id
-                        else:
-                            tax_data = {
-                                "name": f"{tax_amount}%",
-                                "amount": tax_amount,
-                                "type_tax_use": "purchase",
-                            }
-                            ac_tax = request.env['account.tax'].sudo().create(tax_data)
-                            tax_id = ac_tax.id
-                    if tax_id:
-                        line['tax_ids'] = [Command.set([tax_id])]
-                    # create the PO line
-                    request.env['purchase.order.line'].sudo().create(line)
-                success_list.append('Quotation submitted successfully.')
-                # send email to reviewer
-                template = request.env.ref('VendorBid.email_template_model_purchase_order_rfq_submission').sudo()
-                email_values = {
-                    'email_from': mail_utils.get_smtp_server_email(request.env),
-                    'email_to': rfp.create_uid.email or rfp.create_uid.login,
-                    'subject': f'New Quotation Submission for {rfp.rfp_number}',
-                }
-                contexts = {'rfp_number': rfp.rfp_number, 'company_name': rfq.company_id.name}
-                template.with_context(**contexts).send_mail(rfq.id, email_values=email_values)
-                page_contexts['submitted_rfq'] = rfq
+                    data['lc_tenor_days'] = 0
+                # Save draft or Send for review; a post without the button (an older form) sends it
+                confirm = request.httprequest.form.get('vb_action', 'confirm') == 'confirm'
+                try:
+                    rfq = self._vb_save_quotation(rfp, my_rfq, data, order_line, charges)
+                    pdf = request.httprequest.files.get('quotation_pdf')
+                    attachment = rfq._vb_add_quotation_pdf(pdf.filename, pdf.read()) if pdf and pdf.filename else False
+                    rfq._vb_new_version(attachment)
+                    if confirm:
+                        rfq._vb_vendor_confirm()
+                except UserError as e:
+                    request.env.cr.rollback()
+                    request.env.invalidate_all()
+                    error_list.append(str(e))
+                else:
+                    return request.redirect('/my/supplies/rfq/%s?saved=%s' % (rfq.name, 'sent' if confirm else 'draft'))
 
         if request.env.user.has_group('VendorBid.group_supplies_requester'):
             template_name = "portal_supplies_rfp_form_view_requester"
@@ -267,6 +390,9 @@ class SuppliesPortal(CustomerPortal):
             request.env.user.partner_id)
         page_contexts.setdefault('quote_currencies', currencies)
         page_contexts.setdefault('quote_currency', default_currency)
+        page_contexts['edit_rfq'] = my_rfq
+        page_contexts['edit_rfq_notes'] = html2plaintext(my_rfq.note) if my_rfq and my_rfq.note else ''
+        page_contexts['charge_types'] = CHARGE_TYPES
         page_contexts['quote_payment_terms'] = self._quote_payment_terms(rfp)
         page_contexts['quote_payment_term'] = request.env.user.partner_id.commercial_partner_id.sudo().with_company(
             request.env.company).property_supplier_payment_term_id
@@ -350,17 +476,14 @@ class SuppliesPortal(CustomerPortal):
         Raises:
             None explicitly, but returns an empty view if no matching RFQ is found.
         """
-        rfq = request.env['purchase.order'].sudo().search(
-            [
-                ('name', '=', rfq_ref),
-                ('partner_id', '=', request.env.user.partner_id.id)
-            ]
-        )
+        rfq = self._vb_my_quotation(rfq_ref)
         return request.render(
             'VendorBid.portal_supplies_rfq_form_view',
             {
                 'rfq': rfq,
-                'page_name': 'rfq_detail'
+                'page_name': 'rfq_detail',
+                'saved': kw.get('saved'),
+                'error': kw.get('error'),
             }
         )
 

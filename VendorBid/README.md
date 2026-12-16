@@ -194,6 +194,30 @@ After the containers are running, follow these steps to complete the Odoo config
 - Established core dependencies including wkhtml2pdf, Pydantic 2, and Pydantic email validator.
 - Licensed under GNU LGPL-3.0.
 
+## Changes 20.0.1.40.0 (the vendor's quotation on the portal)
+
+- No Delivery and Tax % columns on the portal any more. A local vendor's lines take the
+  product's purchase taxes, an import none. The `delivery_charge` field stays for older quotations.
+- On each product line the vendor writes its own specification when its product differs from
+  the requirement (`purchase.order.line.vb_vendor_spec`): shown on the portal, the PO lines and
+  each version.
+- Charges under the product lines (freight, marine insurance, inland transport, packing,
+  documentation, other): lines of the service *Quotation Charge* (`vb_charge_type`), with
+  Subtotal (products), the charges and Total. They count in the total and the CS. A quoted
+  freight or insurance charge replaces the landed-cost estimate of the Incoterm.
+- Save draft / Send for review: a portal quotation is the vendor's draft
+  (`vb_vendor_confirmed` False), outside the requisition's quotations, until the vendor sends
+  it. The reviewer is emailed then. A POST without the button (an older form) sends it at once.
+- The vendor edits the same quotation (the form prefilled) until it is recommended, accepted or
+  cancelled, or the requisition closes. Edit from the quotation page.
+- Versions: every save or PDF upload is a new version (v1, v2...) with a snapshot of its lines,
+  terms and total (`vb.quotation.version`, the PO's *Vendor Versions* tab, and the portal page).
+- Quotation PDF: uploaded with the form or from the quotation page, each upload a revision
+  (`vb_quotation_pdf_ids`, PDF only, up to 10 MB, posted in the chatter).
+- Questions: the vendor asks the procurement team from the requisition page and the quotation page (portal
+  chatter of its quotation; a question before quoting opens an empty draft). The requisition's
+  creator and reviewer follow the quotation, so they get the questions.
+
 ## Changes 20.0.1.39.0 (recommendation, CS and approval in order)
 
 - The officer scores, selects quotations and recommends them (the call for quotations closes).

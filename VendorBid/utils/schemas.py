@@ -328,10 +328,14 @@ class PurchaseOrderLineSchema(BaseModel):
     # the portal form posts line-N-product_uom; Odoo 19+ calls the PO line's unit uom_id
     uom_id: Optional[int] | None = Field(default=None, alias='product_uom')
     price_unit: float = Field(gt=0)
-    delivery_charge: float = Field(ge=0)
-    tax: float = Field(ge=0)
+    # no delivery nor tax column on the portal any more (20.0.1.40.0): charges are lines of their own,
+    # the taxes the product's
+    delivery_charge: float = Field(default=0, ge=0)
+    tax: float = Field(default=0, ge=0)
     date_planned: date
     name: str # description
+    # what the vendor offers when it differs from the requisition
+    vb_vendor_spec: Optional[str] = None
 
 class PurchaseOrderSchema(BaseModel):
     model_config = ConfigDict(populate_by_name=True)

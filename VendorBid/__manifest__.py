@@ -16,7 +16,7 @@
     # Check https://github.com/odoo/odoo/blob/15.0/odoo/addons/base/data/ir_module_category_data.xml
     # for the full list
     'category': 'Purchases',
-    'version': '20.0.1.39.0',
+    'version': '20.0.1.40.0',
     # any module necessary for this one to work correctly
     'depends': ['purchase', 'purchase_alternative', 'website', 'contacts', 'mail'],
     'live_test_url': 'https://vendorbid.app-odoo.bjitgroup.org/app/preview',
@@ -49,6 +49,7 @@
         'views/res_partner_views.xml',
         'views/res_partner_bank_views.xml',
         'views/purchase_order_views.xml',
+        'views/vb_quotation_version_views.xml',
         'views/portal_templates.xml',
         'views/partner_edit_request_views.xml',
         'report/supplies_rfp_templates.xml',
@@ -58,6 +59,7 @@
         'data/cron.xml',
         'data/mail_activity_type_data.xml',
         'data/portal_entry_data.xml',
+        'data/product_charge_data.xml',
     ],
     # only loaded in demonstration mode
     'demo': [
