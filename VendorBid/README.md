@@ -194,6 +194,18 @@ After the containers are running, follow these steps to complete the Odoo config
 - Established core dependencies including wkhtml2pdf, Pydantic 2, and Pydantic email validator.
 - Licensed under GNU LGPL-3.0.
 
+## Changes 20.0.1.48.0 (sticky header, full-height chatter, height grip)
+
+- *Fit to screen* widens the breadcrumb too (`portal.portal_layout`'s `div.o_portal.container`).
+- The page's header (title, status, total, Edit / Send for review) stays at the top on scroll
+  (`.o_vb_head`, sticky). Once stuck it turns compact: the subtitle and the banners hide, the action buttons stay.
+  It sits under the website's header when that one is fixed (`--vb-top`, measured on scroll).
+- Beside the page, the chatter takes the window's height, but never more than the page. Its title stays in place and the
+  messages scroll inside. The side column is as tall as the page, and the chatter is sticky in it.
+- The height handle is a grip at the middle of a block's bottom edge (`.o_vb_height_handle`, pointer
+  events). It replaces the browser's corner resizer, which CSS cannot move. Blocks side by side in a row have
+  no height handle (they take the row's height), and neither do the header and the chatter beside the page.
+
 ## Changes 20.0.1.47.0 (fit to screen, chatter beside the page)
 
 - A *Fit to screen* / *Normal width* toggle sits above the requisition form and the quotation page

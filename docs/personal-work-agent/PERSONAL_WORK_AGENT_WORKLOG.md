@@ -9,6 +9,36 @@ a few sample records added only for the pictures. They are in `img/<date>/`.
 
 ---
 
+## 2026-12-16 (9): breadcrumb, sticky header, full-height chatter, height grip (VendorBid 20.0.1.48.0)
+
+- **Breadcrumb** widens with *Fit to screen* too.
+
+![Fit to screen with the breadcrumb](img/2026-12-16/20_fit_breadcrumb.png)
+
+- **Quotation / requisition title frozen on scroll.** The header card stays at the top. Once stuck it turns compact:
+  title, status, total and the Edit / Send for review buttons. It sits under the website's header.
+- **Chatter at the window's height.** Beside the page, the chatter fills the window's height. Its title ("Questions and
+  messages") stays, and the messages scroll inside it.
+
+![Sticky header and full-height chatter](img/2026-12-16/21_sticky_header_full_height_chatter.png)
+
+- **Height grip at the bottom middle.** The browser's corner resizer cannot be moved with CSS, so it is
+  replaced by our own grip in the middle of the block's bottom edge. Blocks side by side in one row
+  have no height grip, because their height follows the row and the corner resizer did nothing there. The
+  header and the chatter beside the page have none either.
+
+![Height grip](img/2026-12-16/22_height_grip_bottom_middle.png)
+
+**Tests:**
+- Headless Chrome at 1700 px:
+  - the breadcrumb is 1700 px wide;
+  - after a 700 px scroll the header is stuck at 58 px (under the site header);
+  - the chatter stays in view (54 px to 877 px on a 1000 px window);
+  - no block in a row has a grip;
+  - dragging a grip by 120 px made the block 180 to 300 px tall, saved, with the grip following the edge.
+- At 1100 px the chatter is under the page and has its own grip.
+- `VendorBid`, 27 tests, 0 failed.
+
 ## 2026-12-16 (8): fit to screen, and the chatter beside the page (VendorBid 20.0.1.47.0)
 
 **Fit to screen.** The pages had empty space on the left and right. The cause was Bootstrap's `container` in

@@ -115,7 +115,13 @@ document.addEventListener('DOMContentLoaded', function () {
     } catch {
         saved = {};
     }
+    // the header (title, status, total) stays at the top on scroll: no height handle for it
+    const head = cards[0];
     cards.forEach((card, index) => {
+        card.classList.add('o_vb_block');
+        if (card === head) {
+            return;
+        }
         card.classList.add('o_vb_resizable');
         if (saved[index]) {
             card.style.height = saved[index] + 'px';
@@ -135,6 +141,11 @@ document.addEventListener('DOMContentLoaded', function () {
         const cols = [...row.children].filter((col) => cards.some((card) => col.contains(card) && card.closest('.row') === row));
         if (cols.length >= 2 && cols.length === row.children.length) {
             rows.push({ row, cols, handles: [] });
+            // blocks side by side take the row's height: their corner handle could not change it
+            cols.forEach((col) => col.querySelectorAll('.o_vb_resizable').forEach((card) => {
+                card.classList.remove('o_vb_resizable');
+                card.style.removeProperty('height');
+            }));
         }
     });
     const sameLine = (a, b) => Math.abs(a.getBoundingClientRect().top - b.getBoundingClientRect().top) < 2;
@@ -156,8 +167,8 @@ document.addEventListener('DOMContentLoaded', function () {
                 return;
             }
             // in the gutter: between the left block's card and the right one's
-            const leftCard = left.querySelector('.o_vb_resizable').getBoundingClientRect();
-            const rightCard = right.querySelector('.o_vb_resizable').getBoundingClientRect();
+            const leftCard = left.querySelector('.o_vb_block').getBoundingClientRect();
+            const rightCard = right.querySelector('.o_vb_block').getBoundingClientRect();
             handle.hidden = false;
             handle.style.left = ((leftCard.right + rightCard.left) / 2 - rowBox.left) + 'px';
             handle.style.top = (leftCard.top - rowBox.top) + 'px';
@@ -212,11 +223,105 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     });
     window.addEventListener('resize', layoutRows);
+
+    // the header stays at the top on scroll, compact; the side chatter takes the window's height.
+    // Both sit under the website's header when that one is fixed and shown (--vb-top)
+    let ticking = false;
+    const siteHeader = document.querySelector('header#top');
+    const sentinel = document.createElement('div');
+    if (head) {
+        head.classList.add('o_vb_head');
+        head.before(sentinel);
+    }
+    const onScroll = () => {
+        ticking = false;
+        let top = 0;
+        if (siteHeader && ['fixed', 'sticky'].includes(getComputedStyle(siteHeader).position)) {
+            top = Math.max(0, siteHeader.getBoundingClientRect().bottom);
+        }
+        root.style.setProperty('--vb-top', top + 'px');
+        if (head) {
+            head.classList.toggle('o_vb_stuck', sentinel.getBoundingClientRect().top < top);
+        }
+    };
+    window.addEventListener('scroll', () => {
+        if (!ticking) {
+            ticking = true;
+            requestAnimationFrame(onScroll);
+        }
+    }, { passive: true });
+    window.addEventListener('resize', onScroll);
+    onScroll();
+    // the height handle of a block: a grip at the middle of its bottom edge, dragged up or down
+    const saveHeights = () => {
+        const heights = {};
+        cards.forEach((card, index) => {
+            if (card.style.height && card.classList.contains('o_vb_resizable')) {
+                heights[index] = parseInt(card.style.height, 10);
+            }
+        });
+        if (Object.keys(heights).length) {
+            localStorage.setItem(key, JSON.stringify(heights));
+        } else {
+            localStorage.removeItem(key);
+        }
+        reset.hidden = !Object.keys(heights).length && !Object.keys(savedWidths).length;
+    };
+    const heightHandles = [];
+    const placeHeightHandle = ({ card, handle }) => {
+        const layout = card.closest('.o_vb_layout');
+        // the chatter beside the page takes the window's height: no handle there
+        const fixed = card.closest('.o_vb_side') && layout && getComputedStyle(layout).display === 'flex';
+        if (fixed || !card.offsetParent) {
+            handle.hidden = true;
+            return;
+        }
+        handle.hidden = false;
+        const box = handle.parentElement.getBoundingClientRect();
+        const c = card.getBoundingClientRect();
+        handle.style.top = (c.bottom - box.top - 7) + 'px';
+        handle.style.left = (c.left - box.left + c.width / 2) + 'px';
+    };
+    cards.filter((card) => card.classList.contains('o_vb_resizable')).forEach((card) => {
+        const parent = card.parentElement;
+        if (getComputedStyle(parent).position === 'static') {
+            parent.style.position = 'relative';
+        }
+        const handle = document.createElement('div');
+        handle.className = 'o_vb_height_handle';
+        handle.title = 'Drag to make the block taller or shorter';
+        handle.addEventListener('pointerdown', (event) => {
+            event.preventDefault();
+            handle.setPointerCapture(event.pointerId);
+            handle.classList.add('o_vb_dragging');
+            const startY = event.clientY;
+            const startHeight = card.getBoundingClientRect().height;
+            const move = (ev) => {
+                card.style.height = Math.max(56, startHeight + ev.clientY - startY) + 'px';
+            };
+            const stop = () => {
+                handle.removeEventListener('pointermove', move);
+                handle.removeEventListener('pointerup', stop);
+                handle.classList.remove('o_vb_dragging');
+                saveHeights();
+            };
+            handle.addEventListener('pointermove', move);
+            handle.addEventListener('pointerup', stop);
+        });
+        parent.appendChild(handle);
+        heightHandles.push({ card, handle });
+    });
+    const placeAll = () => {
+        rows.forEach(placeHandles);
+        heightHandles.forEach(placeHeightHandle);
+    };
     // a block made taller moves the handles below it
     if (window.ResizeObserver) {
-        const observer = new ResizeObserver(() => rows.forEach(placeHandles));
+        const observer = new ResizeObserver(placeAll);
         cards.forEach((card) => observer.observe(card));
+        observer.observe(root);
     }
+    window.addEventListener('resize', placeAll);
 
     const reset = document.createElement('button');
     reset.type = 'button';
@@ -243,14 +348,20 @@ document.addEventListener('DOMContentLoaded', function () {
     if (root.parentElement.classList.contains('container')) {
         frames.push(root.parentElement);
     }
+    // and the breadcrumb above it (portal.portal_layout's div.o_portal.container)
+    const crumbs = [...document.querySelectorAll('div.o_portal.container')].find((div) => !div.contains(root));
+    if (crumbs) {
+        frames.push(crumbs);
+    }
     const applyFit = (on) => {
         frames.forEach((frame) => {
             frame.classList.toggle('container', !on);
             frame.classList.toggle('container-fluid', on);
         });
-        root.parentElement.classList.toggle('px-lg-4', on && frames.length > 1);
-        root.classList.toggle('px-lg-4', on && frames.length === 1);
-        root.classList.toggle('px-0', on && frames.length > 1);
+        const wide = frames.length > 1;
+        frames.slice(1).forEach((frame) => frame.classList.toggle('px-lg-4', on));
+        root.classList.toggle('px-lg-4', on && !wide);
+        root.classList.toggle('px-0', on && wide);
         fit.innerHTML = on
             ? '<i class="oi me-1 align-middle" data-icon="fullscreen_exit"></i>Normal width'
             : '<i class="oi me-1 align-middle" data-icon="fullscreen"></i>Fit to screen';
@@ -270,17 +381,5 @@ document.addEventListener('DOMContentLoaded', function () {
     root.prepend(toolbar);
     layoutRows();
 
-    // the browser writes the new height on the card when the handle is dragged
-    document.addEventListener('mouseup', () => {
-        const heights = {};
-        cards.forEach((card, index) => {
-            if (card.style.height) {
-                heights[index] = parseInt(card.style.height, 10);
-            }
-        });
-        if (Object.keys(heights).length) {
-            localStorage.setItem(key, JSON.stringify(heights));
-            reset.hidden = false;
-        }
-    });
+    placeAll();
 });
