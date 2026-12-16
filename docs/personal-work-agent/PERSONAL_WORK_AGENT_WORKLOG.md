@@ -9,6 +9,31 @@ a few sample records added only for the pictures. They are in `img/<date>/`.
 
 ---
 
+## 2026-12-16 (8): fit to screen, and the chatter beside the page (VendorBid 20.0.1.47.0)
+
+**Fit to screen.** The pages had empty space on the left and right. The cause was Bootstrap's `container` in
+our own templates. The website theme's Page Layout cannot change it, so this needed code. A toggle at the
+top right switches between **Normal width** (as before, the default) and **Fit to screen** (the whole window). The
+browser remembers the choice for both pages.
+
+![Normal width](img/2026-12-16/16_normal_width.png)
+
+![Fit to screen](img/2026-12-16/17_fit_to_screen_chatter_side.png)
+
+**Chatter beside or under the page, as in Odoo's own forms.** When the page is at least 1200 px wide, the
+questions block sits on the right and stays in view on scroll. When the page is narrower, it sits under
+the page. Zooming the browser, the window's width and the Fit to screen toggle all decide the place.
+
+![Chatter on the right](img/2026-12-16/18_chatter_side.png)
+
+![Chatter at the bottom on a narrow window](img/2026-12-16/19_chatter_bottom.png)
+
+**Tests:**
+- Screenshots at 1700 px, normal width and fit to screen: the chatter is on the right.
+- Screenshot at 1100 px: the chatter is at the bottom.
+- The split drag test still passes: 563 | 563 to 363 | 763, kept after a reload, back after a reset.
+- `VendorBid`, 27 tests, 0 failed.
+
 ## 2026-12-16 (7): blocks side by side can be dragged wider or narrower (VendorBid 20.0.1.46.0)
 
 When two or more blocks share a row, a thin bar sits in the gap between them. On the quotation page these

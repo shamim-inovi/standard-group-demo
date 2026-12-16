@@ -194,6 +194,18 @@ After the containers are running, follow these steps to complete the Odoo config
 - Established core dependencies including wkhtml2pdf, Pydantic 2, and Pydantic email validator.
 - Licensed under GNU LGPL-3.0.
 
+## Changes 20.0.1.47.0 (fit to screen, chatter beside the page)
+
+- A *Fit to screen* / *Normal width* toggle sits above the requisition form and the quotation page
+  (`portal.js`, `o_vb_fit_toggle`). It switches the page and the portal layout's column from
+  `container` to `container-fluid`, so the empty space on the left and right goes. The choice is kept in
+  the browser for both pages (`vb_layout:fit`). Normal width is the default.
+- The questions (chatter) sit beside the page when it is at least 1200 px wide, and under it otherwise,
+  as in Odoo's own forms: the page's blocks are wrapped in `.o_vb_main` and the chatter in
+  `.o_vb_side`. A container query on `.o_vb_fb` places them, so zooming the page, a narrower window or
+  the toggle each decides the place. Beside the page, the chatter stays in view on scroll (sticky).
+- `portal.js?v=20.0.1.47.0`.
+
 ## Changes 20.0.1.46.0 (blocks side by side: drag the split)
 
 - When blocks share one row, as on the quotation page (the four date cards, Terms | totals, PDF | Versions),

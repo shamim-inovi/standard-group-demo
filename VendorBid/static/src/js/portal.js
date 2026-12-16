@@ -87,6 +87,26 @@ document.addEventListener('DOMContentLoaded', function () {
     if (!root) {
         return;
     }
+    // the questions (chatter) beside the page when it is wide enough, under it otherwise, as in
+    // Odoo's own forms: the page's blocks in a main column, the chatter in a side column, and the
+    // CSS (a container query on the page's width) puts them side by side or one under the other
+    const chatter = root.querySelector('#vb_questions');
+    if (chatter) {
+        let block = chatter;
+        while (block.parentElement !== root) {
+            block = block.parentElement;
+        }
+        const layout = document.createElement('div');
+        layout.className = 'o_vb_layout';
+        const main = document.createElement('div');
+        main.className = 'o_vb_main';
+        const side = document.createElement('aside');
+        side.className = 'o_vb_side';
+        [...root.children].forEach((child) => child !== block && main.appendChild(child));
+        side.appendChild(block);
+        layout.append(main, side);
+        root.appendChild(layout);
+    }
     const cards = [...root.querySelectorAll('.card')].filter((card) => !card.parentElement.closest('.card'));
     const key = 'vb_layout:' + location.pathname;
     let saved = {};
@@ -212,7 +232,42 @@ document.addEventListener('DOMContentLoaded', function () {
         layoutRows();
         reset.hidden = true;
     });
-    root.prepend(reset);
+    // Normal width (the website's centred column) or Fit to screen (the whole window), for both
+    // pages, kept in the browser
+    const fitKey = 'vb_layout:fit';
+    const fit = document.createElement('button');
+    fit.type = 'button';
+    fit.className = 'btn btn-sm btn-link o_vb_fit_toggle';
+    // the portal layout's own centred column (breadcrumb included) widens too
+    const frames = [root];
+    if (root.parentElement.classList.contains('container')) {
+        frames.push(root.parentElement);
+    }
+    const applyFit = (on) => {
+        frames.forEach((frame) => {
+            frame.classList.toggle('container', !on);
+            frame.classList.toggle('container-fluid', on);
+        });
+        root.parentElement.classList.toggle('px-lg-4', on && frames.length > 1);
+        root.classList.toggle('px-lg-4', on && frames.length === 1);
+        root.classList.toggle('px-0', on && frames.length > 1);
+        fit.innerHTML = on
+            ? '<i class="oi me-1 align-middle" data-icon="fullscreen_exit"></i>Normal width'
+            : '<i class="oi me-1 align-middle" data-icon="fullscreen"></i>Fit to screen';
+        fit.title = on ? 'Back to the centred page width' : 'Use the whole width of the window';
+        fit.setAttribute('aria-pressed', on ? 'true' : 'false');
+    };
+    fit.addEventListener('click', () => {
+        const on = !root.classList.contains('container-fluid');
+        applyFit(on);
+        localStorage.setItem(fitKey, on ? '1' : '0');
+        layoutRows();
+    });
+    applyFit(localStorage.getItem(fitKey) === '1');
+    const toolbar = document.createElement('div');
+    toolbar.className = 'o_vb_toolbar';
+    toolbar.append(fit, reset);
+    root.prepend(toolbar);
     layoutRows();
 
     // the browser writes the new height on the card when the handle is dragged
