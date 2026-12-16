@@ -9,6 +9,23 @@ a few sample records added only for the pictures. They are in `img/<date>/`.
 
 ---
 
+## 2026-12-16 (10): the screen blinked on scroll (VendorBid 20.0.1.49.0)
+
+**Cause.** The header stuck at the top and turned compact (shorter), so the page under it moved up. The
+browser then moved the scroll back to keep what was on screen in place (scroll anchoring). The header
+came unstuck, grew, and stuck again, in a loop: the blink.
+
+**Fix.** The header no longer changes size. A compact copy (title, status, total, buttons) fades in at the top once the
+header has scrolled under it. The copy takes no room on the page, so nothing moves.
+
+![Compact bar, no blink](img/2026-12-16/23_compact_bar_no_blink.png)
+
+**Tests:** the mouse wheel scrolled both pages 20 px at a time, 30 steps:
+- the scroll position only went down the page, never back;
+- the bar switched on once, and did not switch again at rest.
+
+`VendorBid`, 27 tests, 0 failed.
+
 ## 2026-12-16 (9): breadcrumb, sticky header, full-height chatter, height grip (VendorBid 20.0.1.48.0)
 
 - **Breadcrumb** widens with *Fit to screen* too.

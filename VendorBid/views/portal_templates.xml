@@ -850,15 +850,17 @@
                 .o_vb_side #vb_questions > .card-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
             }
             /* the header stays at the top on scroll, compact once it is stuck */
-            .o_vb_fb .card.o_vb_head { position: sticky; top: var(--vb-top, 0px); z-index: 5; transition: box-shadow .15s; }
-            .o_vb_fb .card.o_vb_head.o_vb_stuck { box-shadow: 0 4px 12px rgba(0, 0, 0, .18); }
-            .o_vb_fb .o_vb_head.o_vb_stuck > .card-body { padding-top: .5rem; padding-bottom: .5rem; }
-            .o_vb_fb .o_vb_head.o_vb_stuck h2 { font-size: 1.35rem; }
-            .o_vb_fb .o_vb_head.o_vb_stuck .flex-grow-1 > .text-muted,
-            .o_vb_fb .o_vb_head.o_vb_stuck .text-end > :not(.fs-3):not(.fs-4),
-            .o_vb_fb .o_vb_head.o_vb_stuck > .card-footer:not(:has(.btn)) { display: none; }
-            .o_vb_fb .o_vb_head.o_vb_stuck .text-end > .fs-3, .o_vb_fb .o_vb_head.o_vb_stuck .text-end > .fs-4 { font-size: 1.25rem !important; }
-            .o_vb_fb .o_vb_head.o_vb_stuck > .card-footer { padding-top: .35rem; padding-bottom: .35rem; }
+            .o_vb_fb { overflow-anchor: none; }
+            .o_vb_fb .o_vb_headbar { position: sticky; top: var(--vb-top, 0px); height: 0; z-index: 6; }
+            .o_vb_fb .o_vb_headbar > .card { position: absolute; left: 0; right: 0; top: 0; margin: 0; box-shadow: 0 4px 12px rgba(0, 0, 0, .18); opacity: 0; visibility: hidden; transform: translateY(-.5rem); transition: opacity .15s, transform .15s, visibility .15s; }
+            .o_vb_fb .o_vb_headbar.o_vb_show > .card { opacity: 1; visibility: visible; transform: none; }
+            .o_vb_fb .o_vb_headbar > .card > .card-body { padding-top: .5rem; padding-bottom: .5rem; }
+            .o_vb_fb .o_vb_headbar h2 { font-size: 1.35rem; }
+            .o_vb_fb .o_vb_headbar .flex-grow-1 > .text-muted,
+            .o_vb_fb .o_vb_headbar .text-end > :not(.fs-3):not(.fs-4),
+            .o_vb_fb .o_vb_headbar .card > .card-footer:not(:has(.btn)) { display: none; }
+            .o_vb_fb .o_vb_headbar .text-end > .fs-3, .o_vb_fb .o_vb_headbar .text-end > .fs-4 { font-size: 1.25rem !important; }
+            .o_vb_fb .o_vb_headbar .card > .card-footer { padding-top: .35rem; padding-bottom: .35rem; }
             .o_vb_fb .o_vb_toolbar { display: flex; justify-content: flex-end; gap: .25rem; margin: -.5rem 0 .25rem; }
             .o_vb_fb .o_vb_toolbar .btn { color: var(--vb-primary); }
         </style>
@@ -868,7 +870,7 @@
         <t t-if="not rfp" t-call="http_routing.404"/>
         <t t-if="rfp" t-call="portal.portal_layout">
             <!-- not in an asset bundle: the ?v= makes browsers and the CDN load a changed file (bump it with the file) -->
-            <script src="/VendorBid/static/src/js/portal.js?v=20.0.1.48.0" defer=""/>
+            <script src="/VendorBid/static/src/js/portal.js?v=20.0.1.49.0" defer=""/>
             <t t-set="symbol" t-value="(quote_currency or rfp.currency_id).symbol"/>
             <t t-call="VendorBid.vb_portal_quotation_style"/>
             <div class="container mb-5 o_vb_fb">
@@ -1447,7 +1449,7 @@
                 'draft': ('Submitted', 'info'), 'sent': ('Submitted', 'info'), 'to approve': ('Under review', 'warning'),
                 'purchase': ('Accepted', 'success'), 'cancel': ('Not selected', 'secondary'),
             }.get(rfq.state, (rfq.state, 'secondary'))"/>
-            <script src="/VendorBid/static/src/js/portal.js?v=20.0.1.48.0" defer=""/>
+            <script src="/VendorBid/static/src/js/portal.js?v=20.0.1.49.0" defer=""/>
             <t t-call="VendorBid.vb_portal_quotation_style"/>
             <div class="container mb-5 o_vb_fb">
                 <!-- Header -->

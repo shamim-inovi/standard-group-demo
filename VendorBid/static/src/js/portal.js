@@ -224,14 +224,22 @@ document.addEventListener('DOMContentLoaded', function () {
     });
     window.addEventListener('resize', layoutRows);
 
-    // the header stays at the top on scroll, compact; the side chatter takes the window's height.
-    // Both sit under the website's header when that one is fixed and shown (--vb-top)
+    // the header's compact copy shows at the top once the header scrolls under it; the side chatter
+    // takes the window's height. Both sit under the website's header when that one is fixed (--vb-top).
+    // The copy takes no room on the page (a sticky bar of no height): a header that shrank in place
+    // made the browser move the page (scroll anchoring), unstick it, and blink
     let ticking = false;
     const siteHeader = document.querySelector('header#top');
-    const sentinel = document.createElement('div');
+    let headBar = null;
     if (head) {
-        head.classList.add('o_vb_head');
-        head.before(sentinel);
+        headBar = document.createElement('div');
+        headBar.className = 'o_vb_headbar';
+        headBar.setAttribute('aria-hidden', 'true');
+        const copy = head.cloneNode(true);
+        copy.classList.remove('o_vb_block', 'o_vb_resizable', 'mb-4');
+        copy.querySelectorAll('[id]').forEach((el) => el.removeAttribute('id'));
+        headBar.appendChild(copy);
+        head.before(headBar);
     }
     const onScroll = () => {
         ticking = false;
@@ -240,8 +248,13 @@ document.addEventListener('DOMContentLoaded', function () {
             top = Math.max(0, siteHeader.getBoundingClientRect().bottom);
         }
         root.style.setProperty('--vb-top', top + 'px');
-        if (head) {
-            head.classList.toggle('o_vb_stuck', sentinel.getBoundingClientRect().top < top);
+        if (headBar) {
+            // once the title row of the header is under the top
+            const show = head.getBoundingClientRect().top + 48 < top;
+            if (show !== headBar.classList.contains('o_vb_show')) {
+                headBar.classList.toggle('o_vb_show', show);
+                headBar.setAttribute('aria-hidden', show ? 'false' : 'true');
+            }
         }
     };
     window.addEventListener('scroll', () => {

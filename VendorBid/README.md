@@ -194,6 +194,14 @@ After the containers are running, follow these steps to complete the Odoo config
 - Established core dependencies including wkhtml2pdf, Pydantic 2, and Pydantic email validator.
 - Licensed under GNU LGPL-3.0.
 
+## Changes 20.0.1.49.0 (no blink on scroll)
+
+- 20.0.1.48.0 made the header itself sticky and shrank it once stuck. The page below moved up, the
+  browser's scroll anchoring moved the scroll back, the header came unstuck and grew again, and the screen
+  blinked. Now the header stays as it is, and a compact copy of it (`.o_vb_headbar`, a sticky bar of
+  no height, so it takes no room) fades in at the top once the header's title row is under it.
+  `overflow-anchor: none` on the page as well.
+
 ## Changes 20.0.1.48.0 (sticky header, full-height chatter, height grip)
 
 - *Fit to screen* widens the breadcrumb too (`portal.portal_layout`'s `div.o_portal.container`).
