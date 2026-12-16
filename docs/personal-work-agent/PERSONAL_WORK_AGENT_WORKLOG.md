@@ -9,6 +9,34 @@ a few sample records added only for the pictures. They are in `img/<date>/`.
 
 ---
 
+## 2026-12-16 (5): the officer's answer did not reach the vendor (VendorBid 20.0.1.44.0)
+
+**Problem.** An officer answered a vendor's question with *Send message* on the requisition. The
+vendor is not a follower of the requisition and sees only its quotation, so the answer stayed there.
+
+**Now.** *Send message* on the requisition goes to the vendor's quotation:
+
+- to the vendor whose question the message replies to (*Reply* on its question);
+- otherwise to the only vendor who asked;
+- with several vendors and no reply, to nobody. A note then lists their quotations, to answer
+  each one from there.
+
+*Log note* stays internal. The vendor sees the answer on its quotation page and gets an email.
+
+![Answer on the vendor's page](img/2026-12-16/12_answer_on_vendor_page.png)
+
+A *Vendor Questions* button on the requisition opens the quotations whose vendor wrote, drafts
+included. A draft is not counted under *Quotations*.
+
+![Vendor Questions button](img/2026-12-16/13_vendor_questions_button.png)
+
+On Odoo.sh the update flags the quotations that already have a vendor message, P00028 among them.
+The answer already sent on REQ0011 ("what is your question?") stays on the requisition. Send it
+again, or answer from P00028.
+
+**Tests:** `VendorBid` and a temporary test, 28 tests, 0 failed. The temporary test covered one vendor, a Log note, two
+vendors, and a reply to one vendor's question. The local upgrade ran the migration without errors.
+
 ## 2026-12-16 (4): blocks the vendor can resize (VendorBid 20.0.1.43.0)
 
 On the requisition page and on the quotation page, every block has a blue handle in its bottom

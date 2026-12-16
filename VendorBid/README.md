@@ -194,6 +194,17 @@ After the containers are running, follow these steps to complete the Odoo config
 - Established core dependencies including wkhtml2pdf, Pydantic 2, and Pydantic email validator.
 - Licensed under GNU LGPL-3.0.
 
+## Changes 20.0.1.44.0 (answers from the requisition reach the vendor)
+
+- *Send message* on the requisition (not *Log note*) goes to the vendor who asked, on its
+  quotation, the vendor's only thread (`supplies.rfp.message_post`). It goes to the vendor whose question copy
+  the message replies to, or to the only vendor who asked. With several vendors and no reply, it
+  goes to nobody, and a note links their quotations to answer from. Attachments are copied.
+- `purchase.order.vb_has_questions` marks a quotation whose vendor wrote. A *Vendor Questions*
+  button on the requisition opens those quotations, drafts included.
+- Migration 20.0.1.44.0 flags the quotations that already had vendor messages and makes their
+  vendors followers.
+
 ## Changes 20.0.1.43.0 (resizable blocks)
 
 - On the vendor's requisition and quotation pages every block (card) can be made taller or shorter

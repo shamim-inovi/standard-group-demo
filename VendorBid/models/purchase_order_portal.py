@@ -1,3 +1,5 @@
+import re
+
 from markupsafe import Markup
 
 from odoo import api, fields, models
@@ -41,6 +43,8 @@ class PurchaseOrder(models.Model):
     vb_lead_time_days = fields.Integer(string='Lead Time (days)', copy=False, tracking=True,
                                        help="Production and shipment, from the order, as quoted by the vendor")
     # every change the vendor makes on the portal is a new version (v1, v2...), kept as a snapshot
+    vb_has_questions = fields.Boolean(string='Vendor Asked', copy=False, index=True,
+                                      help="The vendor wrote on its quotation (a question, mostly)")
     vb_version = fields.Integer(string='Version', copy=False, readonly=True, default=0)
     vb_version_ids = fields.One2many('vb.quotation.version', 'order_id', string='Versions', copy=False)
     vb_amount_products = fields.Monetary(string='Products', compute='_compute_vb_amounts')
@@ -102,13 +106,14 @@ class PurchaseOrder(models.Model):
 
     def _vb_vendor_message_posted(self, message):
         self.ensure_one()
+        self.sudo().vb_has_questions = True
         rfp = self.rfp_id.sudo()
         link = Markup('<a href="/odoo/purchase/%s">%s</a>') % (self.id, self.name)
         rfp.message_post(
             body=Markup('%s %s %s%s:<br/>%s') % (
                 self.env._("Question from"), self.partner_id.display_name, self.env._("on quotation "), link,
                 message.body),
-            subtype_xmlid='mail.mt_note')
+            subtype_xmlid='mail.mt_note', author_id=message.author_id.id)
         users = (rfp.create_uid | rfp.review_by).filtered(lambda u: not u.share and u.active)
         summary = self.env._("Answer the vendor's question")
         open_ones = self.sudo().activity_ids.filtered(lambda a: a.summary == summary)
@@ -189,6 +194,79 @@ class PurchaseOrder(models.Model):
         """The quotation as it stands, as a small HTML table (the version's snapshot)"""
         self.ensure_one()
         return self.env['ir.qweb']._render('VendorBid.vb_quotation_version_summary', {'order': self})
+
+
+class SuppliesRfp(models.Model):
+    _inherit = 'supplies.rfp'
+
+    vb_question_count = fields.Integer(string='Vendor Questions', compute='_compute_vb_question_count')
+
+    def _vb_questioned_quotations(self):
+        """The quotations (the vendors' drafts too) whose vendor wrote to the procurement team"""
+        self.ensure_one()
+        return self.env['purchase.order'].sudo().search(
+            [('rfp_id', '=', self.id), ('vb_has_questions', '=', True), ('state', '!=', 'cancel')])
+
+    def _compute_vb_question_count(self):
+        for rfp in self:
+            rfp.vb_question_count = len(rfp._vb_questioned_quotations()) if rfp.id else 0
+
+    def action_vb_view_questions(self):
+        self.ensure_one()
+        quotations = self._vb_questioned_quotations()
+        action = {
+            'type': 'ir.actions.act_window',
+            'name': self.env._("Vendor Questions of %s", self.rfp_number),
+            'res_model': 'purchase.order',
+            'domain': [('id', 'in', quotations.ids)],
+            'context': {'create': False},
+        }
+        if len(quotations) == 1:
+            action.update(view_mode='form', res_id=quotations.id)
+        else:
+            action.update(view_mode='list,form')
+        return action
+
+    def message_post(self, **kwargs):
+        """An answer sent from the requisition (Send message, not Log note) goes to the vendor who
+        asked: on its quotation, the vendor's only thread"""
+        message = super().message_post(**kwargs)
+        if len(self) == 1 and not self.env.context.get('vb_no_forward'):
+            self._vb_forward_answer(message)
+        return message
+
+    def _vb_forward_answer(self, message):
+        comment = self.env.ref('mail.mt_comment', raise_if_not_found=False)
+        author_users = message.author_id.user_ids
+        if message.message_type != 'comment' or message.subtype_id != comment \
+                or not author_users or all(user.share for user in author_users):
+            return
+        quotations = self._vb_questioned_quotations()
+        if not quotations:
+            return
+        # the vendor's question it answers (a reply to its copy here), else the only vendor who asked
+        target = self.env['purchase.order']
+        if message.parent_id:
+            ids = [int(i) for i in re.findall(r'/odoo/purchase/(\d+)', str(message.parent_id.body or ''))]
+            target = quotations.filtered(lambda q: q.id in ids)
+        if not target and len(quotations) == 1:
+            target = quotations
+        if not target:
+            links = Markup(', ').join(Markup('<a href="/odoo/purchase/%s">%s</a>') % (q.id, q.name) for q in quotations)
+            self.sudo().with_context(vb_no_forward=True).message_post(
+                body=Markup('%s %s') % (self.env._(
+                    "Several vendors asked questions: this message was not sent to any of them. Answer each "
+                    "one from its quotation:"), links),
+                subtype_xmlid='mail.mt_note')
+            return
+        for quotation in target:
+            attachments = message.attachment_ids.sudo()
+            copies = self.env['ir.attachment'].sudo()
+            for attachment in attachments:
+                copies |= attachment.copy({'res_model': 'purchase.order', 'res_id': quotation.id})
+            quotation.sudo().message_post(
+                body=message.body, author_id=message.author_id.id, message_type='comment',
+                subtype_xmlid='mail.mt_comment', attachment_ids=copies.ids)
 
 
 class VbQuotationVersion(models.Model):
