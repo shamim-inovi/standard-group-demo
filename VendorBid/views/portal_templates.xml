@@ -831,6 +831,10 @@
             /* blocks the vendor can make taller or shorter (portal.js) */
             .o_vb_fb .card.o_vb_resizable { resize: vertical; overflow: auto; min-height: 3.5rem; }
             .o_vb_fb .card.o_vb_resizable::-webkit-resizer { background: linear-gradient(135deg, transparent 50%, var(--vb-primary) 50%); border-radius: 0 0 10px 0; }
+            .o_vb_fb .o_vb_split_row { position: relative; }
+            .o_vb_fb .o_vb_col_handle { position: absolute; width: 12px; margin-left: -6px; padding: 0; cursor: col-resize; z-index: 2; touch-action: none; }
+            .o_vb_fb .o_vb_col_handle::after { content: ""; position: absolute; left: 4px; top: 50%; width: 4px; height: 2.75rem; margin-top: -1.375rem; border-radius: 2px; background: color-mix(in srgb, var(--vb-primary) 35%, transparent); transition: background .15s, height .15s; }
+            .o_vb_fb .o_vb_col_handle:hover::after, .o_vb_fb .o_vb_col_handle.o_vb_dragging::after { background: var(--vb-primary); top: 0; height: 100%; margin-top: 0; }
             .o_vb_fb .o_vb_reset_layout { display: block; margin: -.5rem 0 .25rem auto; color: var(--vb-primary); }
         </style>
     </template>
@@ -839,7 +843,7 @@
         <t t-if="not rfp" t-call="http_routing.404"/>
         <t t-if="rfp" t-call="portal.portal_layout">
             <!-- not in an asset bundle: the ?v= makes browsers and the CDN load a changed file (bump it with the file) -->
-            <script src="/VendorBid/static/src/js/portal.js?v=20.0.1.43.0" defer=""/>
+            <script src="/VendorBid/static/src/js/portal.js?v=20.0.1.46.0" defer=""/>
             <t t-set="symbol" t-value="(quote_currency or rfp.currency_id).symbol"/>
             <t t-call="VendorBid.vb_portal_quotation_style"/>
             <div class="container mb-5 o_vb_fb">
@@ -1418,7 +1422,7 @@
                 'draft': ('Submitted', 'info'), 'sent': ('Submitted', 'info'), 'to approve': ('Under review', 'warning'),
                 'purchase': ('Accepted', 'success'), 'cancel': ('Not selected', 'secondary'),
             }.get(rfq.state, (rfq.state, 'secondary'))"/>
-            <script src="/VendorBid/static/src/js/portal.js?v=20.0.1.43.0" defer=""/>
+            <script src="/VendorBid/static/src/js/portal.js?v=20.0.1.46.0" defer=""/>
             <t t-call="VendorBid.vb_portal_quotation_style"/>
             <div class="container mb-5 o_vb_fb">
                 <!-- Header -->

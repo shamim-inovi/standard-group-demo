@@ -194,6 +194,25 @@ After the containers are running, follow these steps to complete the Odoo config
 - Established core dependencies including wkhtml2pdf, Pydantic 2, and Pydantic email validator.
 - Licensed under GNU LGPL-3.0.
 
+## Changes 20.0.1.46.0 (blocks side by side: drag the split)
+
+- When blocks share one row, as on the quotation page (the four date cards, Terms | totals, PDF | Versions),
+  a handle in the gap between them drags the split left or right (`portal.js`, `o_vb_col_handle`).
+  The other blocks of the row keep their width. Each block keeps at least 20 % of the row.
+- The widths are kept in the browser per page (`vb_layout:<path>:w`), next to the heights, and
+  *Reset layout* forgets both. When the window is too narrow and the blocks stack, the handles hide and
+  the saved widths are not applied.
+- `portal.js?v=20.0.1.46.0`, so the browsers and the Odoo.sh CDN load the new script.
+
+## Changes 20.0.1.45.0 (vendor questions in a bubble)
+
+- The vendor's question copied on the requisition is a message (`mt_comment`), not a note. Odoo's
+  chatter draws a bubble only for messages, so it now looks like the procurement team's messages.
+  The requisition's followers (internal users) are notified, and the vendor never follows the
+  requisition (`mail_post_autofollow=False`). Below the question: "On quotation P000xx · reply to
+  this message to answer the vendor".
+- Migration 20.0.1.45.0 turns the older copies (notes) into messages; nothing is sent again.
+
 ## Changes 20.0.1.44.0 (answers from the requisition reach the vendor)
 
 - *Send message* on the requisition (not *Log note*) goes to the vendor who asked, on its

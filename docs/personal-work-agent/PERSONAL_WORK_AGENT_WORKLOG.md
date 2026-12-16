@@ -9,6 +9,36 @@ a few sample records added only for the pictures. They are in `img/<date>/`.
 
 ---
 
+## 2026-12-16 (7): blocks side by side can be dragged wider or narrower (VendorBid 20.0.1.46.0)
+
+When two or more blocks share a row, a thin bar sits in the gap between them. On the quotation page these
+are the four date cards, Terms and the totals, and the PDF and Versions. Hover the bar to see it in full height
+in the palette colour, then drag it left or right. Each block keeps at least 20 % of the row. The widths stay after a reload, and *Reset
+layout* puts them back with the heights. On a narrow screen, where the blocks stack, there is no bar.
+The requisition form has no blocks side by side, so it has no bar.
+
+![Blocks side by side](img/2026-12-16/15_side_by_side_resize.png)
+
+**Tests:**
+- Real mouse drag in headless Chrome: PDF | Versions went from 563 | 563 px to 363 | 763 px.
+- The widths were the same after a reload.
+- At 600 px wide, the stacked blocks had no handle and kept their full width.
+- Reset layout brought back 563 | 563.
+- `VendorBid`, 27 tests, 0 failed.
+
+## 2026-12-16 (6): the vendor's question in a bubble (VendorBid 20.0.1.45.0)
+
+On the requisition, the vendor's question was plain text: it was posted as a note, and Odoo
+draws a bubble only for messages. It is now a message, in a bubble like the procurement team's.
+Under the question is a line with the quotation's link and "reply to this message to answer the
+vendor". The requisition's followers get it in their inbox. The update turns the older questions
+into bubbles too, without sending anything again.
+
+![Question in a bubble](img/2026-12-16/14_question_bubble.png)
+
+**Tests:** `VendorBid` and a temporary test, 28 tests, 0 failed. The temporary test checked the message type, that the
+vendor does not follow the requisition, a reply forwarded, and the migration on an older note.
+
 ## 2026-12-16 (5): the officer's answer did not reach the vendor (VendorBid 20.0.1.44.0)
 
 **Problem.** An officer answered a vendor's question with *Send message* on the requisition. The

@@ -109,11 +109,13 @@ class PurchaseOrder(models.Model):
         self.sudo().vb_has_questions = True
         rfp = self.rfp_id.sudo()
         link = Markup('<a href="/odoo/purchase/%s">%s</a>') % (self.id, self.name)
-        rfp.message_post(
-            body=Markup('%s %s %s%s:<br/>%s') % (
-                self.env._("Question from"), self.partner_id.display_name, self.env._("on quotation "), link,
-                message.body),
-            subtype_xmlid='mail.mt_note', author_id=message.author_id.id)
+        # a message (not a note), so it shows in a bubble like the procurement team's; the
+        # requisition's followers are its internal users (the vendor is never one of them)
+        rfp.with_context(mail_post_autofollow=False).message_post(
+            body=Markup('%s<p class="small text-muted mb-0">%s %s · %s</p>') % (
+                message.body, self.env._("On quotation"), link,
+                self.env._("reply to this message to answer the vendor")),
+            message_type='comment', subtype_xmlid='mail.mt_comment', author_id=message.author_id.id)
         users = (rfp.create_uid | rfp.review_by).filtered(lambda u: not u.share and u.active)
         summary = self.env._("Answer the vendor's question")
         open_ones = self.sudo().activity_ids.filtered(lambda a: a.summary == summary)

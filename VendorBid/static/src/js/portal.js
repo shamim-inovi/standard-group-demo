@@ -80,7 +80,8 @@ document.addEventListener('DOMContentLoaded', function () {
 });
 
 // The vendor's requisition and quotation pages: every block (card) can be made taller or shorter
-// with its corner handle; the heights are kept in the browser per page, "Reset layout" forgets them
+// with its corner handle, and blocks side by side wider or narrower with the handle between them;
+// the sizes are kept in the browser per page, "Reset layout" forgets them
 document.addEventListener('DOMContentLoaded', function () {
     const root = document.querySelector('.o_vb_fb');
     if (!root) {
@@ -101,18 +102,118 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     });
 
+    // blocks side by side in one row: a handle between them drags the split left or right
+    const widthKey = key + ':w';
+    let savedWidths = {};
+    try {
+        savedWidths = JSON.parse(localStorage.getItem(widthKey) || '{}');
+    } catch {
+        savedWidths = {};
+    }
+    const rows = [];
+    [...root.querySelectorAll('.row')].forEach((row) => {
+        const cols = [...row.children].filter((col) => cards.some((card) => col.contains(card) && card.closest('.row') === row));
+        if (cols.length >= 2 && cols.length === row.children.length) {
+            rows.push({ row, cols, handles: [] });
+        }
+    });
+    const sameLine = (a, b) => Math.abs(a.getBoundingClientRect().top - b.getBoundingClientRect().top) < 2;
+    const setWidth = (col, pct) => {
+        col.style.flex = '0 0 auto';
+        col.style.width = pct + '%';
+    };
+    const clearWidths = (entry) => entry.cols.forEach((col) => {
+        col.style.removeProperty('flex');
+        col.style.removeProperty('width');
+    });
+    const placeHandles = (entry) => {
+        const rowBox = entry.row.getBoundingClientRect();
+        entry.handles.forEach((handle, i) => {
+            const left = entry.cols[i];
+            const right = entry.cols[i + 1];
+            if (!sameLine(left, right)) {
+                handle.hidden = true;
+                return;
+            }
+            // in the gutter: between the left block's card and the right one's
+            const leftCard = left.querySelector('.o_vb_resizable').getBoundingClientRect();
+            const rightCard = right.querySelector('.o_vb_resizable').getBoundingClientRect();
+            handle.hidden = false;
+            handle.style.left = ((leftCard.right + rightCard.left) / 2 - rowBox.left) + 'px';
+            handle.style.top = (leftCard.top - rowBox.top) + 'px';
+            handle.style.height = Math.max(leftCard.height, rightCard.height) + 'px';
+        });
+    };
+    const layoutRows = () => rows.forEach((entry, index) => {
+        clearWidths(entry);
+        const allOnOneLine = entry.cols.every((col) => sameLine(col, entry.cols[0]));
+        if (allOnOneLine && savedWidths[index]) {
+            entry.cols.forEach((col, i) => savedWidths[index][i] && setWidth(col, savedWidths[index][i]));
+        }
+        placeHandles(entry);
+    });
+    rows.forEach((entry, index) => {
+        entry.row.classList.add('o_vb_split_row');
+        entry.cols.slice(0, -1).forEach((left, i) => {
+            const right = entry.cols[i + 1];
+            const handle = document.createElement('div');
+            handle.className = 'o_vb_col_handle';
+            handle.title = 'Drag to make the blocks wider or narrower';
+            handle.addEventListener('pointerdown', (event) => {
+                event.preventDefault();
+                handle.setPointerCapture(event.pointerId);
+                handle.classList.add('o_vb_dragging');
+                const rowWidth = entry.row.getBoundingClientRect().width;
+                // fix every block's width first, so only these two change
+                entry.cols.forEach((col) => setWidth(col, col.getBoundingClientRect().width / rowWidth * 100));
+                const startX = event.clientX;
+                const leftStart = left.getBoundingClientRect().width / rowWidth * 100;
+                const pair = leftStart + right.getBoundingClientRect().width / rowWidth * 100;
+                const minimum = Math.min(20, pair / 3);
+                const move = (ev) => {
+                    const leftPct = Math.min(pair - minimum, Math.max(minimum, leftStart + (ev.clientX - startX) / rowWidth * 100));
+                    setWidth(left, leftPct);
+                    setWidth(right, pair - leftPct);
+                    rows.forEach(placeHandles);
+                };
+                const stop = () => {
+                    handle.removeEventListener('pointermove', move);
+                    handle.removeEventListener('pointerup', stop);
+                    handle.classList.remove('o_vb_dragging');
+                    savedWidths[index] = entry.cols.map((col) => parseFloat(col.style.width));
+                    localStorage.setItem(widthKey, JSON.stringify(savedWidths));
+                    reset.hidden = false;
+                };
+                handle.addEventListener('pointermove', move);
+                handle.addEventListener('pointerup', stop);
+            });
+            entry.row.appendChild(handle);
+            entry.handles.push(handle);
+        });
+    });
+    window.addEventListener('resize', layoutRows);
+    // a block made taller moves the handles below it
+    if (window.ResizeObserver) {
+        const observer = new ResizeObserver(() => rows.forEach(placeHandles));
+        cards.forEach((card) => observer.observe(card));
+    }
+
     const reset = document.createElement('button');
     reset.type = 'button';
     reset.className = 'btn btn-sm btn-link o_vb_reset_layout';
     reset.textContent = 'Reset layout';
     reset.title = 'Give every block its own height again';
-    reset.hidden = !Object.keys(saved).length;
+    reset.hidden = !Object.keys(saved).length && !Object.keys(savedWidths).length;
     reset.addEventListener('click', () => {
         cards.forEach((card) => card.style.removeProperty('height'));
         localStorage.removeItem(key);
+        savedWidths = {};
+        localStorage.removeItem(widthKey);
+        layoutRows();
         reset.hidden = true;
     });
     root.prepend(reset);
+    layoutRows();
 
     // the browser writes the new height on the card when the handle is dragged
     document.addEventListener('mouseup', () => {
