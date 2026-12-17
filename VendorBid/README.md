@@ -194,6 +194,13 @@ After the containers are running, follow these steps to complete the Odoo config
 - Established core dependencies including wkhtml2pdf, Pydantic 2, and Pydantic email validator.
 - Licensed under GNU LGPL-3.0.
 
+## Changes 20.0.1.65.0 (Accept asks first)
+
+- The manager's *Accept* asks for confirmation first: the quotation becomes the requisition's
+  purchase order, the other quotations are cancelled and their vendors told they were not
+  selected, and this cannot be undone. The confirmation comes before the justification wizard
+  for a quotation that is not L1.
+
 ## Changes 20.0.1.64.0 (the CS badge opposite the number)
 
 - The CS approval badge sits on the requisition number's line, at its right (top right of the

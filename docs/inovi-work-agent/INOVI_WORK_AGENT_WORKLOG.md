@@ -10,6 +10,22 @@ Odoo's sample). They are in `img/<date>/`.
 
 ---
 
+## 2026-12-17 (14): Accept asks first (VendorBid 20.0.1.65.0)
+
+Like Recommend, the manager's **Accept** now asks for confirmation: *Accept the selected
+quotation? It becomes the requisition's purchase order: the other quotations are cancelled and
+their vendors told they were not selected. This cannot be undone.* **Ok** accepts; for a
+quotation that is not the lowest (L1), the justification still follows. **Discard** leaves
+everything as it was.
+
+![Accept: the confirmation](img/2026-12-17/51_accept_confirm.png)
+
+Tests: all 33 VendorBid tests pass on a throw-away database. A temporary HttpCase checked the
+dialog as a manager, with nothing accepted before Ok. The work database was upgraded with
+`-u VendorBid`.
+
+---
+
 ## 2026-12-17 (13): CS approval as a badge on the requisition (VendorBid 20.0.1.63.0 / 20.0.1.64.0)
 
 Once a CS is sent for approval, the requisition shows it under its number as a badge, not as a

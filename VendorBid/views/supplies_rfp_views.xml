@@ -295,6 +295,7 @@
                     <button name="action_compare_quotations" type="object" string="Compare"
                             groups="VendorBid.group_supplies_reviewer"/>
                     <button name="action_accept_quotation" type="object" string="Accept"
+                            confirm="Accept the selected quotation? It becomes the requisition's purchase order: the other quotations are cancelled and their vendors told they were not selected. This cannot be undone."
                             class="btn-primary" groups="VendorBid.group_supplies_approver"/>
                     <!-- the CS: Print > Comparative Statement (the PDF), Actions > Send CS for Approval -->
                 </header>
