@@ -244,6 +244,17 @@ class SuppliesPortal(CustomerPortal):
             return request.redirect('/my/supplies/rfq/%s?error=%s' % (rfq_ref, str(e)))
         return request.redirect('/my/supplies/rfq/%s?saved=sent' % rfq_ref)
 
+    @http.route('/my/supplies/rfq/<string:rfq_ref>/edit', type='http', auth='user', website=True,
+                methods=['POST'])
+    def supplies_portal_rfq_edit(self, rfq_ref, **kw):
+        """Edit: a sent quotation goes back to the vendor's draft (the procurement team no longer
+        sees it) until the vendor sends it again; then its form on the requisition page"""
+        rfq = self._vb_my_quotation(rfq_ref)
+        if not rfq or not rfq._vb_vendor_editable():
+            return request.redirect('/my/supplies/rfq/%s' % rfq_ref)
+        rfq._vb_vendor_withdraw()
+        return request.redirect('/my/supplies/%s' % rfq.rfp_id.rfp_number)
+
     @http.route('/my/supplies/rfq/<string:rfq_ref>/pdf', type='http', auth='user', website=True,
                 methods=['POST'])
     def supplies_portal_rfq_upload_pdf(self, rfq_ref, **kw):
@@ -371,6 +382,9 @@ class SuppliesPortal(CustomerPortal):
                     data.setdefault(key, False)
                 confirm = request.httprequest.form.get('vb_action', 'confirm') == 'confirm'
                 try:
+                    # a sent quotation changed (a form opened before it was sent): a draft again first
+                    if my_rfq:
+                        my_rfq._vb_vendor_withdraw()
                     rfq = self._vb_save_quotation(rfp, my_rfq, data, order_line, charges)
                     pdf = request.httprequest.files.get('quotation_pdf')
                     attachment = rfq._vb_add_quotation_pdf(pdf.filename, pdf.read()) if pdf and pdf.filename else False

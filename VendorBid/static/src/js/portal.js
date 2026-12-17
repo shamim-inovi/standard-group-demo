@@ -350,47 +350,12 @@ document.addEventListener('DOMContentLoaded', function () {
         layoutRows();
         reset.hidden = true;
     });
-    // Normal width (the website's centred column) or Fit to screen (the whole window), for both
-    // pages, kept in the browser
-    const fitKey = 'vb_layout:fit';
-    const fit = document.createElement('button');
-    fit.type = 'button';
-    fit.className = 'btn btn-sm btn-link o_vb_fit_toggle';
-    // the portal layout's own centred column (breadcrumb included) widens too
-    const frames = [root];
-    if (root.parentElement.classList.contains('container')) {
-        frames.push(root.parentElement);
-    }
-    // and the breadcrumb above it (portal.portal_layout's div.o_portal.container)
-    const crumbs = [...document.querySelectorAll('div.o_portal.container')].find((div) => !div.contains(root));
-    if (crumbs) {
-        frames.push(crumbs);
-    }
-    const applyFit = (on) => {
-        frames.forEach((frame) => {
-            frame.classList.toggle('container', !on);
-            frame.classList.toggle('container-fluid', on);
-        });
-        const wide = frames.length > 1;
-        frames.slice(1).forEach((frame) => frame.classList.toggle('px-lg-4', on));
-        root.classList.toggle('px-lg-4', on && !wide);
-        root.classList.toggle('px-0', on && wide);
-        fit.innerHTML = on
-            ? '<i class="oi me-1 align-middle" data-icon="fullscreen_exit"></i>Normal width'
-            : '<i class="oi me-1 align-middle" data-icon="fullscreen"></i>Fit to screen';
-        fit.title = on ? 'Back to the centred page width' : 'Use the whole width of the window';
-        fit.setAttribute('aria-pressed', on ? 'true' : 'false');
-    };
-    fit.addEventListener('click', () => {
-        const on = !root.classList.contains('container-fluid');
-        applyFit(on);
-        localStorage.setItem(fitKey, on ? '1' : '0');
-        layoutRows();
-    });
-    applyFit(localStorage.getItem(fitKey) === '1');
+    // Normal width or Fit to screen: the toggle of every portal page (portal_fit.js, its CSS in
+    // VendorBid.vb_portal_fit_layout); the blocks laid out again for the new width
+    document.addEventListener('vb:fit', () => layoutRows());
     const toolbar = document.createElement('div');
     toolbar.className = 'o_vb_toolbar';
-    toolbar.append(fit, reset);
+    toolbar.append(reset);
     root.prepend(toolbar);
     layoutRows();
 

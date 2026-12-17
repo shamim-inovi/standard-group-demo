@@ -10,6 +10,76 @@ Odoo's sample). They are in `img/<date>/`.
 
 ---
 
+## 2026-12-17: vendor Edit takes a quotation back, PO PDFs, questions tab, full width portal (VendorBid 20.0.1.50.0)
+
+### What changed
+
+- **Edit on a sent quotation** (on the quotation page or the requisition page) takes it back from
+  the procurement team. It becomes the vendor's draft again: it leaves the requisition's
+  *Quotations* smart button and count, and the Purchase > Requests for Quotation list, until the
+  vendor presses *Send for review* again. The quotation's chatter notes it ("taken back by the vendor").
+- **Vendor's PDFs**: a smart button on the PO, no longer a field inside the form. The PDFs are
+  the PO's attachments, so they are filed in the order's Documents folder (Purchase Orders / P000xx).
+- **Vendor Questions**: a tab on the requisition (date, vendor, quotation, question) instead of
+  a smart button. Answer from the chatter (Send message) as before.
+- **PO form**: LC type, LC tenor, lead time, offer validity, mill, port of loading moved to the
+  right column, so both columns are about the same height.
+- **Fit to screen / Normal width** on every portal page (requisitions, quotations, orders,
+  addresses, documents, My Account...), in the breadcrumb's row. The website's header and footer
+  widen with the page. One choice for all pages, kept in the browser.
+
+### How to use
+
+**1. The vendor sent its quotation.** The requisition page shows it is with the procurement team,
+with an **Edit** button (no open form any more):
+
+![Sent quotation on the requisition page](img/2026-12-17/01_requisition_sent_normal.png)
+
+**2. Fit to screen** (top right, next to the breadcrumb): header, page and footer use the whole window.
+
+![Fit to screen](img/2026-12-17/02_requisition_sent_fit.png)
+
+![The footer widens too](img/2026-12-17/04_footer_fit.png)
+
+The same toggle on every portal page:
+
+![My account](img/2026-12-17/05_my_home_fit.png)
+
+![Addresses](img/2026-12-17/06_my_addresses_fit.png)
+
+![My quotations](img/2026-12-17/07_my_rfq_list_fit.png)
+
+![Quotation page](img/2026-12-17/03_quotation_page_fit.png)
+
+**3. Procurement side, while the quotation is sent**: the PO has the *Vendor's PDFs* smart button and
+the offer terms in the right column.
+
+![PO form](img/2026-12-17/09_po_form.png)
+
+![Vendor's PDFs](img/2026-12-17/10_po_pdfs.png)
+
+The requisition shows *Quotations 1* and the **Vendor Questions** tab:
+
+![Vendor Questions tab](img/2026-12-17/11_requisition_questions_tab.png)
+
+**4. The vendor presses Edit**: its quotation is a draft again (form with *Save draft* / *Send for review*):
+
+![Draft after Edit](img/2026-12-17/12_after_edit_portal_draft.png)
+
+The requisition now shows **Quotations 0**: the procurement team no longer sees it until it is sent again.
+
+![Requisition after Edit](img/2026-12-17/13_after_edit_requisition.png)
+
+### Tests (2026-12-17)
+
+On a throw-away database (`vb_test_work`): a temporary HttpCase (question, send with PDF, Edit,
+send again; the smart button and the RFQ list follow; views load) and the screenshots above,
+both pass, then deleted. The work database was upgraded (`-u VendorBid`); a pre-migration removes the
+old Vendor Questions smart-button view, without it the update failed. A vendor PDF added on a PO there was
+filed in its Documents folder (checked, rolled back).
+
+---
+
 ## 2026-12-10 (2): recommendation, CS and approval in order (VendorBid 20.0.1.39.0)
 
 ### How it works now

@@ -870,7 +870,7 @@
         <t t-if="not rfp" t-call="http_routing.404"/>
         <t t-if="rfp" t-call="portal.portal_layout">
             <!-- not in an asset bundle: the ?v= makes browsers and the CDN load a changed file (bump it with the file) -->
-            <script src="/VendorBid/static/src/js/portal.js?v=20.0.1.49.0" defer=""/>
+            <script src="/VendorBid/static/src/js/portal.js?v=20.0.1.50.0" defer=""/>
             <t t-set="symbol" t-value="(quote_currency or rfp.currency_id).symbol"/>
             <t t-call="VendorBid.vb_portal_quotation_style"/>
             <div class="container mb-5 o_vb_fb">
@@ -919,11 +919,20 @@
                             </div>
                         </div>
                         <t t-set="my_quotations" t-value="rfp.rfq_ids.filtered(lambda q: q.partner_id.commercial_partner_id == request.env.user.partner_id.commercial_partner_id and q.state != 'cancel') - (edit_rfq or rfp.rfq_ids.browse())"/>
-                        <div t-if="edit_rfq" class="card-footer bg-warning-subtle">
+                        <div t-if="edit_rfq and edit_rfq.vb_vendor_confirmed" class="card-footer bg-info-subtle d-flex flex-wrap align-items-center gap-2">
+                            <span class="me-auto">
+                                Your quotation <a t-attf-href="/my/supplies/rfq/{{edit_rfq.name}}" t-out="edit_rfq.name"/>
+                                is with the procurement team. Edit takes it back from them until you send it again.
+                            </span>
+                            <form method="post" t-attf-action="/my/supplies/rfq/#{edit_rfq.name}/edit" class="d-inline">
+                                <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                                <button type="submit" class="btn btn-outline-primary"><i class="oi me-1 align-middle" data-icon="edit"/> Edit</button>
+                            </form>
+                        </div>
+                        <div t-elif="edit_rfq" class="card-footer bg-warning-subtle">
                             You are editing your quotation
                             <a t-attf-href="/my/supplies/rfq/{{edit_rfq.name}}" t-out="edit_rfq.name"/>
-                            <t t-if="edit_rfq.vb_vendor_confirmed">(sent for review: your changes update it).</t>
-                            <t t-else="">(draft: the procurement team does not see it until you send it).</t>
+                            (draft: the procurement team does not see it until you send it).
                         </div>
                         <div t-elif="my_quotations" class="card-footer bg-info-subtle">
                             You already sent
@@ -936,7 +945,7 @@
 
                     <t t-set="product_lines" t-value="edit_rfq.order_line.filtered(lambda l: not l.vb_charge_type) if edit_rfq else False"/>
                     <t t-set="charge_lines" t-value="edit_rfq.order_line.filtered('vb_charge_type') if edit_rfq else []"/>
-                    <form method="post" t-attf-action="/my/supplies/{{rfp.rfp_number}}" enctype="multipart/form-data" id="vendorbid_quotation_form">
+                    <form t-if="not (edit_rfq and edit_rfq.vb_vendor_confirmed)" method="post" t-attf-action="/my/supplies/{{rfp.rfp_number}}" enctype="multipart/form-data" id="vendorbid_quotation_form">
                         <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
                         <input type="hidden" name="rfp_id" t-att-value="rfp.id"/>
 
@@ -1449,7 +1458,7 @@
                 'draft': ('Submitted', 'info'), 'sent': ('Submitted', 'info'), 'to approve': ('Under review', 'warning'),
                 'purchase': ('Accepted', 'success'), 'cancel': ('Not selected', 'secondary'),
             }.get(rfq.state, (rfq.state, 'secondary'))"/>
-            <script src="/VendorBid/static/src/js/portal.js?v=20.0.1.49.0" defer=""/>
+            <script src="/VendorBid/static/src/js/portal.js?v=20.0.1.50.0" defer=""/>
             <t t-call="VendorBid.vb_portal_quotation_style"/>
             <div class="container mb-5 o_vb_fb">
                 <!-- Header -->
@@ -1485,10 +1494,15 @@
                     <div t-if="error" class="card-footer bg-danger-subtle text-danger-emphasis" t-out="error"/>
                     <div t-if="req and rfq.vb_vendor_editable" class="card-footer d-flex flex-wrap align-items-center gap-2">
                         <span class="text-muted small me-auto">
-                            <t t-if="rfq.vb_vendor_confirmed">With the procurement team. You can still change it until it is recommended.</t>
+                            <t t-if="rfq.vb_vendor_confirmed">With the procurement team. Edit takes it back from them until you send it again (possible until it is recommended).</t>
                             <t t-else="">Draft: the procurement team does not see it until you send it.</t>
                         </span>
-                        <a t-attf-href="/my/supplies/#{req.rfp_number}" class="btn btn-outline-primary">
+                        <form t-if="rfq.vb_vendor_confirmed" method="post" t-attf-action="/my/supplies/rfq/#{rfq.name}/edit" class="d-inline"
+                              title="Takes it back from the procurement team until you send it again">
+                            <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                            <button type="submit" class="btn btn-outline-primary"><i class="oi me-1 align-middle" data-icon="edit"/> Edit</button>
+                        </form>
+                        <a t-else="" t-attf-href="/my/supplies/#{req.rfp_number}" class="btn btn-outline-primary">
                             <i class="oi me-1 align-middle" data-icon="edit"/> Edit
                         </a>
                         <form t-if="not rfq.vb_vendor_confirmed" method="post" t-attf-action="/my/supplies/rfq/#{rfq.name}/confirm" class="d-inline">
@@ -1990,4 +2004,17 @@
     </template>
 
 
+    <!-- Fit to screen on every portal page (portal_fit.js adds the toggle): the choice is applied
+         before the page shows, so it does not jump; header, page and footer all widen -->
+    <template id="vb_portal_fit_layout" name="Portal: fit to screen" inherit_id="portal.frontend_layout">
+        <xpath expr="//div[@id='wrapwrap']/header" position="before">
+            <t t-if="is_portal">
+                <script>if (localStorage.getItem('vb_layout:fit') === '1') { document.documentElement.classList.add('o_vb_fit'); }</script>
+                <style>
+                    html.o_vb_fit #wrapwrap.o_portal .container { max-width: none; padding-left: 1.5rem; padding-right: 1.5rem; }
+                    html.o_vb_fit #wrapwrap.o_portal .container .container { padding-left: 0; padding-right: 0; }
+                </style>
+            </t>
+        </xpath>
+    </template>
 </odoo>

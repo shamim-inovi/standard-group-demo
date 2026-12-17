@@ -221,6 +221,10 @@ Open points and ideas:
   transaction). Approved by Procurement > Configuration > CS Approval Steps (`supplies.cs.approver`)
   in sequence, an activity per step, Reject with a reason; a newer version supersedes a pending
   one. With steps configured, Accept needs an approved CS including the quotation.
+  Vendor Edit (VendorBid 20.0.1.50.0): Edit on a sent quotation takes it back to the vendor's draft
+  (`_vb_vendor_withdraw`), off the requisition and Purchase > RFQs (`purchase.purchase_rfq` domain
+  `vb_vendor_confirmed`) until sent again; vendor PDFs = PO smart button; Vendor Questions = a
+  requisition tab; Fit to screen on every portal page (`portal_fit.js`, header/footer too).
   Order (VendorBid 20.0.1.39.0): recommend first (again = "already recommended"), then print the
   CS (hidden before), approval; a rejected CS = requisition back to Closed, recommendation undone,
   "Recommend again" activity; after Accept no new version, the approved CS reprinted with the

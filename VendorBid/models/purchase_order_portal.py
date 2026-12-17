@@ -35,6 +35,7 @@ class PurchaseOrder(models.Model):
         'ir.attachment', 'vb_purchase_quotation_pdf_rel', 'order_id', 'attachment_id',
         string="Vendor's Quotation PDF", copy=False,
         help="The quotation documents the vendor uploaded on the portal, one per revision (the latest last)")
+    vb_quotation_pdf_count = fields.Integer(string="Vendor's PDFs", compute='_compute_vb_quotation_pdf_count')
     vb_vendor_editable = fields.Boolean(compute='_compute_vb_vendor_editable')
     # more of the vendor's offer, given on the portal (20.0.1.41.0)
     vb_offer_validity = fields.Date(string='Offer Valid Until', copy=False, tracking=True)
@@ -61,6 +62,24 @@ class PurchaseOrder(models.Model):
         self.ensure_one()
         return bool(self.rfp_id) and self.rfp_id.state in ('approved', 'reopened') \
             and self.state in ('draft', 'sent') and not self.recommended
+
+    @api.depends('vb_quotation_pdf_ids')
+    def _compute_vb_quotation_pdf_count(self):
+        for order in self:
+            order.vb_quotation_pdf_count = len(order.vb_quotation_pdf_ids)
+
+    def action_vb_view_quotation_pdfs(self):
+        """The vendor's quotation PDFs (smart button), the latest first"""
+        self.ensure_one()
+        return {
+            'type': 'ir.actions.act_window',
+            'name': self.env._("Vendor's Quotation PDFs of %s", self.name),
+            'res_model': 'ir.attachment',
+            'view_mode': 'list,form',
+            'views': [(self.env.ref('VendorBid.vb_quotation_pdf_view_list').id, 'list'), (False, 'form')],
+            'domain': [('id', 'in', self.vb_quotation_pdf_ids.ids)],
+            'context': {'create': False, 'delete': False},
+        }
 
     @api.depends('order_line.price_subtotal', 'order_line.vb_charge_type')
     def _compute_vb_amounts(self):
@@ -134,6 +153,15 @@ class PurchaseOrder(models.Model):
             order.message_post(body=self.env._("Version %s sent by the vendor for review.", order.vb_version))
             order._vb_notify_reviewer()
 
+    def _vb_vendor_withdraw(self):
+        """The vendor takes its sent quotation back to change it (Edit on the portal): a draft
+        again, so off the requisition's quotations and the RFQ lists until the vendor sends it again"""
+        for order in self.filtered(lambda o: o.vb_vendor_confirmed and o.rfp_id):
+            order.vb_vendor_confirmed = False
+            order.message_post(body=self.env._(
+                "Version %s taken back by the vendor for changes: hidden from the requisition until sent again.",
+                order.vb_version))
+
     def _vb_notify_reviewer(self):
         self.ensure_one()
         rfp = self.rfp_id
@@ -201,7 +229,9 @@ class PurchaseOrder(models.Model):
 class SuppliesRfp(models.Model):
     _inherit = 'supplies.rfp'
 
-    vb_question_count = fields.Integer(string='Vendor Questions', compute='_compute_vb_question_count')
+    vb_question_message_ids = fields.Many2many(
+        'mail.message', string='Vendor Questions', compute='_compute_vb_question_message_ids',
+        help="What the vendors wrote on their quotations (their drafts too), the latest first")
 
     def _vb_questioned_quotations(self):
         """The quotations (the vendors' drafts too) whose vendor wrote to the procurement team"""
@@ -209,25 +239,16 @@ class SuppliesRfp(models.Model):
         return self.env['purchase.order'].sudo().search(
             [('rfp_id', '=', self.id), ('vb_has_questions', '=', True), ('state', '!=', 'cancel')])
 
-    def _compute_vb_question_count(self):
+    def _compute_vb_question_message_ids(self):
         for rfp in self:
-            rfp.vb_question_count = len(rfp._vb_questioned_quotations()) if rfp.id else 0
-
-    def action_vb_view_questions(self):
-        self.ensure_one()
-        quotations = self._vb_questioned_quotations()
-        action = {
-            'type': 'ir.actions.act_window',
-            'name': self.env._("Vendor Questions of %s", self.rfp_number),
-            'res_model': 'purchase.order',
-            'domain': [('id', 'in', quotations.ids)],
-            'context': {'create': False},
-        }
-        if len(quotations) == 1:
-            action.update(view_mode='form', res_id=quotations.id)
-        else:
-            action.update(view_mode='list,form')
-        return action
+            messages = self.env['mail.message']
+            if rfp.id:
+                for order in rfp._vb_questioned_quotations():
+                    vendor = order.partner_id.commercial_partner_id
+                    messages |= order.message_ids.filtered(
+                        lambda m: m.message_type == 'comment' and m.author_id
+                        and m.author_id.commercial_partner_id == vendor)
+            rfp.vb_question_message_ids = messages.sorted('id', reverse=True)
 
     def message_post(self, **kwargs):
         """An answer sent from the requisition (Send message, not Log note) goes to the vendor who

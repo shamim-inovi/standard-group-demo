@@ -79,12 +79,35 @@
         <field name="model">supplies.rfp</field>
         <field name="inherit_id" ref="VendorBid.view_supplies_rfp_form"/>
         <field name="arch" type="xml">
-            <xpath expr="//div[@name='button_box']" position="inside">
-                <button type="object" name="action_vb_view_questions" class="oe_stat_button" icon="forum"
-                        invisible="not vb_question_count">
-                    <field name="vb_question_count" widget="statinfo" string="Vendor Questions"/>
-                </button>
+            <!-- a tab, not a smart button: the questions themselves, newest first (20.0.1.50.0) -->
+            <xpath expr="//notebook" position="inside">
+                <page string="Vendor Questions" name="vb_questions" invisible="not vb_question_message_ids">
+                    <field name="vb_question_message_ids" readonly="1">
+                        <list>
+                            <field name="date" string="Asked On"/>
+                            <field name="author_id" string="Vendor"/>
+                            <field name="record_name" string="Quotation"/>
+                            <field name="body" string="Question" widget="html"/>
+                        </list>
+                    </field>
+                    <div class="text-muted small">Answer from the chatter below (Send message): the vendor who asked gets it.</div>
+                </page>
             </xpath>
+        </field>
+    </record>
+
+    <!-- the vendor's quotation PDFs (PO smart button) -->
+    <record id="vb_quotation_pdf_view_list" model="ir.ui.view">
+        <field name="name">ir.attachment.list.vb.quotation.pdf</field>
+        <field name="model">ir.attachment</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <list create="false" delete="false" default_order="id desc">
+                <field name="name" string="File"/>
+                <field name="description" string="Uploaded As"/>
+                <field name="create_date" string="Uploaded On"/>
+                <field name="raw" widget="binary" filename="name" string="Download"/>
+            </list>
         </field>
     </record>
 

@@ -194,6 +194,29 @@ After the containers are running, follow these steps to complete the Odoo config
 - Established core dependencies including wkhtml2pdf, Pydantic 2, and Pydantic email validator.
 - Licensed under GNU LGPL-3.0.
 
+## Changes 20.0.1.50.0 (Edit takes a sent quotation back, PDFs and questions)
+
+- **Edit** on a sent quotation (the quotation page or the requisition page) takes it back from
+  the procurement team: a draft again (`_vb_vendor_withdraw`, noted in its chatter), off the
+  requisition's Quotations smart button and count, and off Purchase > Requests for Quotation
+  (the action's domain `vb_vendor_confirmed`), until the vendor sends it again. The requisition
+  page no longer opens the form of a sent quotation: a card with Edit instead.
+- The vendor's quotation PDFs are a smart button on the PO (*Vendor's PDFs*), no longer a field
+  in the form; they are attachments of the PO, so `order_document_folder` files them in its
+  Documents folder.
+- Vendor questions: a *Vendor Questions* tab on the requisition (the messages, newest first)
+  instead of the smart button.
+- PO form: the vendor's offer terms (LC type, tenor, lead time, offer validity, mill, port of
+  loading) in the right column, so both columns are alike.
+- *Fit to screen* / *Normal width* on every portal page (requisitions, quotations, orders,
+  addresses, documents, My Account...), in the breadcrumb's row (`static/src/js/portal_fit.js`,
+  in `web.assets_frontend`): the website's header, the page and the footer all widen. One choice
+  for every page, kept in the browser (`vb_layout:fit`); the template `vb_portal_fit_layout`
+  (inherits `portal.frontend_layout`) applies it before the page shows, so it does not jump.
+  The requisition and quotation pages re-lay their blocks on the `vb:fit` event.
+- Migration 20.0.1.50.0 (pre): the old Vendor Questions smart-button view is deleted before the
+  update (else the requisition form is validated with it and fails).
+
 ## Changes 20.0.1.49.0 (no blink on scroll)
 
 - 20.0.1.48.0 made the header itself sticky and shrank it once stuck. The page below moved up, the

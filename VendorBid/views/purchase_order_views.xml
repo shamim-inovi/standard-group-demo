@@ -9,7 +9,8 @@
                 <xpath expr="//field[@name='partner_id']" position="before">
                     <field name="rfp_id" invisible="not rfp_id" readonly="1"/>
                 </xpath>
-                <xpath expr="//field[@name='payment_term_id']" position="after">
+                <!-- the vendor's offer terms in the right column, so both columns are alike -->
+                <xpath expr="//sheet/group/group[2]" position="inside">
                     <field name="lc_type"/>
                     <field name="lc_tenor_days" invisible="lc_type != 'usance'"/>
                     <field name="vb_lead_time_days" invisible="not rfp_id"/>
@@ -26,8 +27,13 @@
                 <xpath expr="//field[@name='rfp_id']" position="after">
                     <field name="vb_vendor_confirmed" invisible="not rfp_id" readonly="1"/>
                     <field name="vb_vendor_confirmed_date" invisible="not vb_vendor_confirmed_date"/>
-                    <field name="vb_quotation_pdf_ids" widget="many2many_binary" invisible="not vb_quotation_pdf_ids"
-                           readonly="1"/>
+                </xpath>
+                <!-- the vendor's quotation PDFs: a smart button (filed in the order's Documents folder too) -->
+                <xpath expr="//div[@name='button_box']" position="inside">
+                    <button type="object" name="action_vb_view_quotation_pdfs" class="oe_stat_button" icon="picture_as_pdf"
+                            invisible="not vb_quotation_pdf_count">
+                        <field name="vb_quotation_pdf_count" widget="statinfo" string="Vendor's PDFs"/>
+                    </button>
                 </xpath>
 
                 <!-- Modify 'bid_confirm' button: visible when user is not reviewer -->
@@ -41,6 +47,11 @@
                 </xpath>
 
             </field>
+        </record>
+
+        <!-- a vendor's portal draft (not sent yet, or taken back with Edit) is not in the RFQ list -->
+        <record id="purchase.purchase_rfq" model="ir.actions.act_window">
+            <field name="domain">[('vb_vendor_confirmed', '=', True)]</field>
         </record>
     </data>
 </odoo>
