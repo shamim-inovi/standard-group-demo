@@ -87,6 +87,7 @@ class TestQuotationIncoterm(HttpCase):
         self.assertIn(b'Usance LC, 90 days', html)
 
         # accepted: the same Incoterm on the confirmed PO and on its bill
+        quotation.sudo().score = 8  # scored before recommending
         quotation.with_user(self.officer).action_recommend_quotations()
         quotation.with_user(self.manager).action_accept()
         self.assertEqual(quotation.state, 'purchase')

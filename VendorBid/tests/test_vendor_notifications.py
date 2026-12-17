@@ -76,6 +76,7 @@ class TestVendorNotifications(TransactionCase):
         rfp = self._approved_rfp()
         winner = self._quote(rfp, self.vendors[0], 90)
         loser = self._quote(rfp, self.vendors[1], 95)
+        winner.sudo().score = 8  # scored before recommending
         winner.with_user(self.officer).action_recommend_quotations()
         winner.with_user(self.manager).action_accept_quotation()
         self.assertEqual(loser.state, 'cancel')

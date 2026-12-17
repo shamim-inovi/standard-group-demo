@@ -10,6 +10,22 @@ Odoo's sample). They are in `img/<date>/`.
 
 ---
 
+## 2026-12-17 (9): score before recommending (VendorBid 20.0.1.59.0)
+
+In the requisition's quotations the officer must **score each quotation (Your score) before
+recommending it**. Pressing *Recommend* with a selected quotation still unscored is refused,
+and the message names it: *Score the quotations first (Your score column), then recommend. Not
+scored yet: P00077 (Mill B).* Nothing is recommended and the requisition stays as it was. Score
+the quotations, then press Recommend again.
+
+![Recommend refused: a quotation not scored](img/2026-12-17/42_recommend_needs_score.png)
+
+Tests: all 28 VendorBid tests pass on a throw-away database. They include a new
+`test_score_before_recommending`: none scored, then one of two, then both. The older tests now
+score before they recommend. The work database was upgraded with `-u VendorBid`.
+
+---
+
 ## 2026-12-17 (8): Compare shows the terms; the vendor's quotation read-only for the team (VendorBid 20.0.1.57.0 / 20.0.1.58.0, standard_group_demo 20.0.2.73.0)
 
 ### Compare: Incoterm, LC type, payment terms

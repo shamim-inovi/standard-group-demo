@@ -71,6 +71,7 @@ class TestRfpManagerActivity(TransactionCase):
             'order_line': [Command.create({'product_id': self.product.id, 'product_qty': 10, 'price_unit': 90})],
         })
         # the officer recommends it (from the requisition's quotations)
+        quotation.sudo().score = 8  # scored before recommending
         quotation.with_user(self.officer).action_recommend_quotations()
         self.assertEqual(rfp.state, 'recommendation')
         self.assertEqual(rfp.activity_ids.activity_type_id, self.acceptance)

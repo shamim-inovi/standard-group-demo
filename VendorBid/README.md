@@ -194,6 +194,14 @@ After the containers are running, follow these steps to complete the Odoo config
 - Established core dependencies including wkhtml2pdf, Pydantic 2, and Pydantic email validator.
 - Licensed under GNU LGPL-3.0.
 
+## Changes 20.0.1.59.0 (score before recommending)
+
+- *Recommend* in the requisition's quotations is refused while one of the selected quotations has
+  no score from the officer (*Your score* is 0). The message names the unscored ones; the
+  requisition stays open and nothing is recommended. Score them, then recommend.
+- Test `test_procurement_rules.test_score_before_recommending`. The other tests score before
+  they recommend.
+
 ## Changes 20.0.1.58.0 (what the vendor gave is read-only for the procurement team)
 
 - While a requisition's quotation is compared (`vb_vendor_locked`: `rfp_id`, state RFQ / RFQ

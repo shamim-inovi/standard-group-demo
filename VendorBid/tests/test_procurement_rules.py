@@ -11,11 +11,35 @@ class TestProcurementRules(TestVendorNotifications):
     def test_officer_cannot_accept(self):
         rfp = self._approved_rfp()
         quotation = self._quote(rfp, self.vendors[0], 90)
+        quotation.sudo().score = 8  # scored before recommending
         quotation.with_user(self.officer).action_recommend_quotations()
         with self.assertRaises(UserError):
             quotation.with_user(self.officer).action_accept_quotation()
         with self.assertRaises(UserError):
             quotation.with_user(self.officer).action_accept()
+
+    def test_score_before_recommending(self):
+        """The officer scores every quotation recommended first: none, or one of the selection
+        not scored, and the recommendation is refused (the unscored ones named)"""
+        rfp = self._approved_rfp()
+        first = self._quote(rfp, self.vendors[0], 90)
+        second = self._quote(rfp, self.vendors[1], 95)
+        both = (first | second).with_user(self.officer)
+        with self.assertRaises(UserError) as error:
+            both.action_recommend_quotations()
+        self.assertIn(first.name, str(error.exception))
+        self.assertIn(second.name, str(error.exception))
+        first.with_user(self.officer).score = 8
+        with self.assertRaises(UserError) as error:
+            both.action_recommend_quotations()
+        self.assertIn(second.name, str(error.exception))
+        self.assertNotIn(first.name, str(error.exception))
+        self.assertEqual(rfp.state, 'approved', "not recommended, still open")
+        self.assertFalse((first | second).filtered('recommended'))
+        second.with_user(self.officer).score = 7
+        both.action_recommend_quotations()
+        self.assertEqual(rfp.state, 'recommendation')
+        self.assertTrue(first.recommended and second.recommended)
 
     def test_not_l1_needs_a_reason(self):
         rfp = self._approved_rfp()
@@ -23,6 +47,7 @@ class TestProcurementRules(TestVendorNotifications):
         dear = self._quote(rfp, self.vendors[1], 95)
         self.assertTrue(cheap.is_l1)
         self.assertFalse(dear.is_l1)
+        dear.sudo().score = 8  # scored before recommending
         dear.with_user(self.officer).action_recommend_quotations()
         action = dear.with_user(self.manager).action_accept_quotation()
         self.assertEqual(action['res_model'], 'supplies.accept.justification.wizard')
@@ -41,6 +66,7 @@ class TestProcurementRules(TestVendorNotifications):
         quotation = self._quote(rfp, self.vendors[0], 90)
         with self.assertRaises(UserError):
             quotation.with_user(self.officer).action_print_comparative_statement()
+        quotation.sudo().score = 8  # scored before recommending
         quotation.with_user(self.officer).action_recommend_quotations()
         self.assertEqual(rfp.state, 'recommendation', "closed for quotations, recommended")
         self.env.registry['ir.actions.report']._render_qweb_pdf = lambda self, *a, **k: (b'%PDF-1.4 cs', 'pdf')

@@ -49,6 +49,7 @@ class TestCsApproval(TransactionCase):
     def setUp(self):
         super().setUp()
         # the officer recommends the cheapest: the CS can be printed from then on
+        self.orders[0].sudo().score = 8  # scored before recommending
         self.orders[0].action_recommend_quotations()
 
     def _print(self, orders):
@@ -118,6 +119,7 @@ class TestCsApproval(TransactionCase):
         with self.assertRaises(UserError):
             self._print(self.orders)
         # recommended again (another quotation): a new version for approval
+        self.orders[1].sudo().score = 8  # scored before recommending
         self.orders[1].action_recommend_quotations()
         self.assertEqual(self.orders.filtered('recommended'), self.orders[1])
         self.assertEqual(self._print(self.orders).version, 2)
@@ -141,6 +143,7 @@ class TestCsApproval(TransactionCase):
     def test_already_recommended(self):
         self.assertEqual(self.rfp.state, 'recommendation')
         with self.assertRaisesRegex(UserError, 'already recommended'):
+            self.orders[1].sudo().score = 8  # scored before recommending
             self.orders[1].action_recommend_quotations()
 
     def test_accepted_no_new_approval(self):

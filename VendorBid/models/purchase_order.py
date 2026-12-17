@@ -129,7 +129,7 @@ class PurchaseOrder(models.Model):
         """
         Officer, from the requisition's quotations: recommend the selected ones, which moves the
         requisition to Recommendation and tells the managers (one step instead of ticking each
-        quotation then pressing Recommend on the requisition).
+        quotation then pressing Recommend on the requisition). Each of them scored first.
         """
         rfp = self.rfp_id
         if not self or len(rfp) != 1:
@@ -144,6 +144,12 @@ class PurchaseOrder(models.Model):
                 rfp=rfp.rfp_number, orders=', '.join(done.mapped(lambda o: f"{o.name}, {o.partner_id.name}")) or '-'))
         if rfp.state not in ('approved', 'reopened', 'closed'):
             raise UserError(_("Quotations are recommended on an approved, reopened or closed requisition."))
+        # the officer scores every quotation recommended first (the Your score column)
+        unscored = self.filtered(lambda o: o.score <= 0)
+        if unscored:
+            raise UserError(_(
+                "Score the quotations first (Your score column), then recommend. Not scored yet: %(orders)s.",
+                orders=', '.join(unscored.mapped(lambda o: f"{o.name} ({o.partner_id.name})"))))
         if rfp.state in ('approved', 'reopened'):
             # recommending ends the call for quotations
             rfp.sudo().write({'state': 'closed'})
