@@ -194,6 +194,16 @@ After the containers are running, follow these steps to complete the Odoo config
 - Established core dependencies including wkhtml2pdf, Pydantic 2, and Pydantic email validator.
 - Licensed under GNU LGPL-3.0.
 
+## Changes 20.0.1.66.0 (no CS sent for approval twice)
+
+- *Actions > Send CS for Approval* (`action_vb_send_cs_for_approval`) refuses:
+  - when the requisition's CS is already approved (*already approved: no need to send it for
+    approval again*; Print > Comparative Statement prints it);
+  - when the same CS already waits for approval (it names whom it waits for).
+
+  A changed selection after a rejection still makes a new version. Test
+  `test_cs_approval.test_send_again_refused`.
+
 ## Changes 20.0.1.65.0 (Accept asks first)
 
 - The manager's *Accept* asks for confirmation first: the quotation becomes the requisition's

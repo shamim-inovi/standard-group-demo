@@ -158,6 +158,10 @@ An Odoo 20 Enterprise demo for **Standard Group**, a Bangladesh corrugated carto
 - PO form (VendorBid 20.0.1.52.0): an LC & Import tab (`vb_lc_group` / `vb_shipment_group`:
   LC type/tenor, supplier PI, Incoterm moved from Other Info, port of loading, C&F agent, claim
   tolerance); the requisition is a smart button.
+- `standardmh_portal_dashboard/` (20.0.1.0.0, its README): `/my/dashboard`, a supplier's / customer's
+  numbers by period (cards, monthly chart), a card on My Account; a dependency of
+  `standard_group_demo` (20.0.2.75.0). Supplier PO list: Filter By bill status, totals (20.0.2.74.0).
+  Send CS for Approval refuses an approved or already pending CS (VendorBid 20.0.1.66.0).
 - `requirements.txt`: pydantic, email-validator (Odoo.sh installs them).
 
 ## Environments

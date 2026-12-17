@@ -191,6 +191,26 @@ class PurchaseOrder(models.Model):
             return rfp._print_accepted_cs()
         return self.env['supplies.cs']._for_quotations(self).action_download()
 
+    def action_vb_send_cs_for_approval(self):
+        """Actions > Send CS for Approval: refused when the requisition's CS is already approved, or
+        the same CS already waits for approval (nothing to send again); else a version sent to the
+        CS approval steps (action_print_comparative_statement)"""
+        self._vb_check_cs_quotations()
+        rfp = self.rfp_id
+        if len(rfp) == 1:
+            cs_all = rfp.sudo().cs_ids.sorted('version', reverse=True)
+            approved = cs_all.filtered(lambda c: c.state == 'approved')[:1]
+            if approved:
+                raise UserError(_(
+                    "%(cs)s is already approved: no need to send it for approval again. "
+                    "Print > Comparative Statement prints it.", cs=approved.name))
+            pending = cs_all.filtered(lambda c: c.state == 'to_approve')[:1]
+            if pending and pending.fingerprint == self.env['supplies.cs']._fingerprint(self):
+                raise UserError(_(
+                    "%(cs)s is already sent for approval (waiting for %(user)s): no need to send it again.",
+                    cs=pending.name, user=pending.current_approver_id.name or '-'))
+        return self.action_print_comparative_statement()
+
     def _vb_check_cs_quotations(self):
         """The CS: quotations of one requisition (checked by the CS values), recommended ones only"""
         self._get_comparative_statement()  # refuses quotations of several requisitions

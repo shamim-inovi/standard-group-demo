@@ -173,7 +173,7 @@
         <field name="binding_view_types">list</field>
         <field name="group_ids" eval="[(6, 0, [ref('VendorBid.group_supplies_reviewer')])]"/>
         <field name="state">code</field>
-        <field name="code">action = records.action_print_comparative_statement()</field>
+        <field name="code">action = records.action_vb_send_cs_for_approval()</field>
     </record>
 
     <!-- Print > Comparative Statement: the PDF only, nothing kept nor sent for approval -->

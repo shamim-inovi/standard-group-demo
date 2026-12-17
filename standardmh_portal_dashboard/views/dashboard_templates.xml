@@ -1,0 +1,139 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- /my/dashboard (controllers/dashboard.py): the period filter, then a section per role
+         (supplier, customer): number cards, each opening its list, and a monthly chart -->
+    <template id="portal_my_dashboard" name="My Dashboard">
+        <t t-call="portal.portal_layout">
+            <div class="o_pd_dashboard pb-4">
+                <!-- header and filters -->
+                <div class="card o_pd_head mb-4">
+                    <div class="card-body d-flex flex-wrap align-items-end gap-3">
+                        <div class="me-auto">
+                            <h2 class="mb-1">Dashboard</h2>
+                            <div class="text-muted">
+                                <t t-out="partner.name"/> ·
+                                <t t-if="date_start or date_end">
+                                    <span t-if="date_start" t-out="date_start" t-options="{'widget': 'date'}"/>
+                                    <t t-else="">the start</t> –
+                                    <span t-if="date_end" t-out="date_end" t-options="{'widget': 'date'}"/>
+                                    <t t-else="">today</t>
+                                </t>
+                                <t t-else="">all time</t>
+                            </div>
+                        </div>
+                        <form method="get" action="/my/dashboard" class="d-flex flex-wrap align-items-end gap-2 o_pd_filters">
+                            <div>
+                                <label class="form-label small text-muted mb-1" for="o_pd_period">Period</label>
+                                <select id="o_pd_period" name="period" class="form-select form-select-sm"
+                                        onchange="this.form.querySelectorAll('.o_pd_custom').forEach(e => e.classList.toggle('d-none', this.value !== 'custom')); if (this.value !== 'custom') this.form.submit();">
+                                    <option t-foreach="periods" t-as="p" t-att-value="p[0]" t-att-selected="p[0] == period" t-out="p[1]"/>
+                                </select>
+                            </div>
+                            <div t-attf-class="o_pd_custom #{'' if period == 'custom' else 'd-none'}">
+                                <label class="form-label small text-muted mb-1" for="o_pd_from">From</label>
+                                <input id="o_pd_from" type="date" name="date_from" class="form-control form-control-sm" t-att-value="date_from"/>
+                            </div>
+                            <div t-attf-class="o_pd_custom #{'' if period == 'custom' else 'd-none'}">
+                                <label class="form-label small text-muted mb-1" for="o_pd_to">To</label>
+                                <input id="o_pd_to" type="date" name="date_to" class="form-control form-control-sm" t-att-value="date_to"/>
+                            </div>
+                            <div t-if="views">
+                                <label class="form-label small text-muted mb-1" for="o_pd_view">Show</label>
+                                <select id="o_pd_view" name="view" class="form-select form-select-sm" onchange="this.form.submit();">
+                                    <option t-foreach="views" t-as="v" t-att-value="v[0]" t-att-selected="v[0] == view" t-out="v[1]"/>
+                                </select>
+                            </div>
+                            <button type="submit" class="btn btn-sm btn-primary">Apply</button>
+                        </form>
+                    </div>
+                </div>
+
+                <div t-if="not sections" class="alert alert-info">Nothing with us yet for this account.</div>
+
+                <t t-foreach="sections" t-as="section">
+                    <h4 class="o_pd_section_title mt-2 mb-3" t-out="section['title']"/>
+                    <div class="row g-3 mb-4">
+                        <div t-foreach="section['cards']" t-as="card" class="col-12 col-sm-6 col-xl-3">
+                            <a t-if="card['url']" t-att-href="card['url']"
+                               t-attf-class="card h-100 text-decoration-none text-reset o_pd_card border-0 border-start border-4 border-#{card['tone']}">
+                                <t t-call="standardmh_portal_dashboard.portal_dashboard_card"/>
+                            </a>
+                            <div t-else="" t-attf-class="card h-100 o_pd_card border-0 border-start border-4 border-#{card['tone']}">
+                                <t t-call="standardmh_portal_dashboard.portal_dashboard_card"/>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- month by month -->
+                    <div class="card o_pd_monthly mb-5" t-if="section['monthly']['rows']">
+                        <div class="card-header d-flex flex-wrap align-items-center gap-3">
+                            <span class="fw-bold me-auto">Month by month</span>
+                            <span class="small text-muted">in <t t-out="section['monthly']['currency'].name"/>, other currencies converted at today's rate</span>
+                        </div>
+                        <div class="card-body">
+                            <!-- a column per month, three bars each (ordered, billed / invoiced, paid) -->
+                            <div class="o_pd_chart d-flex align-items-end gap-1">
+                                <div t-foreach="section['monthly']['rows']" t-as="row" class="o_pd_col flex-fill d-flex flex-column align-items-center">
+                                    <div class="o_pd_bars d-flex align-items-end justify-content-center gap-1 w-100">
+                                        <t t-foreach="range(3)" t-as="i">
+                                            <t t-set="label" t-value="section['monthly']['labels'][i]"/>
+                                            <div t-attf-class="o_pd_vbar o_pd_s#{i}" t-attf-style="height: #{row['widths'][i]}%"
+                                                 t-att-title="'%s %s: %s %s' % (row['month'].strftime('%b %Y'), label, '{:,.2f}'.format(row['values'][i]), section['monthly']['currency'].name)"/>
+                                        </t>
+                                    </div>
+                                    <div class="o_pd_col_label small text-muted mt-1" t-out="row['month'].strftime('%b %y')"/>
+                                </div>
+                            </div>
+                            <!-- the totals of the period shown -->
+                            <div class="d-flex flex-wrap gap-4 mt-3 small">
+                                <t t-foreach="range(3)" t-as="i">
+                                    <span><span t-attf-class="o_pd_dot o_pd_s#{i}"/> <t t-out="section['monthly']['labels'][i]"/>:
+                                        <strong t-out="sum(r['values'][i] for r in section['monthly']['rows'])"
+                                                t-options="{'widget': 'monetary', 'display_currency': section['monthly']['currency']}"/></span>
+                                </t>
+                            </div>
+                        </div>
+                    </div>
+                </t>
+            </div>
+        </t>
+    </template>
+
+    <template id="portal_dashboard_card" name="Dashboard card">
+        <div class="card-body p-3">
+            <div class="d-flex align-items-center gap-2 text-muted small text-uppercase mb-2">
+                <i t-attf-class="oi fs-5 text-#{card['tone']}" t-att-data-icon="card['icon']"/>
+                <span class="me-auto" t-out="card['title']"/>
+                <span t-if="card['count'] is not None" class="badge rounded-pill text-bg-light border" t-out="card['count']"/>
+            </div>
+            <div t-if="card['amounts']" class="o_pd_amounts">
+                <div t-foreach="card['amounts']" t-as="amount" class="fw-bold fs-5 lh-sm"
+                     t-out="amount[0]" t-options="{'widget': 'monetary', 'display_currency': amount[1]}"/>
+            </div>
+            <div t-elif="card['count'] is not None" class="fw-bold fs-5 lh-sm" t-out="card['count']"/>
+            <div t-foreach="card['details']" t-as="detail" class="small text-muted mt-1" t-out="detail"/>
+        </div>
+    </template>
+
+    <!-- My Account: the dashboard first -->
+    <template id="portal_my_home_dashboard" name="My Account: dashboard" inherit_id="portal.portal_my_home">
+        <xpath expr="//div[hasclass('o_portal_docs')]" position="before">
+            <a href="/my/dashboard" class="card text-decoration-none text-reset mt-3 o_pd_home_card">
+                <div class="card-body d-flex align-items-center gap-3">
+                    <i class="oi fs-2 text-primary" data-icon="bar_chart"/>
+                    <div class="me-auto">
+                        <div class="fw-bold fs-5">Dashboard</div>
+                        <div class="text-muted small">All your numbers with us at a glance: orders, bills, invoices, payments… by period</div>
+                    </div>
+                    <i class="oi text-muted" data-icon="chevron_right"/>
+                </div>
+            </a>
+        </xpath>
+    </template>
+
+    <!-- the breadcrumb -->
+    <template id="portal_breadcrumbs_dashboard" name="Dashboard breadcrumb" inherit_id="portal.portal_breadcrumbs">
+        <xpath expr="//ol[hasclass('o_portal_submenu')]" position="inside">
+            <li t-if="page_name == 'dashboard'" class="breadcrumb-item active">Dashboard</li>
+        </xpath>
+    </template>
+</odoo>

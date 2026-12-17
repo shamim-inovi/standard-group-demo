@@ -10,6 +10,52 @@ Odoo's sample). They are in `img/<date>/`.
 
 ---
 
+## 2026-12-17 (16): the portal dashboard (standardmh_portal_dashboard 20.0.1.0.0, standard_group_demo 20.0.2.75.0)
+
+A supplier or customer now sees **all its numbers with us on one page** instead of opening each
+portal list: **My Account > Dashboard** (`/my/dashboard`).
+
+- **Period**: this month, last month, this quarter, this year, last 12 months, all time, or a
+  custom range (from / to). **Show**: supplier and/or customer, for a partner who is both.
+- **As a supplier**: requisitions and quotations, purchase orders, bills, what is still due
+  (overdue in red), payments, proforma invoices, import LCs and claims.
+- **As a customer**: quotations, sales orders, invoices, what is still due, and payments.
+- Each card opens its list where the portal has one.
+- **Month by month**: a bar chart of ordered, billed or invoiced, and paid, with the period's
+  totals.
+
+![The dashboard](img/2026-12-17/53_portal_dashboard.png)
+
+![Custom period](img/2026-12-17/54_portal_dashboard_custom.png)
+
+![The Dashboard card on My Account](img/2026-12-17/55_portal_dashboard_home_card.png)
+
+Tests: a temporary HttpCase on a throw-away database with all of `standard_group_demo` built a
+partner that is both supplier and customer, with:
+
+- 3 POs, a bill overdue and a paid bill;
+- a sales order and its invoice, and a quotation.
+
+It checked the cards and amounts, the supplier-only view, an empty custom period and the card on
+My Account. It was then deleted. The work database was upgraded with `-u standard_group_demo`,
+which installs the module.
+
+---
+
+## 2026-12-17 (17): no CS sent for approval twice (VendorBid 20.0.1.66.0)
+
+**Actions > Send CS for Approval** no longer sends again:
+
+- When the requisition's CS is already **approved**, the message says it is already approved:
+  no need to send it again (Print > Comparative Statement prints it).
+- When the same CS is already **waiting for approval**, the message says so and names whom it
+  waits for.
+
+All 33 VendorBid tests pass, including the new `test_send_again_refused`. The work database was
+upgraded with `-u VendorBid`.
+
+---
+
 ## 2026-12-17 (15): supplier's Purchase Orders list, filter by bill status and totals (standard_group_demo 20.0.2.74.0)
 
 On the portal's **Purchase Orders** list (`/my/purchase`):

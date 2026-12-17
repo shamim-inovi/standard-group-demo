@@ -127,6 +127,19 @@ class TestCsApproval(TransactionCase):
         self.assertEqual(self.rfp.vb_cs_status, 'approved')
         self.assertFalse(self.rfp.vb_cs_waiting_for)
 
+    def test_send_again_refused(self):
+        """Send CS for Approval twice: the same CS already waits (refused); once approved, refused too"""
+        self.recommended.action_vb_send_cs_for_approval()
+        cs = self.rfp.cs_ids
+        with self.assertRaisesRegex(UserError, 'already sent for approval'):
+            self.recommended.action_vb_send_cs_for_approval()
+        self.assertEqual(len(self.rfp.cs_ids), 1)
+        cs.with_user(self.checker).action_approve()
+        cs.with_user(self.head).action_approve()
+        with self.assertRaisesRegex(UserError, 'already approved'):
+            self.recommended.action_vb_send_cs_for_approval()
+        self.assertEqual(len(self.rfp.cs_ids), 1, "no new version")
+
     def test_recommended_only(self):
         with self.assertRaisesRegex(UserError, self.orders[2].name):
             self._print(self.orders)

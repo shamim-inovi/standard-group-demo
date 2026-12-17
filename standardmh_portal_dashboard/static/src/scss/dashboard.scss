@@ -1,0 +1,53 @@
+// The portal dashboard (/my/dashboard): white cards with a coloured edge, a monthly chart of bars
+.o_pd_dashboard {
+    .o_pd_head,
+    .o_pd_card,
+    .o_pd_monthly {
+        border-radius: 10px;
+        box-shadow: 0 1px 2px rgba(0, 0, 0, .15);
+        background: #FFFFFF;
+    }
+    .o_pd_card {
+        transition: box-shadow .15s, transform .15s;
+    }
+    a.o_pd_card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 .4rem 1rem rgba(0, 0, 0, .12);
+    }
+    .o_pd_section_title {
+        font-weight: 600;
+    }
+    .o_pd_chart {
+        border-bottom: 1px solid #DADDE1;
+    }
+    .o_pd_bars {
+        height: 160px;
+    }
+    .o_pd_vbar {
+        width: 28%;
+        max-width: 18px;
+        min-height: 2px;
+        border-radius: 3px 3px 0 0;
+    }
+    .o_pd_col_label {
+        white-space: nowrap;
+    }
+    .o_pd_dot {
+        display: inline-block;
+        width: .7rem;
+        height: .7rem;
+        border-radius: 2px;
+        vertical-align: middle;
+    }
+    .o_pd_s0 { background: var(--o-color-1, #{$primary}); }
+    .o_pd_s1 { background: #F0AD4E; }
+    .o_pd_s2 { background: #28A745; }
+}
+
+.o_pd_home_card {
+    border-radius: 10px;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, .15);
+    &:hover {
+        box-shadow: 0 .4rem 1rem rgba(0, 0, 0, .12);
+    }
+}
