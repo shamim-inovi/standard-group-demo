@@ -194,6 +194,13 @@ After the containers are running, follow these steps to complete the Odoo config
 - Established core dependencies including wkhtml2pdf, Pydantic 2, and Pydantic email validator.
 - Licensed under GNU LGPL-3.0.
 
+## Changes 20.0.1.67.0 (the vendor lock does not stop a new quotation's lines)
+
+- A quotation created with its requisition and lines in one go (not as superuser) was refused by
+  the vendor lock of 20.0.1.58.0, which is meant for changes to an existing quotation. The
+  create now runs with `vb_allow_vendor_edit`, and the records come back without it. Found by
+  `standardmh_import_lc`'s test of the requisition's Accept with PO approval on.
+
 ## Changes 20.0.1.66.0 (no CS sent for approval twice)
 
 - *Actions > Send CS for Approval* (`action_vb_send_cs_for_approval`) refuses:

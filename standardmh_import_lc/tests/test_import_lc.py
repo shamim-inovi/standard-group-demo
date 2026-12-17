@@ -137,6 +137,15 @@ class TestPoApproval(TestImportLcCommon):
         self.assertEqual(order.state, 'purchase')
         self.assertIn('no PO Approval Step', ' '.join(order.message_ids.mapped('body')))
 
+    def test_04b_approval_off_said(self):
+        """PO approval off, steps configured: confirmed at once, the order says no approval was asked"""
+        self.company.po_approval_enabled = False
+        self._steps('po')
+        order = self._order()
+        order.button_confirm()
+        self.assertEqual(order.state, 'purchase')
+        self.assertIn('PO approval is off', ' '.join(order.message_ids.mapped('body')))
+
     def test_04_requisition_accept_waits_for_approval(self):
         """Accepting the quotation from the requisition does not confirm the PO: it goes for approval"""
         self.company.po_approval_enabled = True

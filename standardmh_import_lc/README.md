@@ -95,3 +95,10 @@ The tests cover:
 
 - The LC's Vendor Bills button shows the count; with no bill yet it says to create the bill from
   the purchase order (Odoo's `action_view_invoice` crashed without a bill: `KeyError: 'context'`).
+
+## 20.0.1.0.7
+
+- PO approval off (Settings > Procurement > PO approval) while PO Approval Steps are configured:
+  a confirmed order says so in its chatter (*confirmed without the PO Approval Steps*). With the
+  setting on, every confirmation, the requisition's Accept included, goes to the steps
+  (`test_04_requisition_accept_waits_for_approval`, `test_04b_approval_off_said`).

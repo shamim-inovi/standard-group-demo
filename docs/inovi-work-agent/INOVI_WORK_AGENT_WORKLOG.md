@@ -10,6 +10,31 @@ Odoo's sample). They are in `img/<date>/`.
 
 ---
 
+## 2026-12-17 (18): why an accepted PO had no approval (standardmh_import_lc 20.0.1.0.7, VendorBid 20.0.1.67.0)
+
+**Why:** the PO approval follows **Settings > Procurement > Purchase Orders > PO approval**. The
+steps (Checked by, Approved by) are configured, but the **checkbox is off** (on the work
+database, a copy of Odoo.sh's). With it off, the requisition's Accept confirms the PO at once,
+as intended: the CS approval already approved the choice. With it on, the Accept sends the PO to
+the PO Approval Steps and the last approval confirms it.
+
+**Changed:**
+
+- With the setting off but steps configured, the confirmed PO now says so in its chatter: *PO
+  approval is off … confirmed without the PO Approval Steps*.
+- A bug found while checking this, from the vendor lock of 20.0.1.58.0: a quotation created
+  together with its requisition and lines (not by the portal) was refused. That made the
+  Accept-with-PO-approval test fail. Fixed: the lock applies to changes, not to the creation.
+
+**To have the PO approval after acceptance:** tick Settings > Procurement > Purchase Orders >
+PO approval. **To skip it:** leave it off.
+
+Tests: VendorBid and standardmh_import_lc, 45 tests, all pass on a throw-away database,
+including the Accept that waits for approval and the new approval-off note. The work database
+was upgraded.
+
+---
+
 ## 2026-12-17 (16): the portal dashboard (standardmh_portal_dashboard 20.0.1.0.0, standard_group_demo 20.0.2.75.0)
 
 A supplier or customer now sees **all its numbers with us on one page** instead of opening each

@@ -103,6 +103,13 @@ class PurchaseOrder(models.Model):
         self._vb_check_vendor_fields(set(vals) & VB_VENDOR_FIELDS)
         return super().write(vals)
 
+    @api.model_create_multi
+    def create(self, vals_list):
+        """A new quotation comes with its lines: the lock is for changes once it exists (the
+        records returned without the context, so later changes are checked)"""
+        orders = super(PurchaseOrder, self.with_context(vb_allow_vendor_edit=True)).create(vals_list)
+        return orders.with_env(self.env)
+
     @api.depends('vb_quotation_pdf_ids')
     def _compute_vb_quotation_pdf_count(self):
         for order in self:

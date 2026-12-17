@@ -72,6 +72,13 @@ class PurchaseOrder(models.Model):
             else:
                 order.message_post(body=self.env._(
                     "PO approval is on, but no PO Approval Step is configured: confirmed without approval."))
+        # PO approval off, though steps are configured: said on the order (no approval asked)
+        unapproved = (self - waiting).filtered(lambda o: o.state in ('draft', 'sent') and not o.company_id.po_approval_enabled)
+        if unapproved and self.env['procurement.approval.step']._steps('po', unapproved[0].company_id):
+            for order in unapproved:
+                order.message_post(body=self.env._(
+                    "PO approval is off (Settings > Procurement > PO approval): confirmed without the PO "
+                    "Approval Steps."))
         return super(PurchaseOrder, self - waiting).button_confirm()
 
     def action_send_for_approval(self):
