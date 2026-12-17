@@ -128,11 +128,9 @@ An Odoo 20 Enterprise demo for **Standard Group**, a Bangladesh corrugated carto
   Documents button; the middle steps of a multi-step route through the move chain (20.0.1.1.0). A dependency of `standard_group_demo` (20.0.2.42.0). Its README.
 - `portal_fit_to_screen/` (20.0.1.0.0, its README): Fit to screen / Normal width toggle on every
   portal page, header and footer included; depends on `portal` only, a dependency of VendorBid.
-- `standardmh_theme/` (20.0.1.0.0, its README): StandardMH's colours (red #D02D1A, black
-  #131313). Backend: brand/action SCSS variables prepended to `web._assets_primary_variables`,
-  dark mode too. Website/portal: the website colours set on install (`user_color_palette.scss`
-  customisation; a named palette in `$o-color-palettes` compiled to transparent, so not used);
-  `portal.scss` on `/my` pages. A dependency of `standard_group_demo` (20.0.2.69.0).
+- `standardmh_theme` was tried and removed (2026-12-17, the user preferred Odoo's colours):
+  standard_group_demo 20.0.2.70.0 post-migrate resets the website colours it set and marks it
+  uninstalled. Don't bring a colour theme back unless asked.
 - PO form (VendorBid 20.0.1.52.0): an LC & Import tab (`vb_lc_group` / `vb_shipment_group`:
   LC type/tenor, supplier PI, Incoterm moved from Other Info, port of loading, C&F agent, claim
   tolerance); the requisition is a smart button.

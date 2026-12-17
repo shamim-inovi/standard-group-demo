@@ -10,6 +10,21 @@ Odoo's sample). They are in `img/<date>/`.
 
 ---
 
+## 2026-12-17 (4): theme removed (standard_group_demo 20.0.2.70.0)
+
+The colours were better before, so the StandardMH theme of (3) is removed: the module
+`standardmh_theme` is gone and `standard_group_demo` no longer depends on it. Where it was
+installed, the update of `standard_group_demo` resets the website colours it had set, back to the
+website's default ones, and marks the module uninstalled. The backend, the website and the
+portal are back to Odoo's colours. The PO form changes of (3) (LC & Import tab, Requisition smart
+button) stay.
+
+Checked on the work database: after `-u standard_group_demo` the module is uninstalled, the
+colour customisation is gone, and the compiled website and backend styles use Odoo's purple
+(#714B67) again, with no red.
+
+---
+
 ## 2026-12-17 (3): StandardMH theme, PO form LC & Import tab (standardmh_theme 20.0.1.0.0, VendorBid 20.0.1.52.0)
 
 ### StandardMH theme (new module `standardmh_theme`)
