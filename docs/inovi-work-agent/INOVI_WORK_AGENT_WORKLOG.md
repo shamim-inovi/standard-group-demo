@@ -10,6 +10,28 @@ Odoo's sample). They are in `img/<date>/`.
 
 ---
 
+## 2026-12-17 (15): supplier's Purchase Orders list, filter by bill status and totals (standard_group_demo 20.0.2.74.0)
+
+On the portal's **Purchase Orders** list (`/my/purchase`):
+
+- **Filter By** also has **Waiting for Bill**, **Fully Billed** and **Nothing to Bill**, next to
+  All, Cancelled and Purchase Order.
+- A billed order shows a **Fully Billed** badge, next to *Waiting for Bill* and *Cancelled*.
+- At the bottom, the **total of the orders shown**, one line per currency. Cancelled orders are
+  not counted, unless only cancelled orders are shown.
+
+![Bill status filter and totals](img/2026-12-17/52_po_list_bill_filter_total.png)
+
+A temporary HttpCase on a throw-away database with all of `standard_group_demo` checked:
+
+- each filter shows the right orders;
+- the totals are 100 + 200 BDT plus 50 USD, with the cancelled 400 not counted;
+- the cancelled total shows when only cancelled orders are shown.
+
+It was then deleted. The work database was upgraded with `-u standard_group_demo`.
+
+---
+
 ## 2026-12-17 (14): Accept asks first (VendorBid 20.0.1.65.0)
 
 Like Recommend, the manager's **Accept** now asks for confirmation: *Accept the selected

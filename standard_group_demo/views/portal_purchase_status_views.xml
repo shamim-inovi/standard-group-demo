@@ -122,4 +122,28 @@
             </div>
         </div>
     </template>
+    <!-- The supplier's Purchase Orders list: a Fully Billed badge too (Filter By the bill status:
+         controllers/portal_purchase.py), and the total of the orders shown, per currency (the
+         cancelled ones not counted, unless only cancelled orders are shown) -->
+    <template id="portal_my_purchase_orders_sg" name="Purchase Orders: bill status, total"
+              inherit_id="purchase.portal_my_purchase_orders">
+        <xpath expr="//td[@id='order_badge']" position="inside">
+            <span t-if="order.state == 'purchase' and order.invoice_status == 'invoiced'" class="badge rounded-pill text-bg-success">
+                <i class="oi oi-fw" data-icon="check" role="img" aria-label="Fully Billed" title="Fully Billed"/><span class="d-none d-md-inline"> Fully Billed</span>
+            </span>
+        </xpath>
+        <xpath expr="//t[@t-foreach='orders']" position="after">
+            <t t-set="sg_counted" t-value="orders.filtered(lambda o: o.state != 'cancel') or orders"/>
+            <tfoot class="o_sg_po_list_total">
+                <tr t-foreach="sg_counted.grouped('currency_id').items()" t-as="sg_group" class="fw-bold">
+                    <td colspan="3">
+                        Total of <t t-out="len(sg_group[1])"/> order(s) shown<t t-if="len(sg_counted.currency_id) &gt; 1"> in <t t-out="sg_group[0].name"/></t>
+                        <span t-if="sg_counted != orders" class="fw-normal text-muted small">(cancelled ones not counted)</span>
+                    </td>
+                    <td class="text-end" t-out="sum(sg_group[1].mapped('amount_total'))"
+                        t-options="{'widget': 'monetary', 'display_currency': sg_group[0]}"/>
+                </tr>
+            </tfoot>
+        </xpath>
+    </template>
 </odoo>
