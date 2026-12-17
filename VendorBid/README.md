@@ -194,6 +194,20 @@ After the containers are running, follow these steps to complete the Odoo config
 - Established core dependencies including wkhtml2pdf, Pydantic 2, and Pydantic email validator.
 - Licensed under GNU LGPL-3.0.
 
+## Changes 20.0.1.60.0 (after the recommendation: Recommended button, CS of the recommended)
+
+- Once the requisition is recommended (Recommendation, Accepted) the quotations list has no
+  *Recommend* button: `action_view_all_rfq` puts `vb_recommended` in the context, and the button
+  reads `context.get('vb_recommended')`.
+- A **Recommended** smart button on the requisition (`vb_recommended_count`,
+  `action_view_recommended`) lists the recommended quotations only, to compare, print their CS
+  and accept one.
+- The **Comparative Statement** shows recommended quotations only. Selecting a quotation that is
+  not recommended and printing the CS is refused, and the message names it. The requisition's
+  CS button and its AI summary take the recommended quotations (`_cs_quotations`).
+- Tests: `test_procurement_rules.test_recommended_only_after_recommending` and
+  `test_cs_approval.test_recommended_only`. The CS tests recommend two quotations.
+
 ## Changes 20.0.1.59.0 (score before recommending)
 
 - *Recommend* in the requisition's quotations is refused while one of the selected quotations has

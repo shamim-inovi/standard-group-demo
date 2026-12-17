@@ -10,6 +10,29 @@ Odoo's sample). They are in `img/<date>/`.
 
 ---
 
+## 2026-12-17 (10): after the recommendation, the Recommended button and a CS of the recommended (VendorBid 20.0.1.60.0)
+
+- Once the quotations are recommended, the requisition's quotations list **no longer shows
+  Recommend**.
+- A new **Recommended** smart button on the requisition lists only the recommended quotations.
+  From there you compare them, print the CS and accept one.
+- The **Comparative Statement** shows recommended quotations only. Select a quotation that is not
+  recommended and print the CS, and you get an error naming it. The requisition's own CS button
+  (and its AI summary) uses the recommended quotations.
+
+![The Recommended smart button](img/2026-12-17/43_recommended_smart_button.png)
+
+![No Recommend any more; a CS with a non-recommended quotation refused](img/2026-12-17/44_cs_recommended_only.png)
+
+![The recommended quotations](img/2026-12-17/45_recommended_list.png)
+
+Tests: all 30 VendorBid tests pass on a throw-away database, with two new ones for these rules.
+The CS approval tests now recommend two quotations and print their CS. The screenshots above
+come from a temporary HttpCase, deleted afterwards. The work database was upgraded with
+`-u VendorBid`.
+
+---
+
 ## 2026-12-17 (9): score before recommending (VendorBid 20.0.1.59.0)
 
 In the requisition's quotations the officer must **score each quotation (Your score) before

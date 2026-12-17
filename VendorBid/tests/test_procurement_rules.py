@@ -41,6 +41,27 @@ class TestProcurementRules(TestVendorNotifications):
         self.assertEqual(rfp.state, 'recommendation')
         self.assertTrue(first.recommended and second.recommended)
 
+    def test_recommended_only_after_recommending(self):
+        """Once recommended: no Recommend button, a Recommended smart button lists those only,
+        and the CS takes the recommended quotations only"""
+        rfp = self._approved_rfp()
+        first = self._quote(rfp, self.vendors[0], 90)
+        second = self._quote(rfp, self.vendors[1], 95)
+        self.assertFalse(rfp.action_view_all_rfq()['context']['vb_recommended'])
+        self.assertEqual(rfp.vb_recommended_count, 0)
+        first.sudo().score = 8
+        first.with_user(self.officer).action_recommend_quotations()
+        self.assertTrue(rfp.action_view_all_rfq()['context']['vb_recommended'], "Recommend hidden")
+        self.assertEqual(rfp.vb_recommended_count, 1)
+        action = rfp.action_view_recommended()
+        self.assertEqual(self.env['purchase.order'].search(action['domain']), first)
+        self.assertTrue(action['context']['vb_recommended'])
+        # the CS: a non-recommended quotation selected is refused, named
+        with self.assertRaises(UserError) as error:
+            (first | second).with_user(self.officer).action_print_comparative_statement()
+        self.assertIn(second.name, str(error.exception))
+        self.assertEqual(rfp._cs_quotations(), first, "the requisition's CS: the recommended ones")
+
     def test_not_l1_needs_a_reason(self):
         rfp = self._approved_rfp()
         cheap = self._quote(rfp, self.vendors[0], 90)

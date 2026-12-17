@@ -145,7 +145,10 @@ An Odoo 20 Enterprise demo for **Standard Group**, a Bangladesh corrugated carto
   in the form, refused in write/create/unlink unless superuser (portal, demo) or
   `vb_allow_vendor_edit` (manager's Choose / Clear, noted in the chatter). Compare shows the
   quotations' Incoterm / LC type / payment terms (stored related fields on the lines, 20.0.1.57.0).
-  Portal delivery date <= the requisition's required date (20.0.1.56.0).
+  Portal delivery date <= the requisition's required date (20.0.1.56.0). Recommend needs the
+  officer's score on each selected quotation (20.0.1.59.0); once recommended no Recommend button
+  (context `vb_recommended`), a Recommended smart button, and the CS of recommended quotations
+  only (20.0.1.60.0).
 - `standardmh_theme` was tried and removed (2026-12-17, the user preferred Odoo's colours):
   standard_group_demo 20.0.2.70.0 post-migrate resets the website colours it set and marks it
   uninstalled. Don't bring a colour theme back unless asked.

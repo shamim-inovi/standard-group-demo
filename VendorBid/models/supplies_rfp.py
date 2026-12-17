@@ -76,6 +76,7 @@ class SuppliesRfp(models.Model):
     # the Comparative Statement's AI summary (Odoo AI), generated on demand, editable, printed on the CS
     cs_ids = fields.One2many('supplies.cs', 'rfp_id', string='Comparative Statements')
     cs_count = fields.Integer(compute='_compute_cs_count', string='CS')
+    vb_recommended_count = fields.Integer(compute='_compute_vb_recommended_count', string='Recommended')
     cs_ai_summary = fields.Html(string='AI Summary', copy=False, sanitize=True)
     cs_ai_summary_date = fields.Datetime(string='AI Summary Generated On', readonly=True, copy=False)
 
@@ -180,8 +181,22 @@ class SuppliesRfp(models.Model):
             'views': [(self.env.ref('VendorBid.view_requisition_quotation_list').id, 'list'), (False, 'form')],
             'search_view_id': [self.env.ref('VendorBid.view_requisition_quotation_search').id],
             'domain': [('rfp_id', '=', self.id), ('vb_vendor_confirmed', '=', True)],
-            'context': {'create': False, 'delete': False},
+            # recommended already: no Recommend button (the list's header reads the context)
+            'context': {'create': False, 'delete': False, 'vb_recommended': self.state in ('recommendation', 'accepted')},
         }
+
+    def action_view_recommended(self):
+        """The recommended quotations only (smart button): compare them, print their CS, accept one"""
+        action = self.action_view_all_rfq()
+        action['name'] = f'Recommended quotations for {self.rfp_number}'
+        action['domain'] = [('rfp_id', '=', self.id), ('recommended', '=', True)]
+        action['context'] = dict(action['context'], vb_recommended=True)
+        return action
+
+    @api.depends('rfq_ids.recommended')
+    def _compute_vb_recommended_count(self):
+        for rfp in self:
+            rfp.vb_recommended_count = len(rfp.rfq_ids.filtered('recommended'))
 
     @api.depends('product_line_ids', 'product_line_ids.subtotal_price')
     def _compute_total_amount(self):
@@ -527,9 +542,8 @@ class SuppliesRfp(models.Model):
 
     def action_print_comparative_statement(self):
         """
-        Comparative Statement (CS) of the requisition's quotations, to sign: once quotations are
-        recommended. After acceptance it shows every quotation (the others are cancelled then),
-        before only the ones still open.
+        Comparative Statement (CS) of the requisition's recommended quotations, to sign: once
+        quotations are recommended.
         """
         return self._cs_quotations().action_print_comparative_statement()
 
@@ -552,12 +566,15 @@ class SuppliesRfp(models.Model):
         return cs.action_download()
 
     def _cs_quotations(self):
-        """The quotations on the CS: all once accepted (the others are cancelled then), else the open ones"""
+        """The quotations on the CS: the recommended ones (the accepted one among them)"""
         self.ensure_one()
-        quotations = self.rfq_ids if self.state == 'accepted' else \
-            self.rfq_ids.filtered(lambda q: q.state != 'cancel')
+        quotations = self.rfq_ids.filtered('recommended')
+        if self.state != 'accepted':
+            quotations = quotations.filtered(lambda q: q.state != 'cancel')
         if not quotations:
-            raise UserError(f"No quotation received for {self.rfp_number} yet.")
+            raise UserError(self.env._(
+                "No recommended quotation on %s yet: the Comparative Statement shows the recommended "
+                "quotations. Recommend them first.", self.rfp_number))
         return quotations
 
     def action_generate_cs_ai_summary(self):

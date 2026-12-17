@@ -183,6 +183,13 @@ class PurchaseOrder(models.Model):
         approval: the approved CS, the accepted quotation marked Approved."""
         self._get_comparative_statement()  # refuses quotations of several requisitions
         rfp = self.rfp_id
+        # the CS compares the recommended quotations only
+        not_recommended = self.filtered(lambda o: o.rfp_id and not o.recommended)
+        if not_recommended:
+            raise UserError(_(
+                "The Comparative Statement shows recommended quotations only. Not recommended: %(orders)s. "
+                "Select the recommended ones (the Recommended button of the requisition).",
+                orders=', '.join(not_recommended.mapped(lambda o: f"{o.name} ({o.partner_id.name})"))))
         if len(rfp) != 1:
             return self.env.ref('VendorBid.action_report_comparative_statement').report_action(self)
         rfp._check_cs_printable()

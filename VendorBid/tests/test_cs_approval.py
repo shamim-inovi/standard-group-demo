@@ -48,9 +48,11 @@ class TestCsApproval(TransactionCase):
 
     def setUp(self):
         super().setUp()
-        # the officer recommends the cheapest: the CS can be printed from then on
-        self.orders[0].sudo().score = 8  # scored before recommending
-        self.orders[0].action_recommend_quotations()
+        # the officer recommends the two cheapest: their CS can be printed from then on (the CS
+        # shows the recommended quotations only)
+        self.recommended = self.orders[:2]
+        self.recommended.sudo().score = 8  # scored before recommending
+        self.recommended.action_recommend_quotations()
 
     def _print(self, orders):
         action = orders.action_print_comparative_statement()
@@ -96,15 +98,20 @@ class TestCsApproval(TransactionCase):
         with self.assertRaises(UserError):
             self.orders[2]._check_cs_approved()
 
+    def test_recommended_only(self):
+        with self.assertRaisesRegex(UserError, self.orders[2].name):
+            self._print(self.orders)
+        self.assertEqual(self.rfp._cs_quotations(), self.recommended)
+
     def test_prepared_signature(self):
         self.env.user.cs_signature = PNG
-        cs = self._print(self.orders)
+        cs = self._print(self.recommended)
         self.assertTrue(cs.prepared_signature)
         # the user's own field: they can write it
         self.checker.with_user(self.checker).write({'cs_signature': PNG})
 
     def test_reject(self):
-        cs = self._print(self.orders)
+        cs = self._print(self.recommended)
         wizard = self.env['supplies.cs.reject.wizard'].with_user(self.checker).create(
             {'cs_id': cs.id, 'reason': 'Prices of Mill 2 to check'})
         wizard.action_reject()
@@ -122,7 +129,7 @@ class TestCsApproval(TransactionCase):
         self.orders[1].sudo().score = 8  # scored before recommending
         self.orders[1].action_recommend_quotations()
         self.assertEqual(self.orders.filtered('recommended'), self.orders[1])
-        self.assertEqual(self._print(self.orders).version, 2)
+        self.assertEqual(self._print(self.orders[1]).version, 2)
 
     def test_print_after_recommendation_only(self):
         rfp = self.env['supplies.rfp'].create({
@@ -147,7 +154,7 @@ class TestCsApproval(TransactionCase):
             self.orders[1].action_recommend_quotations()
 
     def test_accepted_no_new_approval(self):
-        cs = self._print(self.orders)
+        cs = self._print(self.recommended)
         cs.with_user(self.checker).action_approve()
         cs.with_user(self.head).action_approve()
         self.assertEqual(cs.state, 'approved')
@@ -163,6 +170,6 @@ class TestCsApproval(TransactionCase):
 
     def test_no_step(self):
         self.Step.search([]).active = False
-        cs = self._print(self.orders)
+        cs = self._print(self.recommended)
         self.assertEqual(cs.state, 'approved')
         self.orders[0]._check_cs_approved()  # no approval configured: no CS needed
