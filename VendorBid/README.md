@@ -194,6 +194,23 @@ After the containers are running, follow these steps to complete the Odoo config
 - Established core dependencies including wkhtml2pdf, Pydantic 2, and Pydantic email validator.
 - Licensed under GNU LGPL-3.0.
 
+## Changes 20.0.1.62.0 (CS: Print menu, Actions > Send CS for Approval)
+
+- **Print > Comparative Statement**: the PDF of the selected quotations, nothing kept nor sent
+  for approval (`action_vb_print_cs`, server action `action_server_print_cs_pdf`, binding
+  `report`). Once accepted it gives the approved CS.
+- **Actions > Send CS for Approval** (was *Comparative Statement (CS)*): the CS kept as a version
+  of the requisition's CS and sent to the CS approval steps, its PDF downloaded
+  (`action_print_comparative_statement`). The quotations list has no *Comparative Statement*
+  button any more. The requisition's own CS button does what Send CS for Approval does.
+- Both: recommended quotations of one requisition only (`_vb_check_cs_quotations`), for
+  Procurement Officers and Managers (`group_ids`).
+
+## Changes 20.0.1.61.0 (Recommend asks first)
+
+- *Recommend* asks for confirmation first: once recommended, quotations cannot be added to or
+  removed from the recommendation, and it goes straight to the approval process.
+
 ## Changes 20.0.1.60.0 (after the recommendation: Recommended button, CS of the recommended)
 
 - Once the requisition is recommended (Recommendation, Accepted) the quotations list has no

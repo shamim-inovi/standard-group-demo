@@ -177,25 +177,41 @@ class PurchaseOrder(models.Model):
         return action
 
     def action_print_comparative_statement(self):
-        """The Comparative Statement (CS) of the selected quotations, kept on the requisition, once
+        """Actions > Send CS for Approval (and the requisition's button): the Comparative Statement
+        (CS) of the selected quotations, kept on the requisition, once
         quotations are recommended: a new version (its PDF, sent for approval) unless the latest
         one has the same quotations, unchanged since. After the acceptance no new version and no
         approval: the approved CS, the accepted quotation marked Approved."""
-        self._get_comparative_statement()  # refuses quotations of several requisitions
+        self._vb_check_cs_quotations()
         rfp = self.rfp_id
-        # the CS compares the recommended quotations only
-        not_recommended = self.filtered(lambda o: o.rfp_id and not o.recommended)
-        if not_recommended:
-            raise UserError(_(
-                "The Comparative Statement shows recommended quotations only. Not recommended: %(orders)s. "
-                "Select the recommended ones (the Recommended button of the requisition).",
-                orders=', '.join(not_recommended.mapped(lambda o: f"{o.name} ({o.partner_id.name})"))))
         if len(rfp) != 1:
             return self.env.ref('VendorBid.action_report_comparative_statement').report_action(self)
         rfp._check_cs_printable()
         if rfp.state == 'accepted':
             return rfp._print_accepted_cs()
         return self.env['supplies.cs']._for_quotations(self).action_download()
+
+    def _vb_check_cs_quotations(self):
+        """The CS: quotations of one requisition (checked by the CS values), recommended ones only"""
+        self._get_comparative_statement()  # refuses quotations of several requisitions
+        not_recommended = self.filtered(lambda o: o.rfp_id and not o.recommended)
+        if not_recommended:
+            raise UserError(_(
+                "The Comparative Statement shows recommended quotations only. Not recommended: %(orders)s. "
+                "Select the recommended ones (the Recommended button of the requisition).",
+                orders=', '.join(not_recommended.mapped(lambda o: f"{o.name} ({o.partner_id.name})"))))
+
+    def action_vb_print_cs(self):
+        """Print > Comparative Statement: the PDF of the selected recommended quotations, nothing kept
+        nor sent for approval (Actions > Send CS for Approval does). Once accepted: the approved CS."""
+        self._vb_check_cs_quotations()
+        rfp = self.rfp_id
+        if len(rfp) == 1:
+            rfp._check_cs_printable()
+            if rfp.state == 'accepted':
+                return rfp._print_accepted_cs()
+        # its own layout (web.basic_layout): no document layout to configure first
+        return self.env.ref('VendorBid.action_report_comparative_statement').report_action(self, config=False)
 
     def _check_cs_approved(self):
         """With CS approval steps configured, a quotation is accepted on an approved CS that

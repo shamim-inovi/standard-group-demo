@@ -10,6 +10,43 @@ Odoo's sample). They are in `img/<date>/`.
 
 ---
 
+## 2026-12-17 (12): CS in the Print menu, Send CS for Approval in Actions (VendorBid 20.0.1.62.0)
+
+In the requisition's (recommended) quotations, select the quotations, then:
+
+- **Print > Comparative Statement**: only the PDF. No CS version is kept and nothing goes for
+  approval, so it works as a preview. After acceptance it gives the approved CS.
+- **Actions > Send CS for Approval**: keeps the CS as a version of the requisition's CS (v1,
+  v2…), sends it to the CS approval steps and downloads its PDF. This replaces *Comparative
+  Statement (CS)*, which is gone from Actions.
+- The list's separate *Comparative Statement* button is removed: it did what Send CS for Approval
+  does.
+- Both take recommended quotations only, and only Procurement Officers and Managers see them.
+
+![Print > Comparative Statement](img/2026-12-17/47_print_menu_cs.png)
+
+![Actions > Send CS for Approval](img/2026-12-17/48_actions_send_cs.png)
+
+Tests: all VendorBid tests pass on a throw-away database. A new test checks that the Print item
+keeps no version and refuses non-recommended quotations, and that Send for Approval makes a
+version awaiting approval. The screenshots come from a temporary HttpCase, deleted afterwards.
+The work database was upgraded with `-u VendorBid`.
+
+---
+
+## 2026-12-17 (11): Recommend asks first (VendorBid 20.0.1.61.0)
+
+Pressing **Recommend** now asks for confirmation: *Once recommended, you cannot add or remove
+quotations from the recommendation: it goes straight to the approval process. Recommend the
+selected quotations?* **Ok** recommends; **Discard** leaves everything as it was.
+
+![Recommend: the confirmation](img/2026-12-17/46_recommend_confirm.png)
+
+Checked on a throw-away database with a temporary HttpCase, deleted afterwards: the dialog shows,
+and nothing is recommended before Ok. The work database was upgraded with `-u VendorBid`.
+
+---
+
 ## 2026-12-17 (10): after the recommendation, the Recommended button and a CS of the recommended (VendorBid 20.0.1.60.0)
 
 - Once the quotations are recommended, the requisition's quotations list **no longer shows

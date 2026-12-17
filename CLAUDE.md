@@ -148,7 +148,9 @@ An Odoo 20 Enterprise demo for **Standard Group**, a Bangladesh corrugated carto
   Portal delivery date <= the requisition's required date (20.0.1.56.0). Recommend needs the
   officer's score on each selected quotation (20.0.1.59.0); once recommended no Recommend button
   (context `vb_recommended`), a Recommended smart button, and the CS of recommended quotations
-  only (20.0.1.60.0).
+  only (20.0.1.60.0). Recommend asks for confirmation (20.0.1.61.0). CS: Print > Comparative
+  Statement = the PDF only (`action_vb_print_cs`); Actions > Send CS for Approval = version +
+  approval (20.0.1.62.0); no CS button on the quotations list.
 - `standardmh_theme` was tried and removed (2026-12-17, the user preferred Odoo's colours):
   standard_group_demo 20.0.2.70.0 post-migrate resets the website colours it set and marks it
   uninstalled. Don't bring a colour theme back unless asked.

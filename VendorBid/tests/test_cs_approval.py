@@ -98,6 +98,20 @@ class TestCsApproval(TransactionCase):
         with self.assertRaises(UserError):
             self.orders[2]._check_cs_approved()
 
+    def test_print_menu_and_send_for_approval(self):
+        """Print > Comparative Statement: the PDF only (no version, no approval); Actions > Send CS
+        for Approval: a version sent to the steps. Both: recommended quotations only"""
+        action = self.recommended.action_vb_print_cs()
+        self.assertEqual(action['type'], 'ir.actions.report')
+        self.assertFalse(self.rfp.cs_ids, "printing keeps no version")
+        with self.assertRaisesRegex(UserError, self.orders[2].name):
+            self.orders.action_vb_print_cs()
+        server = self.env.ref('VendorBid.action_server_print_cs')
+        self.assertEqual((server.name, server.binding_type), ('Send CS for Approval', 'action'))
+        self.assertEqual(self.env.ref('VendorBid.action_server_print_cs_pdf').binding_type, 'report')
+        cs = self._print(self.recommended)
+        self.assertEqual(cs.state, 'to_approve')
+
     def test_recommended_only(self):
         with self.assertRaisesRegex(UserError, self.orders[2].name):
             self._print(self.orders)
