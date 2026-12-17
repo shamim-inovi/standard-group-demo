@@ -126,6 +126,8 @@ An Odoo 20 Enterprise demo for **Standard Group**, a Bangladesh corrugated carto
   (`ir.attachment` create/write, `account.move` write for the main attachment that
   `documents_account` files in the journal folder). Folder made with the first file or the order's
   Documents button; the middle steps of a multi-step route through the move chain (20.0.1.1.0). A dependency of `standard_group_demo` (20.0.2.42.0). Its README.
+- `portal_fit_to_screen/` (20.0.1.0.0, its README): Fit to screen / Normal width toggle on every
+  portal page, header and footer included; depends on `portal` only, a dependency of VendorBid.
 - `requirements.txt`: pydantic, email-validator (Odoo.sh installs them).
 
 ## Environments
@@ -223,8 +225,9 @@ Open points and ideas:
   one. With steps configured, Accept needs an approved CS including the quotation.
   Vendor Edit (VendorBid 20.0.1.50.0): Edit on a sent quotation takes it back to the vendor's draft
   (`_vb_vendor_withdraw`), off the requisition and Purchase > RFQs (`purchase.purchase_rfq` domain
-  `vb_vendor_confirmed`) until sent again; vendor PDFs = PO smart button; Vendor Questions = a
-  requisition tab; Fit to screen on every portal page (`portal_fit.js`, header/footer too).
+  `vb_vendor_confirmed`) until sent again; vendor PDFs = PO smart button; vendor questions only in the requisition's
+  chatter (the tab removed in 20.0.1.51.0). Fit to screen on every portal page (header/footer
+  too): its own module `portal_fit_to_screen` (depends on `portal` only; VendorBid depends on it).
   Order (VendorBid 20.0.1.39.0): recommend first (again = "already recommended"), then print the
   CS (hidden before), approval; a rejected CS = requisition back to Closed, recommendation undone,
   "Recommend again" activity; after Accept no new version, the approved CS reprinted with the

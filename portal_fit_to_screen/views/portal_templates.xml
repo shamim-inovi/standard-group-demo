@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- The choice is applied before the page shows (the html class o_portal_fit), so the page
+         does not jump; the toggle itself is added by portal_fit.js. Header, page and footer widen. -->
+    <template id="portal_fit_layout" name="Portal: fit to screen" inherit_id="portal.frontend_layout">
+        <xpath expr="//div[@id='wrapwrap']/header" position="before">
+            <t t-if="is_portal">
+                <script>if (localStorage.getItem('portal_fit_to_screen') === '1') { document.documentElement.classList.add('o_portal_fit'); }</script>
+                <style>
+                    html.o_portal_fit #wrapwrap.o_portal .container { max-width: none; padding-left: 1.5rem; padding-right: 1.5rem; }
+                    html.o_portal_fit #wrapwrap.o_portal .container .container { padding-left: 0; padding-right: 0; }
+                </style>
+            </t>
+        </xpath>
+    </template>
+</odoo>

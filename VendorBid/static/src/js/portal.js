@@ -350,9 +350,9 @@ document.addEventListener('DOMContentLoaded', function () {
         layoutRows();
         reset.hidden = true;
     });
-    // Normal width or Fit to screen: the toggle of every portal page (portal_fit.js, its CSS in
-    // VendorBid.vb_portal_fit_layout); the blocks laid out again for the new width
-    document.addEventListener('vb:fit', () => layoutRows());
+    // Normal width or Fit to screen: the toggle of every portal page (module
+    // portal_fit_to_screen); the blocks laid out again for the new width
+    document.addEventListener('portal_fit:change', () => layoutRows());
     const toolbar = document.createElement('div');
     toolbar.className = 'o_vb_toolbar';
     toolbar.append(reset);

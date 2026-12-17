@@ -870,7 +870,7 @@
         <t t-if="not rfp" t-call="http_routing.404"/>
         <t t-if="rfp" t-call="portal.portal_layout">
             <!-- not in an asset bundle: the ?v= makes browsers and the CDN load a changed file (bump it with the file) -->
-            <script src="/VendorBid/static/src/js/portal.js?v=20.0.1.50.0" defer=""/>
+            <script src="/VendorBid/static/src/js/portal.js?v=20.0.1.51.0" defer=""/>
             <t t-set="symbol" t-value="(quote_currency or rfp.currency_id).symbol"/>
             <t t-call="VendorBid.vb_portal_quotation_style"/>
             <div class="container mb-5 o_vb_fb">
@@ -1458,7 +1458,7 @@
                 'draft': ('Submitted', 'info'), 'sent': ('Submitted', 'info'), 'to approve': ('Under review', 'warning'),
                 'purchase': ('Accepted', 'success'), 'cancel': ('Not selected', 'secondary'),
             }.get(rfq.state, (rfq.state, 'secondary'))"/>
-            <script src="/VendorBid/static/src/js/portal.js?v=20.0.1.50.0" defer=""/>
+            <script src="/VendorBid/static/src/js/portal.js?v=20.0.1.51.0" defer=""/>
             <t t-call="VendorBid.vb_portal_quotation_style"/>
             <div class="container mb-5 o_vb_fb">
                 <!-- Header -->
@@ -2004,17 +2004,4 @@
     </template>
 
 
-    <!-- Fit to screen on every portal page (portal_fit.js adds the toggle): the choice is applied
-         before the page shows, so it does not jump; header, page and footer all widen -->
-    <template id="vb_portal_fit_layout" name="Portal: fit to screen" inherit_id="portal.frontend_layout">
-        <xpath expr="//div[@id='wrapwrap']/header" position="before">
-            <t t-if="is_portal">
-                <script>if (localStorage.getItem('vb_layout:fit') === '1') { document.documentElement.classList.add('o_vb_fit'); }</script>
-                <style>
-                    html.o_vb_fit #wrapwrap.o_portal .container { max-width: none; padding-left: 1.5rem; padding-right: 1.5rem; }
-                    html.o_vb_fit #wrapwrap.o_portal .container .container { padding-left: 0; padding-right: 0; }
-                </style>
-            </t>
-        </xpath>
-    </template>
 </odoo>

@@ -229,26 +229,11 @@ class PurchaseOrder(models.Model):
 class SuppliesRfp(models.Model):
     _inherit = 'supplies.rfp'
 
-    vb_question_message_ids = fields.Many2many(
-        'mail.message', string='Vendor Questions', compute='_compute_vb_question_message_ids',
-        help="What the vendors wrote on their quotations (their drafts too), the latest first")
-
     def _vb_questioned_quotations(self):
         """The quotations (the vendors' drafts too) whose vendor wrote to the procurement team"""
         self.ensure_one()
         return self.env['purchase.order'].sudo().search(
             [('rfp_id', '=', self.id), ('vb_has_questions', '=', True), ('state', '!=', 'cancel')])
-
-    def _compute_vb_question_message_ids(self):
-        for rfp in self:
-            messages = self.env['mail.message']
-            if rfp.id:
-                for order in rfp._vb_questioned_quotations():
-                    vendor = order.partner_id.commercial_partner_id
-                    messages |= order.message_ids.filtered(
-                        lambda m: m.message_type == 'comment' and m.author_id
-                        and m.author_id.commercial_partner_id == vendor)
-            rfp.vb_question_message_ids = messages.sorted('id', reverse=True)
 
     def message_post(self, **kwargs):
         """An answer sent from the requisition (Send message, not Log note) goes to the vendor who

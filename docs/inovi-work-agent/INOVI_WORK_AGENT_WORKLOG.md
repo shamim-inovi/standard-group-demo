@@ -10,6 +10,38 @@ Odoo's sample). They are in `img/<date>/`.
 
 ---
 
+## 2026-12-17 (2): questions tab removed, Fit to screen as its own module (VendorBid 20.0.1.51.0, portal_fit_to_screen 20.0.1.0.0)
+
+### What changed
+
+- The requisition's **Vendor Questions** tab (added in 20.0.1.50.0) is removed: the vendor's
+  questions and the team's answers are already in the requisition's chatter. Answer there with
+  *Send message*, as before.
+- **Fit to screen / Normal width** is now its own module, `portal_fit_to_screen`. It depends on
+  `portal` only, so it works on any portal page, with VendorBid or without. VendorBid depends on it,
+  so the update installs it. It works as before: the toggle is in the breadcrumb's row, the
+  header, page and footer widen, and the choice is kept in the browser. The saved choice starts
+  again at Normal width, because the browser keeps it under a new name.
+
+![Requisition, fit to screen (from the new module)](img/2026-12-17/15_requisition_fit_module.png)
+
+![Addresses, fit to screen](img/2026-12-17/16_addresses_fit_module.png)
+
+The requisition: no Vendor Questions tab, the question in the chatter.
+
+![Requisition without the tab](img/2026-12-17/17_requisition_no_questions_tab.png)
+
+### Tests
+
+A fresh install on a throw-away database (`vb_test_work`) installs `portal_fit_to_screen` with
+VendorBid. A temporary HttpCase checks the toggle, the `portal_fit:change` event, and that the
+header and footer reach the full width. It also checks that the requisition form has no
+questions tab. It passed and was then deleted. On the work database, `-u VendorBid` installed
+the new module, ran the pre-migration (the tab's view is removed first, else the update fails)
+and removed the old template.
+
+---
+
 ## 2026-12-17: vendor Edit takes a quotation back, PO PDFs, questions tab, full width portal (VendorBid 20.0.1.50.0)
 
 ### What changed
@@ -21,7 +53,7 @@ Odoo's sample). They are in `img/<date>/`.
 - **Vendor's PDFs**: a smart button on the PO, no longer a field inside the form. The PDFs are
   the PO's attachments, so they are filed in the order's Documents folder (Purchase Orders / P000xx).
 - **Vendor Questions**: a tab on the requisition (date, vendor, quotation, question) instead of
-  a smart button. Answer from the chatter (Send message) as before.
+  a smart button (removed again the same day: see (2) above). Answer from the chatter (Send message).
 - **PO form**: LC type, LC tenor, lead time, offer validity, mill, port of loading moved to the
   right column, so both columns are about the same height.
 - **Fit to screen / Normal width** on every portal page (requisitions, quotations, orders,

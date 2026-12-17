@@ -73,29 +73,6 @@
         </field>
     </record>
 
-    <!-- the vendors' questions of a requisition, drafts included -->
-    <record id="view_supplies_rfp_form_vb_questions" model="ir.ui.view">
-        <field name="name">supplies.rfp.form.vb.questions</field>
-        <field name="model">supplies.rfp</field>
-        <field name="inherit_id" ref="VendorBid.view_supplies_rfp_form"/>
-        <field name="arch" type="xml">
-            <!-- a tab, not a smart button: the questions themselves, newest first (20.0.1.50.0) -->
-            <xpath expr="//notebook" position="inside">
-                <page string="Vendor Questions" name="vb_questions" invisible="not vb_question_message_ids">
-                    <field name="vb_question_message_ids" readonly="1">
-                        <list>
-                            <field name="date" string="Asked On"/>
-                            <field name="author_id" string="Vendor"/>
-                            <field name="record_name" string="Quotation"/>
-                            <field name="body" string="Question" widget="html"/>
-                        </list>
-                    </field>
-                    <div class="text-muted small">Answer from the chatter below (Send message): the vendor who asked gets it.</div>
-                </page>
-            </xpath>
-        </field>
-    </record>
-
     <!-- the vendor's quotation PDFs (PO smart button) -->
     <record id="vb_quotation_pdf_view_list" model="ir.ui.view">
         <field name="name">ir.attachment.list.vb.quotation.pdf</field>
