@@ -54,12 +54,6 @@
                             invisible="state not in ('submitted','rejected')"
                     />
 
-                    <!-- demo mode (Settings > Procurement): five vendors' quotations, sent for review -->
-                    <field name="vb_demo_mode" invisible="1"/>
-                    <button name="action_vb_demo_quotations" string="Demo Quotations" type="object" icon="add"
-                            groups="VendorBid.group_supplies_reviewer"
-                            invisible="not vb_demo_mode or state not in ('approved', 'reopened')"
-                            confirm="Make 5 demo vendors' quotations for this requisition, sent for review as from the portal?"/>
                     <!-- Recommend: select quotations in the Quotations smart button -->
                     <button
                             name="action_approve"
@@ -113,6 +107,13 @@
                             confirm="Odoo AI writes a summary of the quotations (Comparative Statement); it replaces the current one. Continue?"
                     />
 
+                    <!-- demo mode (Settings > Procurement): five vendors' quotations, sent for review; the
+                         last button, at the right end of the button bar (static/src/scss/requisition_form.scss) -->
+                    <field name="vb_demo_mode" invisible="1"/>
+                    <button name="action_vb_demo_quotations" string="Demo Quotations" type="object" icon="add"
+                            class="o_vb_demo_btn" groups="VendorBid.group_supplies_reviewer"
+                            invisible="not vb_demo_mode or state not in ('approved', 'reopened')"
+                            confirm="Make 5 demo vendors' quotations for this requisition, sent for review as from the portal?"/>
                 </header>
                 <sheet>
                     <field name="state" invisible="1"/>
@@ -272,7 +273,7 @@
                     <button name="action_recommend_quotations" type="object" string="Recommend"
                             class="btn-primary" groups="VendorBid.group_supplies_reviewer"/>
                     <button name="action_compare_quotations" type="object" string="Compare"
-                            groups="VendorBid.group_supplies_approver"/>
+                            groups="VendorBid.group_supplies_reviewer"/>
                     <button name="action_accept_quotation" type="object" string="Accept"
                             class="btn-primary" groups="VendorBid.group_supplies_approver"/>
                     <button name="action_print_comparative_statement" type="object" string="Comparative Statement"

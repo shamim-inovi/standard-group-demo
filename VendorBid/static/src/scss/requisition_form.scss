@@ -1,0 +1,10 @@
+// The requisition's Demo Quotations button (demo mode): at the right end of the button bar, next to
+// the status bar. Odoo's button bar is as wide as its buttons: it takes the free room when the
+// button is there (an invisible button is not rendered)
+.o_form_statusbar .o_statusbar_buttons:has(.o_vb_demo_btn) {
+    flex-grow: 1;
+}
+.o_form_statusbar .o_statusbar_buttons .o_vb_demo_btn {
+    margin-left: auto;
+    margin-right: .5rem;
+}

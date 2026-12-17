@@ -155,8 +155,9 @@ class PurchaseOrder(models.Model):
 
     def action_compare_quotations(self):
         """
-        Manager, from the requisition's quotations: link the selected ones as alternatives (Odoo
-        Purchase) and compare them line by line, product by product, before accepting one.
+        Procurement Officer or Manager, from the requisition's quotations: link the selected ones as
+        alternatives (Odoo Purchase) and compare them line by line, product by product, before
+        recommending or accepting one.
         """
         if len(self) < 2 or len(self.rfp_id) != 1:
             raise UserError(_("Select at least two quotations of one requisition to compare."))
@@ -164,6 +165,9 @@ class PurchaseOrder(models.Model):
             self.env['purchase.order.group'].sudo().create({'order_ids': [Command.set(self.ids)]})
         action = self[0].action_compare_alternative_lines()
         action['name'] = _("Compare quotations for %s", self.rfp_id.rfp_number)
+        if not self.env.user.has_group('VendorBid.group_supplies_approver'):
+            # an officer compares, a manager decides: no Choose / Clear, no quantities edited
+            action['views'] = [(self.env.ref('VendorBid.purchase_order_line_compare_view_only').id, 'list')]
         return action
 
     def action_print_comparative_statement(self):
@@ -448,6 +452,22 @@ class PurchaseOrder(models.Model):
 
 class PurchaseOrderLine(models.Model):
     _inherit = 'purchase.order.line'
+
+    def _check_vb_compare_rights(self):
+        """Choose / Clear on a requisition's quotations (Compare) change the vendors' quantities:
+        a Procurement Manager's decision, the officer only compares"""
+        if self.order_id.rfp_id and not self.env.su \
+                and not self.env.user.has_group('VendorBid.group_supplies_approver'):
+            raise UserError(_("Only a Procurement Manager chooses among the quotations of a requisition: "
+                              "you can compare them."))
+
+    def action_choose(self):
+        self._check_vb_compare_rights()
+        return super().action_choose()
+
+    def action_clear_quantities(self):
+        self._check_vb_compare_rights()
+        return super().action_clear_quantities()
 
     def _compute_tax_id(self):
         """An import (a vendor abroad): no VAT, so none in the stock's value either"""

@@ -194,6 +194,17 @@ After the containers are running, follow these steps to complete the Odoo config
 - Established core dependencies including wkhtml2pdf, Pydantic 2, and Pydantic email validator.
 - Licensed under GNU LGPL-3.0.
 
+## Changes 20.0.1.54.0 (Demo Quotations on the right, Compare for officers)
+
+- The requisition's **Demo Quotations** button is the last one of the header, at the right end
+  of the button bar, next to the status bar (`static/src/scss/requisition_form.scss`: the bar
+  takes the free room when the button is there).
+- **Compare** (the requisition's quotations, two or more selected) is open to Procurement
+  Officers too, not only to Managers. Since 20.0.1.55.0 officers only view it: their comparison
+  is `purchase_order_line_compare_view_only`, with no *Choose* / *Clear* and no quantities edited.
+  `purchase.order.line.action_choose` and `action_clear_quantities` refuse them on a
+  requisition's quotations. Managers keep Odoo's comparison.
+
 ## Changes 20.0.1.53.0 (demo mode: Demo Quotations)
 
 - **Demo mode** (Settings > Procurement > Demo, per company, `res.company.vb_demo_mode`). Open

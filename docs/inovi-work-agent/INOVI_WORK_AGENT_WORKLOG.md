@@ -10,6 +10,65 @@ Odoo's sample). They are in `img/<date>/`.
 
 ---
 
+## 2026-12-17 (6): supplier's PO page like the requisition page, Demo button on the right, Compare for officers (standard_group_demo 20.0.2.72.0, VendorBid 20.0.1.54.0)
+
+### Supplier's PO page (portal, Our Orders)
+
+The PO page now looks and works like the requisition and quotation pages:
+
+- **Header card** instead of Odoo's sidebar: Purchase Order P000xx with its status (Request for
+  Quotation, Under approval, Confirmed, Cancelled), your reference, requisition, date and buyer.
+  The total is on the right, with *Download / Print* below and the buyer's email. It stays at
+  the top as a compact bar when scrolling.
+- The **status cards** (order, PI, import LC, delivery, payment, claims) and *Action needed* stay.
+- **Every section is a card** with a header bar in the website's colour and an icon: Order
+  details, Pricing, Terms & Conditions, Payment terms, Proforma Invoice, Import LC, Claims.
+- **Messages** sit in a card beside the page, or under it on a narrow screen.
+- Like the requisition page: Fit to screen, blocks that can be made taller or shorter, and
+  Reset layout.
+
+![PO page](img/2026-12-17/31_po_portal_top.png)
+
+![Sections as cards, messages beside](img/2026-12-17/32_po_portal_sections.png)
+
+![Proforma Invoice section](img/2026-12-17/33_po_portal_pi.png)
+
+![Narrow screen: messages under the page](img/2026-12-17/34_po_portal_narrow.png)
+
+### Requisition: Demo Quotations on the right
+
+The Demo Quotations button is now at the right end of the button bar, next to the status bar.
+
+![Demo Quotations on the right](img/2026-12-17/35_demo_button_right.png)
+
+### Compare for Procurement Officers
+
+On a requisition's quotations, select two or more and press **Compare**. Procurement Officers can
+do this now too, not only Managers. The screen compares the quotations line by line, product by
+product.
+
+**View only for officers** (VendorBid 20.0.1.55.0): there is no *Choose* / *Clear* and the
+quantities cannot be edited; the server refuses them too. A Procurement Manager still gets
+Odoo's comparison with *Choose* / *Clear*.
+
+![An officer's view-only comparison](img/2026-12-17/36_officer_compare.png)
+
+### Tests
+
+On a throw-away database (`vb_test_work`) with all of `standard_group_demo`, temporary HttpCases
+checked:
+
+- the PO page: its markup, the messages beside the sections, normal and narrow screens, Fit to
+  screen;
+- the requisition's button bar;
+- an officer comparing two demo quotations: the Compare button shows, the comparison opens and
+  its lines can be read.
+
+They passed and were then deleted. The work database was upgraded with
+`-u VendorBid,standard_group_demo`.
+
+---
+
 ## 2026-12-17 (5): Demo Quotations (VendorBid 20.0.1.53.0, standard_group_demo 20.0.2.71.0)
 
 ### What it does

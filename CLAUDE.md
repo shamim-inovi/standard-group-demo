@@ -134,6 +134,12 @@ An Odoo 20 Enterprise demo for **Standard Group**, a Bangladesh corrugated carto
   as from the portal (category vendors not yet quoted, else demo vendors made from
   `utils/demo_data.py`), `vb_is_demo`, no reviewer email. Settings > Procurement is VendorBid's
   view now; standardmh_import_lc 20.0.1.0.6 adds its blocks to it.
+- Supplier's portal PO page in the requisition page's look (standard_group_demo 20.0.2.72.0,
+  `portal_purchase_vb_layout`, priority 99, after the other modules' changes): `#quote_content`
+  is an `.o_vb_fb` with VendorBid's style template and portal.js; a header card replaces Odoo's
+  sidebar; the chatter is moved into a `#vb_questions` card (beside the page); the sections are
+  styled as cards in `static/src/scss/portal_purchase.scss`. Compare is for officers too, view
+  only (VendorBid 20.0.1.55.0: no Choose / Clear, refused on the server too); managers choose.
 - `standardmh_theme` was tried and removed (2026-12-17, the user preferred Odoo's colours):
   standard_group_demo 20.0.2.70.0 post-migrate resets the website colours it set and marks it
   uninstalled. Don't bring a colour theme back unless asked.

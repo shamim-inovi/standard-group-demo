@@ -75,6 +75,30 @@
             </field>
         </record>
 
+        <!-- Compare for a Procurement Officer (action_compare_quotations): the same comparison, view
+             only; Choose / Clear and the quantities are the manager's -->
+        <record id="purchase_order_line_compare_view_only" model="ir.ui.view">
+            <field name="name">purchase.order.line.compare.view.only</field>
+            <field name="model">purchase.order.line</field>
+            <field name="inherit_id" ref="purchase_alternative.purchase_order_line_view_compare_list"/>
+            <field name="mode">primary</field>
+            <field name="priority">1001</field>
+            <field name="arch" type="xml">
+                <xpath expr="//list" position="attributes">
+                    <attribute name="editable"></attribute>
+                    <attribute name="multi_edit">0</attribute>
+                    <attribute name="edit">0</attribute>
+                    <attribute name="open_form_view">0</attribute>
+                </xpath>
+                <xpath expr="//header" position="replace"/>
+                <xpath expr="//button[@name='action_choose']" position="replace"/>
+                <xpath expr="//button[@name='action_clear_quantities']" position="replace"/>
+                <xpath expr="//field[@name='product_qty']" position="attributes">
+                    <attribute name="readonly">1</attribute>
+                </xpath>
+            </field>
+        </record>
+
         <!-- a vendor's portal draft (not sent yet, or taken back with Edit) is not in the RFQ list -->
         <record id="purchase.purchase_rfq" model="ir.actions.act_window">
             <field name="domain">[('vb_vendor_confirmed', '=', True)]</field>
