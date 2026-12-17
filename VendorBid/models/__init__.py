@@ -16,3 +16,4 @@ from . import portal_entry
 from . import res_users
 from . import res_company
 from . import purchase_order_portal
+from . import supplies_rfp_demo

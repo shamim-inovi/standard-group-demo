@@ -1,0 +1,65 @@
+# Demo auto-fill (static/src/js/registration_demo.js): fictitious suppliers of the country chosen
+# (country code: place names x trades) with an industrial-area address (street, city).
+DEMO_SUPPLIERS = {
+    'BD': {
+        'places': ['Karnaphuli', 'Padma', 'Jamuna', 'Meghna', 'Surma', 'Teesta', 'Buriganga',
+                   'Dhaleshwari', 'Kushiyara', 'Madhumati', 'Gorai', 'Brahmaputra'],
+        'trades': ['Kraft Papers Ltd', 'Packaging Materials Ltd', 'Starch & Chemicals Ltd',
+                   'Wire Industries Ltd', 'Ink & Coatings Ltd', 'Paper Mills Ltd', 'Board Industries Ltd',
+                   'Industrial Supplies Ltd'],
+        'areas': [('Kalurghat Heavy Industrial Area', 'Chattogram'),
+                  ('BSCIC Industrial Estate, Tongi', 'Gazipur'),
+                  ('Bhaluka Industrial Zone', 'Mymensingh'),
+                  ('Kanchpur Industrial Area', 'Narayanganj'),
+                  ('Ashulia Industrial Belt, Savar', 'Dhaka'),
+                  ('Mongla Export Processing Zone', 'Bagerhat'),
+                  ('Khulna BSCIC Industrial Estate', 'Khulna'),
+                  ('Comilla Export Processing Zone', 'Cumilla')],
+        'street': 'Plot {n}, {area}',
+    },
+    'CN': {
+        'places': ['Shandong Huatai', 'Zhejiang Jingxing', 'Guangdong Lianhe', 'Jiangsu Hengfeng',
+                   'Fujian Minjiang', 'Hebei Yongxin', 'Anhui Shanying', 'Dongguan Jiulong',
+                   'Ningbo Zhonghua', 'Tianjin Haixin', 'Qingdao Xinyuan', 'Shanghai Dongfang'],
+        'trades': ['Paper Co., Ltd.', 'Paper Industry Co., Ltd.', 'Packaging Materials Co., Ltd.',
+                   'Kraft Board Co., Ltd.', 'Chemical Co., Ltd.', 'Pulp & Paper Group Co., Ltd.',
+                   'Industrial Trading Co., Ltd.', 'Import & Export Co., Ltd.'],
+        'areas': [('Jiaxing Economic Development Zone', 'Jiaxing, Zhejiang'),
+                  ('Dongguan Songshan Lake Hi-Tech Zone', 'Dongguan, Guangdong'),
+                  ('Rizhao Economic and Technological Development Zone', 'Rizhao, Shandong'),
+                  ('Suzhou Industrial Park', 'Suzhou, Jiangsu'),
+                  ('Fuzhou Mawei Industrial Zone', 'Fuzhou, Fujian'),
+                  ('Tianjin Binhai New Area', 'Tianjin'),
+                  ('Ningbo Beilun Port Industrial Zone', 'Ningbo, Zhejiang'),
+                  ('Qingdao West Coast New Area', 'Qingdao, Shandong')],
+        'street': 'No. {n} Industrial Road, {area}',
+    },
+    'MY': {
+        'places': ['Klang Valley', 'Johor', 'Penang', 'Perak', 'Selangor', 'Melaka', 'Kedah',
+                   'Pahang', 'Sabah', 'Sarawak', 'Negeri', 'Muar'],
+        'trades': ['Paper Mills Sdn. Bhd.', 'Packaging Industries Sdn. Bhd.', 'Kraft Paper Sdn. Bhd.',
+                   'Corrugated Board Sdn. Bhd.', 'Chemicals Sdn. Bhd.', 'Pulp & Paper Berhad',
+                   'Industrial Supplies Sdn. Bhd.', 'Trading Sdn. Bhd.'],
+        'areas': [('Jalan Perusahaan 2, Prai Industrial Estate', 'Prai, Penang'),
+                  ('Jalan Kapar, Kawasan Perindustrian Kapar', 'Klang, Selangor'),
+                  ('Jalan Tampoi, Kawasan Perindustrian Tampoi', 'Johor Bahru, Johor'),
+                  ('Jalan Kuala Kangsar, Kawasan Perindustrian Jelapang', 'Ipoh, Perak'),
+                  ('Jalan Bukit Kayu Hitam, Kawasan Perindustrian Kulim', 'Kulim, Kedah'),
+                  ('Jalan PJS 11, Bandar Sunway', 'Petaling Jaya, Selangor'),
+                  ('Jalan Tasek, Kawasan Perindustrian Tasek', 'Ipoh, Perak'),
+                  ('Jalan Ayer Keroh, Kawasan Perindustrian Ayer Keroh', 'Melaka')],
+        'street': 'Lot {n}, {area}',
+    },
+}
+
+# the demo quotations (Demo Quotations on a requisition, demo mode): where a supplier of that
+# country ships from
+DEMO_PORTS = {
+    'CN': ['Shanghai', 'Ningbo', 'Qingdao', 'Shenzhen (Yantian)', 'Tianjin'],
+    'MY': ['Port Klang', 'Penang', 'Pasir Gudang'],
+    'SG': ['Singapore'],
+    'TH': ['Laem Chabang', 'Bangkok'],
+    'IN': ['Chennai', 'Kolkata', 'Nhava Sheva'],
+    'ID': ['Tanjung Priok', 'Surabaya'],
+    'BD': ['Chattogram'],
+}

@@ -8,7 +8,7 @@ Odoo.sh production build.
     """,
     'author': "Shamim Hossen",
     'category': 'Hidden',
-    'version': '20.0.2.70.0',
+    'version': '20.0.2.71.0',
     'license': 'LGPL-3',
     'depends': [
         'contacts',
@@ -35,6 +35,8 @@ Odoo.sh production build.
     'data': [
         'security/ir.access.csv',
         'data/pkg_company_data.xml',
+        # the procurement demo mode: Demo Quotations on open requisitions (install only)
+        'data/pkg_procurement_demo_data.xml',
         'data/pkg_uom_data.xml',
         'data/pkg_vendor_data.xml',
         # paper reels (liner and fluting) bought by the mill's reel, stocked in kg, one lot per reel

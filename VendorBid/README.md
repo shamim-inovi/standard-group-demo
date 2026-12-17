@@ -194,6 +194,30 @@ After the containers are running, follow these steps to complete the Odoo config
 - Established core dependencies including wkhtml2pdf, Pydantic 2, and Pydantic email validator.
 - Licensed under GNU LGPL-3.0.
 
+## Changes 20.0.1.53.0 (demo mode: Demo Quotations)
+
+- **Demo mode** (Settings > Procurement > Demo, per company, `res.company.vb_demo_mode`). Open
+  requisitions (Approved / Reopened) get a **Demo Quotations** button for Procurement Officers.
+- One click makes **5 vendors' quotations**, sent for review as from the portal: a version, sent,
+  the vendor following them. The requisition's Quotations count, the comparison, the scores, the
+  CS and the approval then work as with real quotations. There is no reviewer email; a summary
+  goes in the requisition's chatter. Each click adds 5 more vendors.
+- **Vendors**: those of the requisition's category without a quotation on it yet, mixed. Where
+  there are fewer than 5, demo vendors are made for it: China, Malaysia and Bangladesh names from
+  the registration demo (`utils/demo_data.py`). Abroad they quote in USD.
+- **Each quotation**:
+  - Prices spread around the reference: the vendor's price list for the product, else any
+    vendor's, else the product's cost or price. The factors are 0.93 to 1.09, so there is an L1
+    and a dearest offer.
+  - From abroad: CFR, CIF or FOB, an LC at sight or usance (90/120/180 days), a port of loading,
+    and no VAT. An FOB offer adds a sea freight charge.
+  - Local: EXW or DAP and one of the company's payment terms.
+  - Lead time, offer validity, mill, warranty, and sometimes the vendor's own specification.
+- Demo quotations are marked (`purchase.order.vb_is_demo`, the *Demo* column of the comparison).
+  Vendors still quote by hand on the portal next to them.
+- Settings > Procurement is now VendorBid's page; `standardmh_import_lc` adds its PO and LC
+  blocks to it.
+
 ## Changes 20.0.1.52.0 (PO form: LC & Import tab, requisition smart button)
 
 - PO form: a **LC & Import** tab after Products. *Letter of Credit* has the LC type and tenor

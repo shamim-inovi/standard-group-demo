@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <!-- the procurement demo mode (VendorBid): Demo Quotations on open requisitions. On install only,
+         so it stays off once switched off in Settings > Procurement -->
+    <function model="res.company" name="write">
+        <value model="res.company" search="[]"/>
+        <value eval="{'vb_demo_mode': True}"/>
+    </function>
+</odoo>

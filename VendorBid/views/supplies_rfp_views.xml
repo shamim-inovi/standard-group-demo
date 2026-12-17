@@ -54,6 +54,12 @@
                             invisible="state not in ('submitted','rejected')"
                     />
 
+                    <!-- demo mode (Settings > Procurement): five vendors' quotations, sent for review -->
+                    <field name="vb_demo_mode" invisible="1"/>
+                    <button name="action_vb_demo_quotations" string="Demo Quotations" type="object" icon="add"
+                            groups="VendorBid.group_supplies_reviewer"
+                            invisible="not vb_demo_mode or state not in ('approved', 'reopened')"
+                            confirm="Make 5 demo vendors' quotations for this requisition, sent for review as from the portal?"/>
                     <!-- Recommend: select quotations in the Quotations smart button -->
                     <button
                             name="action_approve"
@@ -277,6 +283,7 @@
                 <field name="can_score" column_invisible="1"/>
                 <field name="name" string="Quotation" readonly="1"/>
                 <field name="partner_id" string="Vendor" readonly="1"/>
+                <field name="vb_is_demo" string="Demo" readonly="1" optional="show" widget="boolean"/>
                 <field name="company_currency_id" column_invisible="1"/>
                 <!-- each quotation in its own currency, compared in the company's -->
                 <field name="amount_total" string="Total (tax incl.)" widget="monetary" readonly="1"/>

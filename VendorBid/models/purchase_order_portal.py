@@ -164,6 +164,8 @@ class PurchaseOrder(models.Model):
 
     def _vb_notify_reviewer(self):
         self.ensure_one()
+        if self.env.context.get('vb_demo_no_mail'):
+            return
         rfp = self.rfp_id
         template = self.env.ref('VendorBid.email_template_model_purchase_order_rfq_submission',
                                 raise_if_not_found=False)

@@ -1,14 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <!-- Settings > Procurement (the VendorBid app) -->
+    <!-- Settings > Procurement: the VendorBid app's page (VendorBid's settings view), these blocks first -->
     <record id="res_config_settings_view_form_procurement" model="ir.ui.view">
         <field name="name">res.config.settings.view.form.procurement</field>
         <field name="model">res.config.settings</field>
-        <field name="priority" eval="30"/>
-        <field name="inherit_id" ref="base.res_config_settings_view_form"/>
+        <field name="inherit_id" ref="VendorBid.res_config_settings_view_form_procurement"/>
         <field name="arch" type="xml">
-            <xpath expr="//form" position="inside">
-                <app data-string="Procurement" string="Procurement" name="VendorBid">
+            <xpath expr="//app[@name='VendorBid']/block[@name='procurement_demo_container']" position="before">
                     <block title="Purchase Orders" name="procurement_po_container">
                         <setting id="po_approval" company_dependent="1" string="PO approval"
                                  help="Purchase orders are confirmed and sent to the supplier only once every approval step approved, in order">
@@ -30,7 +28,6 @@
                             <field name="lc_maturity_reminder_days" class="o_light_label"/> days before
                         </setting>
                     </block>
-                </app>
             </xpath>
         </field>
     </record>

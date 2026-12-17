@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Settings > Procurement (the VendorBid app); standardmh_import_lc adds its blocks -->
+    <record id="res_config_settings_view_form_procurement" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.vendorbid</field>
+        <field name="model">res.config.settings</field>
+        <field name="priority" eval="30"/>
+        <field name="inherit_id" ref="base.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//form" position="inside">
+                <app data-string="Procurement" string="Procurement" name="VendorBid">
+                    <block title="Demo" name="procurement_demo_container">
+                        <setting id="vb_demo_mode" company_dependent="1" string="Demo mode"
+                                 help="Open requisitions get a Demo Quotations button: five vendors' quotations, sent for review as from the portal, to show the comparison, the CS and the approval">
+                            <field name="vb_demo_mode"/>
+                        </setting>
+                    </block>
+                </app>
+            </xpath>
+        </field>
+    </record>
+</odoo>

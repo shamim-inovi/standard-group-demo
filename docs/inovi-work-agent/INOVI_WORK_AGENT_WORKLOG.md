@@ -10,6 +10,66 @@ Odoo's sample). They are in `img/<date>/`.
 
 ---
 
+## 2026-12-17 (5): Demo Quotations (VendorBid 20.0.1.53.0, standard_group_demo 20.0.2.71.0)
+
+### What it does
+
+For a demo, an open requisition gets its vendors' quotations in one click, without the vendors
+logging in.
+
+- **Settings > Procurement > Demo mode** turns it on. It is on in the StandardMH demo and can be
+  switched off there. Settings > Procurement is now VendorBid's page, with the PO and LC
+  settings of `standardmh_import_lc`.
+- On a requisition open for quotations (Approved / Reopened), Procurement Officers see a
+  **Demo Quotations** button.
+- One click makes **5 quotations**, sent for review as if each vendor had used the portal. The
+  Quotations count, the comparison, the scores (L1), the CS and its approval then work as usual.
+  The requisition's chatter lists them. The reviewer gets no email for them.
+- **Vendors**: those of the requisition's category who have not quoted yet, those with a price for
+  its products first. When there are not enough, demo vendors from China, Malaysia and
+  Bangladesh are made for it.
+- **Each quotation is different**:
+  - Prices around the vendors' prices, so there is a cheapest (L1) and a dearest.
+  - From abroad: USD, CFR, CIF or FOB, an LC at sight or usance 90/120/180 days, a port of
+    loading, and no VAT. An FOB offer adds a sea freight charge.
+  - Local: EXW or DAP and a payment term.
+  - Lead time, offer validity, mill, warranty, and sometimes the vendor's own specification.
+- Each click adds 5 more vendors. The demo quotations are ticked in the comparison's **Demo**
+  column. One or two quotations entered by hand on the portal sit next to them as usual.
+
+### How to use
+
+1. Open a requisition that is Approved (open for quotations) and press **Demo Quotations**, then
+   confirm.
+
+![Demo Quotations button](img/2026-12-17/28_demo_requisition_button.png)
+
+2. The requisition's quotations open: compare, score, recommend, print the CS.
+
+![Ten demo quotations (two clicks), cheapest first](img/2026-12-17/29_demo_quotation_list.png)
+
+3. Turn it off in Settings > Procurement > Demo when it is not wanted.
+
+![Settings > Procurement](img/2026-12-17/30_demo_settings_procurement.png)
+
+### Tests
+
+On a throw-away database (`vb_test_work`) with all of `standard_group_demo`, a temporary HttpCase
+checked:
+
+- the demo mode is on after install;
+- 5 quotations sent, from 5 vendors, at 5 prices, version 1;
+- two lines each, and no VAT on the imports;
+- no reviewer email;
+- the products' own vendors picked first;
+- a second click makes 5 more, from new vendors.
+
+It also took the screenshots above. It passed and was then deleted. The work database was
+upgraded with `-u VendorBid,standardmh_import_lc,standard_group_demo`, which turned the demo
+mode on.
+
+---
+
 ## 2026-12-17 (4): theme removed (standard_group_demo 20.0.2.70.0)
 
 The colours were better before, so the StandardMH theme of (3) is removed: the module
