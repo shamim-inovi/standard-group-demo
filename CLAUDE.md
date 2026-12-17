@@ -150,7 +150,8 @@ An Odoo 20 Enterprise demo for **Standard Group**, a Bangladesh corrugated carto
   (context `vb_recommended`), a Recommended smart button, and the CS of recommended quotations
   only (20.0.1.60.0). Recommend asks for confirmation (20.0.1.61.0). CS: Print > Comparative
   Statement = the PDF only (`action_vb_print_cs`); Actions > Send CS for Approval = version +
-  approval (20.0.1.62.0); no CS button on the quotations list.
+  approval (20.0.1.62.0); no CS button on the quotations list. The latest CS's approval is a badge
+  under the requisition's number (`vb_cs_status`, 20.0.1.63.0).
 - `standardmh_theme` was tried and removed (2026-12-17, the user preferred Odoo's colours):
   standard_group_demo 20.0.2.70.0 post-migrate resets the website colours it set and marks it
   uninstalled. Don't bring a colour theme back unless asked.

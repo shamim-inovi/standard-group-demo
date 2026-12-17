@@ -194,6 +194,15 @@ After the containers are running, follow these steps to complete the Odoo config
 - Established core dependencies including wkhtml2pdf, Pydantic 2, and Pydantic email validator.
 - Licensed under GNU LGPL-3.0.
 
+## Changes 20.0.1.63.0 (CS approval as a badge on the requisition)
+
+- Under the requisition's number, a badge shows its latest Comparative Statement's approval:
+  *CS awaiting approval* (amber) with the CS (REQ… / CS vN) and whom it waits for, *CS
+  approved* (green) or *CS rejected* (red). This is a badge only: the requisition's stages are
+  unchanged.
+- `supplies.rfp.vb_cs_status` / `vb_cs_last_id` / `vb_cs_waiting_for`, from the latest CS
+  version that is not superseded. Test `test_cs_approval.test_cs_status_badge`.
+
 ## Changes 20.0.1.62.0 (CS: Print menu, Actions > Send CS for Approval)
 
 - **Print > Comparative Statement**: the PDF of the selected quotations, nothing kept nor sent

@@ -145,6 +145,17 @@
                         <h1>
                             <field name="rfp_number" readonly="1"/>
                         </h1>
+                        <!-- the latest CS's approval, as a badge (not a stage of the requisition) -->
+                        <div class="d-flex flex-wrap align-items-center gap-2 mt-1" invisible="not vb_cs_status">
+                            <field name="vb_cs_status" widget="badge" nolabel="1"
+                                   decoration-warning="vb_cs_status == 'to_approve'"
+                                   decoration-success="vb_cs_status == 'approved'"
+                                   decoration-danger="vb_cs_status == 'rejected'"/>
+                            <field name="vb_cs_last_id" nolabel="1" readonly="1" options="{'no_create': True}"/>
+                            <span class="text-muted" invisible="vb_cs_status != 'to_approve' or not vb_cs_waiting_for">waiting for</span>
+                            <field name="vb_cs_waiting_for" nolabel="1" readonly="1" options="{'no_open': True}"
+                                   invisible="vb_cs_status != 'to_approve' or not vb_cs_waiting_for"/>
+                        </div>
                     </div>
                     <group>
                         <group>

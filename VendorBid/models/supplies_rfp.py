@@ -75,6 +75,14 @@ class SuppliesRfp(models.Model):
     submitted_by = fields.Many2one('res.users', string='Submitted By', readonly=True)
     # the Comparative Statement's AI summary (Odoo AI), generated on demand, editable, printed on the CS
     cs_ids = fields.One2many('supplies.cs', 'rfp_id', string='Comparative Statements')
+    # the latest Comparative Statement sent for approval (a badge on the form, under the number)
+    vb_cs_last_id = fields.Many2one('supplies.cs', string='Latest CS', compute='_compute_vb_cs_status')
+    vb_cs_status = fields.Selection([
+        ('to_approve', 'CS awaiting approval'),
+        ('approved', 'CS approved'),
+        ('rejected', 'CS rejected'),
+    ], string='CS Status', compute='_compute_vb_cs_status')
+    vb_cs_waiting_for = fields.Many2one('res.users', string='Waiting For', compute='_compute_vb_cs_status')
     cs_count = fields.Integer(compute='_compute_cs_count', string='CS')
     vb_recommended_count = fields.Integer(compute='_compute_vb_recommended_count', string='Recommended')
     cs_ai_summary = fields.Html(string='AI Summary', copy=False, sanitize=True)
@@ -546,6 +554,14 @@ class SuppliesRfp(models.Model):
         quotations are recommended.
         """
         return self._cs_quotations().action_print_comparative_statement()
+
+    @api.depends('cs_ids.state', 'cs_ids.version', 'cs_ids.approval_ids.state')
+    def _compute_vb_cs_status(self):
+        for rfp in self:
+            cs = rfp.sudo().cs_ids.filtered(lambda c: c.state != 'superseded').sorted('version', reverse=True)[:1]
+            rfp.vb_cs_last_id = cs.id
+            rfp.vb_cs_status = cs.state if cs.state in ('to_approve', 'approved', 'rejected') else False
+            rfp.vb_cs_waiting_for = cs.current_approver_id.id if cs.state == 'to_approve' else False
 
     def _check_cs_printable(self):
         """The CS is printed once quotations are recommended (then approved by the CS steps); a

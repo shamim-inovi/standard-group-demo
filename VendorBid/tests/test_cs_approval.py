@@ -112,6 +112,21 @@ class TestCsApproval(TransactionCase):
         cs = self._print(self.recommended)
         self.assertEqual(cs.state, 'to_approve')
 
+    def test_cs_status_badge(self):
+        """The requisition shows its latest CS's approval: awaiting (and whom), approved, rejected"""
+        self.assertFalse(self.rfp.vb_cs_status)
+        cs = self._print(self.recommended)
+        self.rfp.invalidate_recordset()
+        self.assertEqual((self.rfp.vb_cs_status, self.rfp.vb_cs_last_id, self.rfp.vb_cs_waiting_for),
+                         ('to_approve', cs, self.checker))
+        cs.with_user(self.checker).action_approve()
+        self.rfp.invalidate_recordset()
+        self.assertEqual(self.rfp.vb_cs_waiting_for, self.head)
+        cs.with_user(self.head).action_approve()
+        self.rfp.invalidate_recordset()
+        self.assertEqual(self.rfp.vb_cs_status, 'approved')
+        self.assertFalse(self.rfp.vb_cs_waiting_for)
+
     def test_recommended_only(self):
         with self.assertRaisesRegex(UserError, self.orders[2].name):
             self._print(self.orders)
@@ -130,6 +145,8 @@ class TestCsApproval(TransactionCase):
             {'cs_id': cs.id, 'reason': 'Prices of Mill 2 to check'})
         wizard.action_reject()
         self.assertEqual(cs.state, 'rejected')
+        self.rfp.invalidate_recordset()
+        self.assertEqual(self.rfp.vb_cs_status, 'rejected')
         self.assertEqual(cs.approval_ids.mapped('state'), ['rejected', 'cancelled'])
         self.assertEqual(cs.approval_ids[0].comment, 'Prices of Mill 2 to check')
         self.assertFalse(cs.activity_ids)
