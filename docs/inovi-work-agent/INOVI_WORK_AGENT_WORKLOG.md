@@ -10,7 +10,7 @@ Odoo's sample). They are in `img/<date>/`.
 
 ---
 
-## 2026-12-17 (13): CS approval as a badge on the requisition (VendorBid 20.0.1.63.0)
+## 2026-12-17 (13): CS approval as a badge on the requisition (VendorBid 20.0.1.63.0 / 20.0.1.64.0)
 
 Once a CS is sent for approval, the requisition shows it under its number as a badge, not as a
 stage:
@@ -20,9 +20,13 @@ stage:
 - **CS approved** (green), once every step approved;
 - **CS rejected** (red), when a step rejected it.
 
-It follows the latest CS version (a superseded one is skipped).
+It follows the latest CS version (a superseded one is skipped). Since 20.0.1.64.0 the badge
+sits at the **top right of the form, opposite the requisition number**, and leaves room for the
+Accepted / Rejected ribbon.
 
-![The CS status badge](img/2026-12-17/49_cs_status_badge.png)
+![The CS status badge, opposite the number](img/2026-12-17/49_cs_status_badge.png)
+
+![Accepted: the badge beside the ribbon](img/2026-12-17/50_cs_status_badge_accepted.png)
 
 Tests: all 33 VendorBid tests pass on a throw-away database, including the new
 `test_cs_status_badge`. It goes through awaiting (Checker, then Head) to approved, and the

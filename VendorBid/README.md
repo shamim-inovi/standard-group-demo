@@ -194,6 +194,12 @@ After the containers are running, follow these steps to complete the Odoo config
 - Established core dependencies including wkhtml2pdf, Pydantic 2, and Pydantic email validator.
 - Licensed under GNU LGPL-3.0.
 
+## Changes 20.0.1.64.0 (the CS badge opposite the number)
+
+- The CS approval badge sits on the requisition number's line, at its right (top right of the
+  form). The title row takes the form's width (`mw-100`) and does not wrap. When the Accepted or
+  Rejected ribbon is in the corner, the badge leaves room for it.
+
 ## Changes 20.0.1.63.0 (CS approval as a badge on the requisition)
 
 - Under the requisition's number, a badge shows its latest Comparative Statement's approval:

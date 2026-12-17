@@ -141,13 +141,14 @@
                             <field widget="statinfo" name="cs_count" string="CS Versions"/>
                         </button>
                     </div>
-                    <div class="oe_title">
-                        <h1>
+                    <!-- the number on the left; the latest CS's approval as a badge on the right, on the
+                         same line (not a stage of the requisition) -->
+                    <div class="oe_title d-flex flex-nowrap align-items-center gap-3 mw-100 mb-3">
+                        <h1 class="flex-grow-1 mb-0" style="min-width: 0;">
                             <field name="rfp_number" readonly="1"/>
                         </h1>
-                        <!-- the latest CS's approval, as a badge (not a stage of the requisition) -->
-                        <div class="d-flex flex-wrap align-items-center gap-2 mt-1" invisible="not vb_cs_status">
-                            <field name="vb_cs_status" widget="badge" nolabel="1"
+                        <div class="d-flex flex-wrap align-items-center justify-content-end gap-2 ms-auto flex-shrink-0" invisible="not vb_cs_status">
+                            <field name="vb_cs_status" widget="badge" nolabel="1" class="fs-6"
                                    decoration-warning="vb_cs_status == 'to_approve'"
                                    decoration-success="vb_cs_status == 'approved'"
                                    decoration-danger="vb_cs_status == 'rejected'"/>
@@ -156,6 +157,8 @@
                             <field name="vb_cs_waiting_for" nolabel="1" readonly="1" options="{'no_open': True}"
                                    invisible="vb_cs_status != 'to_approve' or not vb_cs_waiting_for"/>
                         </div>
+                        <!-- room for the Accepted / Rejected ribbon in the corner -->
+                        <div class="flex-shrink-0" style="width: 110px;" invisible="state not in ('accepted', 'rejected')"/>
                     </div>
                     <group>
                         <group>
