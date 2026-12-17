@@ -8,7 +8,7 @@ Odoo.sh production build.
     """,
     'author': "Shamim Hossen",
     'category': 'Hidden',
-    'version': '20.0.2.68.0',
+    'version': '20.0.2.69.0',
     'license': 'LGPL-3',
     'depends': [
         'contacts',
@@ -31,6 +31,7 @@ Odoo.sh production build.
         'quality_control',  # quality checks at WH/Quality Control (3-step receipt)
         'order_document_folder',  # a Documents folder per SO / PO with its files (in this repo)
         'standardmh_purchase_claim',  # shortage / damage / quality claims to suppliers (in this repo)
+        'standardmh_theme',  # StandardMH's colours: backend, website and portal (in this repo)
     ],
     'data': [
         'security/ir.access.csv',

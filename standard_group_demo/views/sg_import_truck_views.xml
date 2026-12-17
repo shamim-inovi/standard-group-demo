@@ -169,9 +169,11 @@
         <field name="model">purchase.order</field>
         <field name="inherit_id" ref="purchase.purchase_order_form"/>
         <field name="arch" type="xml">
-            <field name="partner_ref" position="after">
+            <!-- on the PO's LC & Import tab (VendorBid), with the claim tolerance (standardmh_purchase_claim) -->
+            <xpath expr="//group[@name='vb_shipment_group']" position="inside">
                 <field name="sg_cf_agent_id" options="{'no_create': True}"/>
-            </field>
+                <xpath expr="//field[@name='claim_tolerance']" position="move"/>
+            </xpath>
         </field>
     </record>
 </odoo>

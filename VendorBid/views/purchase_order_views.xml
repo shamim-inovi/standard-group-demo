@@ -6,17 +6,43 @@
             <field name="model">purchase.order</field>
             <field name="inherit_id" ref="purchase.purchase_order_form"/>
             <field name="arch" type="xml">
+                <!-- the requisition: a smart button (the field kept hidden, for the conditions) -->
                 <xpath expr="//field[@name='partner_id']" position="before">
-                    <field name="rfp_id" invisible="not rfp_id" readonly="1"/>
+                    <field name="rfp_id" invisible="1"/>
                 </xpath>
-                <!-- the vendor's offer terms in the right column, so both columns are alike -->
+                <xpath expr="//div[@name='button_box']" position="inside">
+                    <button type="object" name="action_vb_view_requisition" class="oe_stat_button" icon="contract"
+                            invisible="not rfp_id" groups="VendorBid.group_supplies_reviewer,VendorBid.group_supplies_approver">
+                        <div class="o_stat_info">
+                            <span class="o_stat_text">Requisition</span>
+                            <span class="o_stat_value"><field name="vb_rfp_number"/></span>
+                        </div>
+                    </button>
+                </xpath>
+                <!-- the vendor's offer in the right column -->
                 <xpath expr="//sheet/group/group[2]" position="inside">
-                    <field name="lc_type"/>
-                    <field name="lc_tenor_days" invisible="lc_type != 'usance'"/>
                     <field name="vb_lead_time_days" invisible="not rfp_id"/>
                     <field name="vb_offer_validity" invisible="not rfp_id"/>
                     <field name="vb_mill" invisible="not rfp_id"/>
-                    <field name="vb_port_of_loading" invisible="not rfp_id"/>
+                </xpath>
+                <!-- LC and import / export terms on a tab of their own: the LC, the shipment (Incoterm
+                     moved from Other Info); other modules add theirs to these groups -->
+                <xpath expr="//page[@name='products']" position="after">
+                    <page string="LC &amp; Import" name="vb_lc_import">
+                        <group>
+                            <group string="Letter of Credit" name="vb_lc_group">
+                                <field name="lc_type"/>
+                                <field name="lc_tenor_days" invisible="lc_type != 'usance'"/>
+                            </group>
+                            <group string="Shipment" name="vb_shipment_group">
+                                <field name="vb_port_of_loading"/>
+                            </group>
+                        </group>
+                    </page>
+                </xpath>
+                <xpath expr="//field[@name='vb_port_of_loading']" position="before">
+                    <xpath expr="//field[@name='incoterm_id']" position="move"/>
+                    <xpath expr="//field[@name='incoterm_location']" position="move"/>
                 </xpath>
                 <xpath expr="//field[@name='order_line']/list/field[@name='price_unit']" position="after">
                     <field name="delivery_charge" column_invisible="not parent.rfp_id" optional="hide"/>

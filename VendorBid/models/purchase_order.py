@@ -73,6 +73,7 @@ class PurchaseOrder(models.Model):
     _inherit = 'purchase.order'
 
     rfp_id = fields.Many2one('supplies.rfp', string='Requisition', index=True, copy=False)
+    vb_rfp_number = fields.Char(related='rfp_id.rfp_number', string='Requisition Number')
     warrenty_period = fields.Integer(string='Warrenty Period (in months)')
     # how the vendor wants to be paid by LC (with the payment terms), picked on the portal
     lc_type = fields.Selection([('sight', 'LC at sight'), ('usance', 'Usance LC (deferred)')], string='LC Type')
@@ -432,6 +433,17 @@ class PurchaseOrder(models.Model):
         country = self.partner_id.commercial_partner_id.country_id
         company_country = (self.company_id or self.env.company).country_id
         return bool(country and company_country and country != company_country)
+
+    def action_vb_view_requisition(self):
+        """The quotation's purchase requisition (PO smart button)"""
+        self.ensure_one()
+        return {
+            'type': 'ir.actions.act_window',
+            'res_model': 'supplies.rfp',
+            'res_id': self.rfp_id.id,
+            'view_mode': 'form',
+            'views': [(False, 'form')],
+        }
 
 
 class PurchaseOrderLine(models.Model):

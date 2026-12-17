@@ -41,10 +41,13 @@
                     </div>
                 </button>
             </xpath>
-            <xpath expr="//field[@name='partner_ref']" position="after">
+            <!-- the supplier's PI on the PO's LC & Import tab (VendorBid) -->
+            <xpath expr="//group[@name='vb_lc_group']" position="inside">
                 <field name="supplier_pi_state" widget="badge" string="Supplier PI" invisible="not supplier_pi_state"
                        decoration-success="supplier_pi_state == 'accepted'" decoration-info="supplier_pi_state == 'submitted'"
                        decoration-warning="supplier_pi_state == 'amendment_requested'"/>
+            </xpath>
+            <xpath expr="//field[@name='partner_ref']" position="after">
                 <field name="po_approval_state" widget="badge" invisible="not po_approval_state"
                        decoration-success="po_approval_state == 'approved'" decoration-info="po_approval_state == 'to_approve'"
                        decoration-danger="po_approval_state == 'rejected'"/>

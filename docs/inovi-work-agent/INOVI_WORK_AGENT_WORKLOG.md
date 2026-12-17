@@ -10,6 +10,68 @@ Odoo's sample). They are in `img/<date>/`.
 
 ---
 
+## 2026-12-17 (3): StandardMH theme, PO form LC & Import tab (standardmh_theme 20.0.1.0.0, VendorBid 20.0.1.52.0)
+
+### StandardMH theme (new module `standardmh_theme`)
+
+The colours of the StandardMH Group logo, red `#D02D1A` and black `#131313`, for internal users
+and for vendors and customers. `standard_group_demo` depends on it, so the update installs it.
+
+- **Backend (internal users)**: red primary buttons, darker red links and active states, and a red
+  line under the main menu. Dark mode works too, with lighter reds.
+- **Website and portal**: on install the website's colours are set to red, black, light grey and
+  white, with a black footer. You can change them later in Website > Theme > Colors; the module
+  does not set them again. Portal pages (`/my/...`) get a tinted page, white cards and red list
+  headers. The requisition and quotation pages follow the same red.
+
+![Portal: My Account](img/2026-12-17/18_theme_portal_home.png)
+
+![Portal: requisition](img/2026-12-17/19_theme_portal_requisition.png)
+
+![Portal: My Quotations](img/2026-12-17/20_theme_portal_quotations.png)
+
+![Backend, light](img/2026-12-17/26_theme_backend_home_light.png)
+
+![Backend, dark mode](img/2026-12-17/22_theme_backend_requisition_dark.png)
+
+### PO form: LC & Import tab, Requisition smart button
+
+- A new **LC & Import** tab after Products:
+  - *Letter of Credit*: LC type, LC tenor, supplier PI status.
+  - *Shipment*: Incoterm and its location (moved from Other Info), port of loading, C&F agent,
+    claim tolerance.
+- The requisition is a **smart button** (Requisition REQ000x) instead of a field. It shows only
+  to Procurement Officers and Managers, the users who can open a requisition.
+- The vendor's offer (lead time, offer validity, mill) stays in the right column.
+
+![PO form](img/2026-12-17/23_theme_po_form.png)
+
+![LC & Import tab](img/2026-12-17/24_theme_po_lc_import_tab.png)
+
+![Requisition opened from the smart button](img/2026-12-17/25_theme_po_requisition_button.png)
+
+The supplier's PO page on the portal, with the theme:
+
+![Portal PO page](img/2026-12-17/27_theme_portal_po.png)
+
+### Tests
+
+On a throw-away database (`vb_test_work`): VendorBid with the theme, then all of
+`standard_group_demo`. Temporary HttpCases checked:
+
+- the website colours set on install;
+- the LC & Import tab holding all its fields, from VendorBid, standardmh_import_lc,
+  standard_group_demo and standardmh_purchase_claim;
+- the Requisition button hidden from users outside Procurement and opening the requisition.
+
+They also took the screenshots above. They passed and were then deleted. The work database was
+upgraded with `-u standard_group_demo,VendorBid,standardmh_import_lc`, which installed the theme.
+
+A named palette (`$o-color-palettes`) compiled to transparent colours. The theme therefore sets
+the website's own colours, as the editor does.
+
+---
+
 ## 2026-12-17 (2): questions tab removed, Fit to screen as its own module (VendorBid 20.0.1.51.0, portal_fit_to_screen 20.0.1.0.0)
 
 ### What changed

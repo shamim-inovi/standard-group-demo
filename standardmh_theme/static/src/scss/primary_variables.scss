@@ -1,0 +1,13 @@
+// StandardMH Group: the logo's red and black. Odoo's own variables are `!default`: these come
+// first in the bundle, so they win (Community and Enterprise names both).
+$smh-red: #D02D1A !default;
+$smh-red-dark: #A82214 !default;
+$smh-black: #131313 !default;
+
+$o-community-color: $smh-red !default;
+$o-enterprise-color: $smh-red !default;
+$o-enterprise-action-color: $smh-red-dark !default;
+$o-brand-odoo: $smh-red !default;
+$o-brand-primary: $smh-red !default;
+$o-action: $smh-red-dark !default;
+$o-main-link-color: $smh-red-dark !default;

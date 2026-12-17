@@ -194,6 +194,16 @@ After the containers are running, follow these steps to complete the Odoo config
 - Established core dependencies including wkhtml2pdf, Pydantic 2, and Pydantic email validator.
 - Licensed under GNU LGPL-3.0.
 
+## Changes 20.0.1.52.0 (PO form: LC & Import tab, requisition smart button)
+
+- PO form: a **LC & Import** tab after Products. *Letter of Credit* has the LC type and tenor
+  (and the supplier PI's state, from `standardmh_import_lc`). *Shipment* has the Incoterm and
+  its location (moved from Other Info), the port of loading (and the C&F agent and the claim
+  tolerance, from `standard_group_demo`). Other modules add theirs to the groups `vb_lc_group` /
+  `vb_shipment_group`.
+- The requisition is a smart button (*Requisition* REQ000x); the field stays hidden in the form.
+  The vendor's offer (lead time, validity, mill) stays in the right column.
+
 ## Changes 20.0.1.51.0 (no questions tab, fit to screen in its own module)
 
 - The requisition's *Vendor Questions* tab is gone: the vendors' questions and the answers are in
