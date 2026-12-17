@@ -453,6 +453,12 @@ class PurchaseOrder(models.Model):
 class PurchaseOrderLine(models.Model):
     _inherit = 'purchase.order.line'
 
+    # the quotation's terms on its lines: columns, filters and groups of Compare
+    vb_incoterm_id = fields.Many2one(related='order_id.incoterm_id', string='Incoterm', store=True)
+    vb_lc_type = fields.Selection(related='order_id.lc_type', string='LC Type', store=True)
+    vb_lc_tenor_days = fields.Integer(related='order_id.lc_tenor_days', string='LC Tenor (days)', store=True)
+    vb_payment_term_id = fields.Many2one(related='order_id.payment_term_id', string='Payment Terms', store=True)
+
     def _check_vb_compare_rights(self):
         """Choose / Clear on a requisition's quotations (Compare) change the vendors' quantities:
         a Procurement Manager's decision, the officer only compares"""
@@ -463,11 +469,18 @@ class PurchaseOrderLine(models.Model):
 
     def action_choose(self):
         self._check_vb_compare_rights()
-        return super().action_choose()
+        return super(PurchaseOrderLine, self.with_context(vb_allow_vendor_edit=True)).action_choose()
 
     def action_clear_quantities(self):
         self._check_vb_compare_rights()
-        return super().action_clear_quantities()
+        lines = self.filtered(lambda l: l.order_id.rfp_id and l.product_qty and l.state not in ('cancel', 'purchase'))
+        result = super(PurchaseOrderLine, self.with_context(vb_allow_vendor_edit=True)).action_clear_quantities()
+        # the vendor's quantities changed by a manager (Compare): said on each quotation
+        for order, order_lines in lines.grouped('order_id').items():
+            order.message_post(body=_("Quantities cleared by %(user)s (Compare): %(lines)s.",
+                                      user=self.env.user.name,
+                                      lines=", ".join(order_lines.mapped('product_id.display_name'))))
+        return result
 
     def _compute_tax_id(self):
         """An import (a vendor abroad): no VAT, so none in the stock's value either"""

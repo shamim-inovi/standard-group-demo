@@ -2,6 +2,7 @@ from odoo.addons.portal.controllers.portal import CustomerPortal, pager as porta
 from odoo import http, fields
 from odoo.fields import Command
 from odoo import _
+from odoo.tools.misc import format_date
 from odoo.tools import groupby as groupbyelem
 from operator import itemgetter
 from odoo.http import request, route
@@ -382,6 +383,12 @@ class SuppliesPortal(CustomerPortal):
                     data.setdefault(key, False)
                 confirm = request.httprequest.form.get('vb_action', 'confirm') == 'confirm'
                 try:
+                    # the delivery date: not later than the requisition's required date
+                    if rfp.required_date and data.get('date_planned') and data['date_planned'] > rfp.required_date:
+                        raise UserError(_("Your delivery date (%(delivery)s) cannot be later than the date the "
+                                          "requisition is required by (%(required)s).",
+                                          delivery=format_date(request.env, data['date_planned']),
+                                          required=format_date(request.env, rfp.required_date)))
                     # a sent quotation changed (a form opened before it was sent): a draft again first
                     if my_rfq:
                         my_rfq._vb_vendor_withdraw()

@@ -4,6 +4,7 @@ from markupsafe import Markup
 
 from odoo import api, fields, models
 from odoo.exceptions import UserError
+from odoo.tools.misc import format_date
 
 from ..utils.mail_utils import get_smtp_server_email
 
@@ -18,6 +19,17 @@ CHARGE_TYPES = [
     ('other', 'Other'),
 ]
 PDF_MAX_SIZE = 10 * 1024 * 1024
+# what the vendor gives on the portal: the procurement team does not change it on a quotation still
+# compared (the vendor does, with Edit on the portal)
+VB_VENDOR_FIELDS = {
+    'partner_id', 'currency_id', 'incoterm_id', 'incoterm_location', 'payment_term_id', 'lc_type',
+    'lc_tenor_days', 'date_planned', 'warrenty_period', 'note', 'vb_offer_validity', 'vb_port_of_loading',
+    'vb_mill', 'vb_lead_time_days', 'claim_tolerance', 'order_line',
+}
+VB_VENDOR_LINE_FIELDS = {
+    'product_id', 'product_qty', 'uom_id', 'price_unit', 'discount', 'tax_ids', 'name', 'date_planned',
+    'vb_vendor_spec', 'vb_charge_type', 'delivery_charge',
+}
 
 
 class PurchaseOrder(models.Model):
@@ -35,6 +47,10 @@ class PurchaseOrder(models.Model):
         'ir.attachment', 'vb_purchase_quotation_pdf_rel', 'order_id', 'attachment_id',
         string="Vendor's Quotation PDF", copy=False,
         help="The quotation documents the vendor uploaded on the portal, one per revision (the latest last)")
+    vb_vendor_locked = fields.Boolean(
+        compute='_compute_vb_vendor_locked',
+        help="A vendor's quotation still compared (a requisition's, not confirmed): what the vendor gave "
+             "is read-only for the procurement team")
     vb_quotation_pdf_count = fields.Integer(string="Vendor's PDFs", compute='_compute_vb_quotation_pdf_count')
     vb_vendor_editable = fields.Boolean(compute='_compute_vb_vendor_editable')
     # more of the vendor's offer, given on the portal (20.0.1.41.0)
@@ -62,6 +78,30 @@ class PurchaseOrder(models.Model):
         self.ensure_one()
         return bool(self.rfp_id) and self.rfp_id.state in ('approved', 'reopened') \
             and self.state in ('draft', 'sent') and not self.recommended
+
+    @api.depends('rfp_id', 'state')
+    def _compute_vb_vendor_locked(self):
+        for order in self:
+            order.vb_vendor_locked = order._vb_is_vendor_locked()
+
+    def _vb_is_vendor_locked(self):
+        self.ensure_one()
+        return bool(self.rfp_id) and self.state in ('draft', 'sent')
+
+    def _vb_check_vendor_fields(self, fnames):
+        """The procurement team cannot change what the vendor gave on a quotation still compared:
+        the vendor changes it (Edit on the portal). The portal and the demo quotations write as
+        superuser; Choose / Clear of a manager pass vb_allow_vendor_edit"""
+        if self.env.su or self.env.context.get('vb_allow_vendor_edit'):
+            return
+        if set(fnames) and self.filtered(lambda o: o._vb_is_vendor_locked()):
+            raise UserError(self.env._(
+                "This quotation was filled by the vendor on the portal: its terms, prices and lines cannot be "
+                "changed here while it is compared. Ask the vendor to change it (Edit on the portal)."))
+
+    def write(self, vals):
+        self._vb_check_vendor_fields(set(vals) & VB_VENDOR_FIELDS)
+        return super().write(vals)
 
     @api.depends('vb_quotation_pdf_ids')
     def _compute_vb_quotation_pdf_count(self):
@@ -148,10 +188,21 @@ class PurchaseOrder(models.Model):
         for order in self.filtered(lambda o: not o.vb_vendor_confirmed):
             if not order.order_line.filtered(lambda l: not l.vb_charge_type):
                 raise UserError(self.env._("Give your prices before sending the quotation."))
+            order._vb_check_delivery_date()
             order.write({'vb_vendor_confirmed': True, 'vb_vendor_confirmed_date': fields.Datetime.now()})
             order.vb_version_ids[:1].sent = True
             order.message_post(body=self.env._("Version %s sent by the vendor for review.", order.vb_version))
             order._vb_notify_reviewer()
+
+    def _vb_check_delivery_date(self):
+        """The vendor's delivery date is not later than the requisition's required date"""
+        for order in self.filtered(lambda o: o.rfp_id.required_date and o.date_planned):
+            if order.date_planned.date() > order.rfp_id.required_date:
+                raise UserError(self.env._(
+                    "Your delivery date (%(delivery)s) cannot be later than the date the requisition is "
+                    "required by (%(required)s).",
+                    delivery=format_date(self.env, order.date_planned.date()),
+                    required=format_date(self.env, order.rfp_id.required_date)))
 
     def _vb_vendor_withdraw(self):
         """The vendor takes its sent quotation back to change it (Edit on the portal): a draft
@@ -226,6 +277,24 @@ class PurchaseOrder(models.Model):
         """The quotation as it stands, as a small HTML table (the version's snapshot)"""
         self.ensure_one()
         return self.env['ir.qweb']._render('VendorBid.vb_quotation_version_summary', {'order': self})
+
+
+class PurchaseOrderLine(models.Model):
+    _inherit = 'purchase.order.line'
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        orders = self.env['purchase.order'].browse({vals.get('order_id') for vals in vals_list if vals.get('order_id')})
+        orders._vb_check_vendor_fields({'order_line'})
+        return super().create(vals_list)
+
+    def write(self, vals):
+        self.order_id._vb_check_vendor_fields(set(vals) & VB_VENDOR_LINE_FIELDS)
+        return super().write(vals)
+
+    def unlink(self):
+        self.order_id._vb_check_vendor_fields({'order_line'})
+        return super().unlink()
 
 
 class SuppliesRfp(models.Model):

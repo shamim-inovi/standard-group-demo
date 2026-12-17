@@ -194,6 +194,43 @@ After the containers are running, follow these steps to complete the Odoo config
 - Established core dependencies including wkhtml2pdf, Pydantic 2, and Pydantic email validator.
 - Licensed under GNU LGPL-3.0.
 
+## Changes 20.0.1.58.0 (what the vendor gave is read-only for the procurement team)
+
+- While a requisition's quotation is compared (`vb_vendor_locked`: `rfp_id`, state RFQ / RFQ
+  sent), the PO form makes read-only what the vendor gave on the portal:
+  - vendor, currency, payment terms, delivery date;
+  - Incoterm and its location, LC type and tenor;
+  - lead time, offer validity, mill, port of loading;
+  - terms and conditions, and the lines (and the claim tolerance, `standard_group_demo`).
+  A notice says the vendor changes them with Edit on the portal.
+- The server refuses it too: `purchase.order.write` on those fields (`VB_VENDOR_FIELDS`), and
+  the lines' create, write (`VB_VENDOR_LINE_FIELDS`) and unlink. The portal and Demo Quotations
+  write as superuser. Once the order is confirmed it is the team's, as in Odoo.
+- A manager's *Choose* / *Clear* in Compare still clear quantities (context
+  `vb_allow_vendor_edit`), and each quotation's chatter says who cleared which products.
+
+## Changes 20.0.1.57.0 (Compare: Incoterm, LC, payment terms)
+
+- Compare (the line-by-line comparison) shows each quotation's **Incoterm**, **LC Type** and
+  **Payment Terms** (optional columns, shown), and the **LC Tenor** (optional, hidden). The view
+  for managers and the officers' view-only one both have them.
+- They are fields of the line: `purchase.order.line.vb_incoterm_id`, `vb_lc_type`,
+  `vb_lc_tenor_days`, `vb_payment_term_id`, related to the quotation and stored so they can be
+  grouped.
+- Search: by Incoterm, Payment Terms and LC Type. Filters *LC at sight*, *Usance LC* and *No LC*.
+  Group by Incoterm, LC Type or Payment Terms. All of this is on the PO lines' search view, so
+  it also applies to other PO line lists.
+
+## Changes 20.0.1.56.0 (delivery date not later than the required date)
+
+- On the portal quotation form the vendor's delivery date cannot be later than the requisition's
+  required date. The date field has that maximum, and the hint says so.
+- The server checks it too: saving or sending the form, and *Send for review* of a draft
+  (`purchase.order._vb_check_delivery_date`, from `_vb_vendor_confirm`). The error gives both
+  dates in the user's format.
+- Demo Quotations never deliver after the required date: the date is capped and the lead time
+  follows.
+
 ## Changes 20.0.1.54.0 (Demo Quotations on the right, Compare for officers)
 
 - The requisition's **Demo Quotations** button is the last one of the header, at the right end

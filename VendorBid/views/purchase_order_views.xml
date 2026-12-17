@@ -62,6 +62,62 @@
                     </button>
                 </xpath>
 
+                <!-- what the vendor gave on the portal: read-only while the quotation is compared
+                     (vb_vendor_locked; refused on the server too) -->
+                <xpath expr="//div[hasclass('oe_title')]" position="before">
+                    <field name="vb_vendor_locked" invisible="1"/>
+                    <div class="alert alert-info d-flex align-items-center gap-2 mb-3" role="status" invisible="not vb_vendor_locked">
+                        <i class="oi" data-icon="lock"/>
+                        <span>Filled by the vendor on the portal: its terms, prices and lines are read-only while the
+                            quotation is compared. The vendor changes them with Edit on the portal.</span>
+                    </div>
+                </xpath>
+                <xpath expr="//sheet/group/group/field[@name='partner_id']" position="attributes">
+                    <attribute name="readonly" add="vb_vendor_locked" separator=" or "/>
+                </xpath>
+                <xpath expr="(//sheet/group/group/field[@name='currency_id'])[1]" position="attributes">
+                    <attribute name="readonly" add="vb_vendor_locked" separator=" or "/>
+                </xpath>
+                <xpath expr="(//sheet/group/group/field[@name='currency_id'])[2]" position="attributes">
+                    <attribute name="readonly" add="vb_vendor_locked" separator=" or "/>
+                </xpath>
+                <xpath expr="//sheet/group/group/field[@name='payment_term_id']" position="attributes">
+                    <attribute name="readonly" add="vb_vendor_locked" separator=" or "/>
+                </xpath>
+                <xpath expr="//div[@name='date_planned_div']/field[@name='date_planned']" position="attributes">
+                    <attribute name="readonly" add="vb_vendor_locked" separator=" or "/>
+                </xpath>
+                <xpath expr="//field[@name='order_line']" position="attributes">
+                    <attribute name="readonly" add="vb_vendor_locked" separator=" or "/>
+                </xpath>
+                <xpath expr="//field[@name='note']" position="attributes">
+                    <attribute name="readonly" add="vb_vendor_locked" separator=" or "/>
+                </xpath>
+                <xpath expr="//field[@name='incoterm_id']" position="attributes">
+                    <attribute name="readonly" add="vb_vendor_locked" separator=" or "/>
+                </xpath>
+                <xpath expr="//field[@name='incoterm_location']" position="attributes">
+                    <attribute name="readonly" add="vb_vendor_locked" separator=" or "/>
+                </xpath>
+                <xpath expr="//field[@name='lc_type']" position="attributes">
+                    <attribute name="readonly" add="vb_vendor_locked" separator=" or "/>
+                </xpath>
+                <xpath expr="//field[@name='lc_tenor_days']" position="attributes">
+                    <attribute name="readonly" add="vb_vendor_locked" separator=" or "/>
+                </xpath>
+                <xpath expr="//field[@name='vb_lead_time_days']" position="attributes">
+                    <attribute name="readonly" add="vb_vendor_locked" separator=" or "/>
+                </xpath>
+                <xpath expr="//field[@name='vb_offer_validity']" position="attributes">
+                    <attribute name="readonly" add="vb_vendor_locked" separator=" or "/>
+                </xpath>
+                <xpath expr="//field[@name='vb_mill']" position="attributes">
+                    <attribute name="readonly" add="vb_vendor_locked" separator=" or "/>
+                </xpath>
+                <xpath expr="//field[@name='vb_port_of_loading']" position="attributes">
+                    <attribute name="readonly" add="vb_vendor_locked" separator=" or "/>
+                </xpath>
+
                 <!-- Modify 'bid_confirm' button: visible when user is not reviewer -->
                 <xpath expr="//button[@id='bid_confirm']" position="attributes">
                     <attribute name="groups">VendorBid.group_supplies_approver</attribute>
@@ -72,6 +128,44 @@
                     <attribute name="groups">VendorBid.group_supplies_approver</attribute>
                 </xpath>
 
+            </field>
+        </record>
+
+        <!-- Compare: the quotations' Incoterm, LC and payment terms (columns, filters, groups) -->
+        <record id="purchase_order_line_compare_vb_terms" model="ir.ui.view">
+            <field name="name">purchase.order.line.compare.vb.terms</field>
+            <field name="model">purchase.order.line</field>
+            <field name="inherit_id" ref="purchase_alternative.purchase_order_line_view_compare_list"/>
+            <field name="arch" type="xml">
+                <xpath expr="//field[@name='state']" position="after">
+                    <field name="vb_incoterm_id" readonly="1" optional="show" options="{'no_open': True}"/>
+                    <field name="vb_lc_type" readonly="1" optional="show"/>
+                    <field name="vb_lc_tenor_days" readonly="1" optional="hide"/>
+                    <field name="vb_payment_term_id" readonly="1" optional="show" options="{'no_open': True}"/>
+                </xpath>
+            </field>
+        </record>
+        <record id="purchase_order_line_search_vb_terms" model="ir.ui.view">
+            <field name="name">purchase.order.line.search.vb.terms</field>
+            <field name="model">purchase.order.line</field>
+            <field name="inherit_id" ref="purchase.purchase_order_line_search"/>
+            <field name="arch" type="xml">
+                <field name="partner_id" position="after">
+                    <field name="vb_incoterm_id"/>
+                    <field name="vb_payment_term_id"/>
+                    <field name="vb_lc_type"/>
+                </field>
+                <filter name="hide_cancelled" position="before">
+                    <filter name="vb_lc_sight" string="LC at sight" domain="[('vb_lc_type', '=', 'sight')]"/>
+                    <filter name="vb_lc_usance" string="Usance LC" domain="[('vb_lc_type', '=', 'usance')]"/>
+                    <filter name="vb_lc_none" string="No LC" domain="[('vb_lc_type', '=', False)]"/>
+                    <separator/>
+                </filter>
+                <filter name="groupby_product" position="after">
+                    <filter name="vb_groupby_incoterm" string="Incoterm" context="{'group_by': 'vb_incoterm_id'}"/>
+                    <filter name="vb_groupby_lc_type" string="LC Type" context="{'group_by': 'vb_lc_type'}"/>
+                    <filter name="vb_groupby_payment_term" string="Payment Terms" context="{'group_by': 'vb_payment_term_id'}"/>
+                </filter>
             </field>
         </record>
 

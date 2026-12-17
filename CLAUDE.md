@@ -140,6 +140,12 @@ An Odoo 20 Enterprise demo for **Standard Group**, a Bangladesh corrugated carto
   sidebar; the chatter is moved into a `#vb_questions` card (beside the page); the sections are
   styled as cards in `static/src/scss/portal_purchase.scss`. Compare is for officers too, view
   only (VendorBid 20.0.1.55.0: no Choose / Clear, refused on the server too); managers choose.
+- Vendor quotations locked for the team (VendorBid 20.0.1.58.0, `purchase_order_portal.py`
+  `VB_VENDOR_FIELDS` / `VB_VENDOR_LINE_FIELDS`, `vb_vendor_locked` = rfp_id and RFQ state): read-only
+  in the form, refused in write/create/unlink unless superuser (portal, demo) or
+  `vb_allow_vendor_edit` (manager's Choose / Clear, noted in the chatter). Compare shows the
+  quotations' Incoterm / LC type / payment terms (stored related fields on the lines, 20.0.1.57.0).
+  Portal delivery date <= the requisition's required date (20.0.1.56.0).
 - `standardmh_theme` was tried and removed (2026-12-17, the user preferred Odoo's colours):
   standard_group_demo 20.0.2.70.0 post-migrate resets the website colours it set and marks it
   uninstalled. Don't bring a colour theme back unless asked.

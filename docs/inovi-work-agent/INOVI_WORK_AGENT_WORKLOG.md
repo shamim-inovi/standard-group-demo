@@ -10,6 +10,81 @@ Odoo's sample). They are in `img/<date>/`.
 
 ---
 
+## 2026-12-17 (8): Compare shows the terms; the vendor's quotation read-only for the team (VendorBid 20.0.1.57.0 / 20.0.1.58.0, standard_group_demo 20.0.2.73.0)
+
+### Compare: Incoterm, LC type, payment terms
+
+The line-by-line comparison shows each quotation's **Incoterm**, **LC Type** and **Payment Terms**
+(LC Tenor too, hidden by default), for managers and for officers. Search them, filter *LC at
+sight* / *Usance LC* / *No LC*, and group by Incoterm, LC Type or Payment Terms.
+
+![Compare with the terms](img/2026-12-17/39_compare_terms.png)
+
+![Filters and groups](img/2026-12-17/40_compare_terms_filters.png)
+
+### What the vendor gave cannot be changed by the procurement team
+
+While a requisition's quotation is being compared (RFQ, not confirmed), the procurement team
+cannot change what the vendor filled in on the portal. That covers:
+
+- the vendor, currency, payment terms and delivery date;
+- the Incoterm, LC type and tenor;
+- the lead time, offer validity, mill and port of loading;
+- the terms, the claim tolerance, and the lines (prices, quantities, specifications, charges).
+
+The form shows them read-only with a notice, and the server refuses changes from anywhere else
+too. The vendor changes them with **Edit** on the portal, so every change is a new vendor
+version. Once the order is confirmed it is the team's own order and can be edited as usual.
+A manager's *Choose* / *Clear* in Compare still clears quantities, and the quotation's chatter
+records who cleared which products.
+
+![A vendor's quotation, read-only](img/2026-12-17/41_vendor_locked_form.png)
+
+### Tests
+
+On a throw-away database (`vb_test_work`) with all of `standard_group_demo`, temporary HttpCases
+checked:
+
+- for both an officer and a manager, a change to the Incoterm, terms, payment term, LC, delivery
+  date, port, a line's price or quantity, deleting a line and adding a line is refused;
+- the team's own fields (score) still change;
+- a manager's Choose clears the other quotation and is noted in its chatter;
+- a confirmed order can be edited;
+- the form shows the notice and no editable price or note.
+
+They also checked Compare: the columns for both roles, the filters, and grouping by LC type.
+They passed and were then deleted. The work database was upgraded with
+`-u VendorBid,standard_group_demo`.
+
+---
+
+## 2026-12-17 (7): delivery date not later than the required date (VendorBid 20.0.1.56.0)
+
+On the portal quotation form, the vendor's **delivery date cannot be later than the requisition's
+required date**:
+
+- The date picker stops at the required date, and the field says *Required by …: your delivery
+  date cannot be later.*
+- A later date is refused when the form is saved or sent, and when a draft is sent for review.
+  The error shows both dates.
+- Demo Quotations keep their delivery dates within the required date too.
+
+![The delivery date field](img/2026-12-17/37_delivery_date_hint.png)
+
+![A later date refused](img/2026-12-17/38_delivery_date_refused.png)
+
+Tests on a throw-away database (`vb_test_work`, temporary HttpCase, then deleted) checked:
+
+- the field's maximum;
+- a later date refused, with nothing saved;
+- the required date itself accepted;
+- a late draft refused by Send for review;
+- the 5 demo quotations all on or before the required date.
+
+The work database was upgraded with `-u VendorBid`.
+
+---
+
 ## 2026-12-17 (6): supplier's PO page like the requisition page, Demo button on the right, Compare for officers (standard_group_demo 20.0.2.72.0, VendorBid 20.0.1.54.0)
 
 ### Supplier's PO page (portal, Our Orders)

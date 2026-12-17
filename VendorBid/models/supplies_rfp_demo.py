@@ -148,6 +148,10 @@ class SuppliesRfp(models.Model):
         abroad = bool(vendor.country_id) and vendor.country_id != company.country_id
         lead_time = random.choice((21, 30, 35, 45, 60))
         date_planned = today + timedelta(days=lead_time)
+        if self.required_date and date_planned > self.required_date:
+            # never later than the requisition's required date (as on the portal)
+            date_planned = max(self.required_date, today)
+            lead_time = (date_planned - today).days
         if abroad:
             incoterm = random.choice(('CFR', 'CIF', 'FOB', 'CFR'))
             lc_type = random.choice(('sight', 'usance', 'usance'))

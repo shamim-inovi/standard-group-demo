@@ -1123,8 +1123,9 @@
                                         <label class="form-label fw-bold" for="date_planned">Your delivery date</label>
                                         <input type="date" class="form-control" id="date_planned" name="date_planned" required="required"
                                                t-att-value="edit_rfq.date_planned.strftime('%Y-%m-%d') if edit_rfq and edit_rfq.date_planned else None"
-                                               t-att-min="(datetime.datetime.now() + datetime.timedelta(days=1)).strftime('%Y-%m-%d')"/>
-                                        <div class="form-text" t-if="rfp.required_date">Required by <span t-field="rfp.required_date"/>.</div>
+                                               t-att-min="(datetime.datetime.now() + datetime.timedelta(days=1)).strftime('%Y-%m-%d')"
+                                               t-att-max="rfp.required_date and rfp.required_date.strftime('%Y-%m-%d')"/>
+                                        <div class="form-text" t-if="rfp.required_date">Required by <span t-field="rfp.required_date"/>: your delivery date cannot be later.</div>
                                     </div>
                                     <div class="col-md-6">
                                         <t t-set="selected_incoterm" t-value="edit_rfq.incoterm_id if edit_rfq else quote_incoterm"/>
