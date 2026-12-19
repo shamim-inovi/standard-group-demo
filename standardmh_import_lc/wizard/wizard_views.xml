@@ -30,7 +30,7 @@
                 <group>
                     <field name="bank_id" invisible="step != 'submit'" required="step == 'submit'" options="{'no_create': True}"/>
                     <field name="lc_number" invisible="step != 'open'" required="step == 'open'"/>
-                    <field name="date" string="Submission Date" invisible="step != 'submit'" required="step == 'submit'"/>
+                    <field name="bank_email" invisible="step != 'submit'" placeholder="e.g. lc.desk@bank.com"/>
                     <field name="date" string="Issue Date" invisible="step != 'open'" required="step == 'open'"/>
                     <field name="date" string="Received On" invisible="step != 'docs'" required="step == 'docs'"/>
                     <field name="date" string="Acceptance Date" invisible="step != 'accept'" required="step == 'accept'"/>
@@ -42,6 +42,30 @@
                     <field name="lc_type" invisible="step != 'accept'" readonly="1"/>
                     <field name="tenor_days" invisible="step != 'accept' or lc_type != 'usance'" readonly="1"/>
                 </group>
+                <!-- Submit to Bank: what goes to the bank, before it goes -->
+                <div invisible="step != 'submit'">
+                    <div class="text-muted mb-2">
+                        Submitted today: today's date is the submission date. The LC application and the attachments
+                        below are emailed to the bank's LC email (without one, the LC is submitted without an email).
+                    </div>
+                    <button name="action_preview_application" type="object" string="Preview the LC Application"
+                            icon="picture_as_pdf" class="btn-secondary mb-3"/>
+                    <group>
+                        <field name="preview_subject" readonly="1"/>
+                    </group>
+                    <div class="border rounded p-3 mb-3">
+                        <field name="preview_body" readonly="1" nolabel="1"/>
+                    </div>
+                    <label for="submit_document_ids" string="Attachments (with the LC application)"/>
+                    <field name="submit_document_ids" nolabel="1" options="{'no_create': True}"
+                           domain="[('lc_id', '=', lc_id), ('file', '!=', False)]">
+                        <list>
+                            <field name="type_id"/>
+                            <field name="file_name"/>
+                            <field name="source" optional="show"/>
+                        </list>
+                    </field>
+                </div>
                 <div class="text-muted" invisible="step != 'open'">
                     Upload the LC copy: it is emailed to the supplier with the LC details and shown on the supplier's portal.
                     The LC margin (<field name="margin_amount" class="d-inline"/>) is recorded as a payment to the bank,
@@ -61,7 +85,12 @@
                     linked to the LC and its purchase order.
                 </div>
                 <footer>
-                    <button name="action_confirm" type="object" string="Confirm" class="btn-primary" data-hotkey="q"/>
+                    <button name="action_confirm" type="object" string="Confirm" class="btn-primary" data-hotkey="q"
+                            invisible="step == 'submit'"/>
+                    <button name="action_confirm" type="object" string="Submit and Email the Bank" class="btn-primary"
+                            data-hotkey="q" invisible="step != 'submit' or not bank_email"/>
+                    <button name="action_confirm" type="object" string="Submit without Email" class="btn-primary"
+                            data-hotkey="q" invisible="step != 'submit' or bank_email"/>
                     <button string="Discard" special="cancel" data-hotkey="x"/>
                 </footer>
             </form>

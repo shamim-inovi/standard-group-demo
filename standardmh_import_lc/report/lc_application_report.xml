@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- the LC application sent to the issuing bank with Submit to Bank (previewed first) -->
+    <record id="action_report_lc_application" model="ir.actions.report">
+        <field name="name">LC Application</field>
+        <field name="model">purchase.import.lc</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">standardmh_import_lc.report_lc_application</field>
+        <field name="print_report_name">'LC Application %s' % object.name.replace('/', '-')</field>
+    </record>
+
+    <template id="report_lc_application">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="lc">
+                <t t-call="web.external_layout">
+                    <t t-set="order" t-value="lc.order_id"/>
+                    <div class="page">
+                        <h3 class="mb-1">Application for an Irrevocable Documentary Credit</h3>
+                        <p class="text-muted mb-3">Our reference <strong t-out="lc.name"/>
+                            · Purchase Order <t t-out="order.name"/>
+                            · <t t-out="context_timestamp(datetime.datetime.now()).strftime('%d %b %Y')"/></p>
+                        <p>To: <strong t-out="lc.bank_id.bank_name or lc.bank_id.display_name or ''"/>
+                            <t t-if="lc.bank_id.account_number"> (our account <t t-out="lc.bank_id.account_number"/>)</t></p>
+                        <p>Please open an irrevocable documentary credit as follows:</p>
+                        <table class="table table-sm table-borderless">
+                            <tr><td style="width: 35%;">Applicant</td>
+                                <td><strong t-out="lc.company_id.name"/><br/>
+                                    <span t-out="lc.company_id.partner_id" t-options="{'widget': 'contact', 'fields': ['address'], 'no_marker': True}"/></td></tr>
+                            <tr><td>Beneficiary</td>
+                                <td><strong t-out="lc.partner_id.name"/><br/>
+                                    <span t-out="lc.partner_id" t-options="{'widget': 'contact', 'fields': ['address'], 'no_marker': True}"/></td></tr>
+                            <tr><td>Amount</td>
+                                <td><strong t-out="lc.amount" t-options="{'widget': 'monetary', 'display_currency': lc.currency_id}"/>
+                                    (<t t-out="lc.currency_id.name"/>)</td></tr>
+                            <tr><td>Type</td>
+                                <td><t t-if="lc.lc_type == 'usance'">Usance, <t t-out="lc.tenor_days"/> days from acceptance</t>
+                                    <t t-else="">At sight</t></td></tr>
+                            <tr t-if="lc.margin_percent"><td>Margin</td>
+                                <td><t t-out="'%g' % lc.margin_percent"/> %
+                                    (<t t-out="lc.margin_amount" t-options="{'widget': 'monetary', 'display_currency': lc.currency_id}"/>)</td></tr>
+                            <tr t-if="lc.latest_shipment_date"><td>Latest shipment</td><td t-out="lc.latest_shipment_date"/></tr>
+                            <tr t-if="lc.expiry_date"><td>Expiry</td><td t-out="lc.expiry_date"/></tr>
+                            <tr t-if="order.incoterm_id"><td>Incoterm</td>
+                                <td><t t-out="order.incoterm_id.code"/> <t t-out="order.incoterm_location or ''"/></td></tr>
+                            <tr t-if="order.vb_port_of_loading"><td>Port of loading</td><td t-out="order.vb_port_of_loading"/></tr>
+                            <tr t-if="lc.supplier_pi_id"><td>Proforma Invoice</td>
+                                <td><t t-out="lc.supplier_pi_id.pi_number"/> of <t t-out="lc.supplier_pi_id.pi_date"/></td></tr>
+                        </table>
+                        <h5>Goods</h5>
+                        <table class="table table-sm">
+                            <thead><tr><th>Description</th><th class="text-end">Quantity</th>
+                                <th class="text-end">Unit Price</th><th class="text-end">Amount</th></tr></thead>
+                            <tbody>
+                                <tr t-foreach="order.order_line.filtered(lambda l: not l.display_type)" t-as="line">
+                                    <td t-out="line.name"/>
+                                    <td class="text-end"><t t-out="line.product_qty"/> <t t-out="line.uom_id.name"/></td>
+                                    <td class="text-end" t-out="line.price_unit" t-options="{'widget': 'monetary', 'display_currency': order.currency_id}"/>
+                                    <td class="text-end" t-out="line.price_subtotal" t-options="{'widget': 'monetary', 'display_currency': order.currency_id}"/>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <h5>Documents enclosed</h5>
+                        <ul>
+                            <li t-foreach="lc._bank_submission_documents()" t-as="doc">
+                                <t t-out="doc.type_id.name"/><t t-if="doc.file_name">: <t t-out="doc.file_name"/></t>
+                            </li>
+                        </ul>
+                        <p class="mt-5">For <t t-out="lc.company_id.name"/></p>
+                        <p class="mt-5">Authorised signature</p>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+</odoo>

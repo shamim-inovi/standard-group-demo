@@ -241,6 +241,18 @@
         </field>
     </record>
 
+    <!-- the bank's LC desk email: Submit to Bank sends the LC application there -->
+    <record id="view_partner_bank_form_lc_email" model="ir.ui.view">
+        <field name="name">res.partner.bank.form.lc.email</field>
+        <field name="model">res.partner.bank</field>
+        <field name="inherit_id" ref="base.view_partner_bank_form"/>
+        <field name="arch" type="xml">
+            <field name="holder_name" position="after">
+                <field name="lc_email" widget="email"/>
+            </field>
+        </field>
+    </record>
+
     <!-- an LC payment shows its LC and purchase order -->
     <record id="view_account_payment_form_import_lc" model="ir.ui.view">
         <field name="name">account.payment.form.import.lc</field>

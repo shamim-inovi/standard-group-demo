@@ -6,3 +6,4 @@ from . import supplier_pi
 from . import import_lc
 from . import account_move
 from . import company_document
+from . import res_partner_bank

@@ -159,3 +159,15 @@ The tests cover:
 - The LC form shows the Order and Terms only until the LC is submitted to the bank: the Bank
   section (submission date, LC number, issue date, documents received) and the Payment section
   appear from Submitted to Bank on (a cancelled LC keeps its cancellation reason in view).
+
+## 20.0.1.4.0
+
+- **Submit to Bank** previews what goes to the bank before it goes: the bank's LC email (bank
+  account field *LC Desk Email*, proposed from the account, kept there once used), the email's
+  subject and text as they will go, the attachments (the LC's documents: the PO's quotation and PI,
+  the company papers, any uploaded; one can be left out) and a *Preview the LC Application*
+  button (the PDF, report *LC Application*). *Submit and Email the Bank* then emails the
+  application and the attachments and keeps the application on the LC's Documents; without an
+  email, *Submit without Email*.
+- The submission date is the day of the click (no date asked).
+- Tests: `test_17_submit_to_bank_preview_and_email`, `test_18_submit_without_bank_email`.

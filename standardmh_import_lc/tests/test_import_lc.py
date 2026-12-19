@@ -246,7 +246,7 @@ class TestImportLc(TestImportLcCommon):
         lc.with_user(self.head).action_approve()
         self.assertEqual(lc.state, 'approved')
         with self.assertRaises(UserError):
-            lc._do_submit(self.bank, False)
+            lc._do_submit(False, date.today())
         lc._do_submit(self.bank, date.today())
         self.assertEqual((lc.state, lc.bank_id), ('submitted', self.bank))
         self.env['mail.mail'].search([]).unlink()
@@ -574,3 +574,36 @@ class TestLcLinkedDocuments(TestImportLcCommon):
         order.invalidate_recordset(['import_status_badge', 'import_status_tone'])
         self.assertIn(lc.name, order.import_status_badge)
         self.assertIn('Submitted to Test Bank', order.import_status_badge)
+
+    def test_17_submit_to_bank_preview_and_email(self):
+        """Submit to Bank: today's date, a preview of the email and its attachments, then the
+        application (PDF, kept on the LC) and the documents emailed to the bank's LC desk"""
+        order = self._confirmed_with_accepted_pi()
+        lc = self.env['purchase.import.lc'].create({'order_id': order.id})
+        lc.write({'state': 'approved'})
+        self.bank.lc_email = 'lc.desk@testbank.example.com'
+        wizard = self.env['purchase.import.lc.step.wizard'].with_context(
+            default_lc_id=lc.id, default_step='submit', default_bank_id=self.bank.id).create({})
+        self.assertEqual(wizard.bank_email, 'lc.desk@testbank.example.com')
+        self.assertIn(lc.name, wizard.preview_subject)
+        self.assertIn(self.vendor_a.name, wizard.preview_body)
+        self.assertTrue(wizard.submit_document_ids, "the PO's PI goes with the application")
+        self.assertEqual(wizard.action_preview_application()['type'], 'ir.actions.report')
+        wizard.action_confirm()
+        self.assertEqual((lc.state, lc.bank_submission_date), ('submitted', date.today()))
+        application = self.env.ref('standardmh_import_lc.lc_document_type_lc_application')
+        self.assertTrue(lc.document_ids.filtered(lambda d: d.type_id == application), "the application kept on the LC")
+        mail = self.env['mail.mail'].search([('model', '=', lc._name), ('res_id', '=', lc.id),
+                                             ('email_to', '=', 'lc.desk@testbank.example.com')])
+        self.assertEqual(len(mail), 1)
+        self.assertGreaterEqual(len(mail.attachment_ids), 2, "the application and the PI")
+        self.assertTrue(any(name.startswith('LC Application') for name in mail.attachment_ids.mapped('name')))
+
+    def test_18_submit_without_bank_email(self):
+        order = self._confirmed_with_accepted_pi()
+        lc = self.env['purchase.import.lc'].create({'order_id': order.id})
+        lc.write({'state': 'approved'})
+        lc._do_submit(self.bank)
+        self.assertEqual((lc.state, lc.bank_submission_date), ('submitted', date.today()))
+        self.assertFalse(self.env['mail.mail'].search([('model', '=', lc._name), ('res_id', '=', lc.id),
+                                                       ('email_to', '!=', False)]))

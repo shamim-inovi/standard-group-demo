@@ -7,6 +7,8 @@ from odoo import api, fields, models
 from odoo.exceptions import UserError, ValidationError
 from odoo.tools.binary import BinaryValue
 
+from odoo.addons.VendorBid.utils.mail_utils import get_smtp_server_email
+
 LC_STATES = [
     ('draft', 'Draft'),
     ('to_approve', 'To Approve'),
@@ -427,12 +429,65 @@ class PurchaseImportLc(models.Model):
         self.message_post(body=self.env._("Cancelled by %(user)s: %(reason)s", user=self.env.user.name, reason=reason))
         self.order_id.message_post(body=self.env._("Import LC %(lc)s cancelled: %(reason)s", lc=self.name, reason=reason))
 
-    def _do_submit(self, bank, date):
+    def _do_submit(self, bank, date=False, email=False, documents=None):
+        """Submitted to the bank, on the day (the submission date). With the bank's LC email: the
+        LC application (PDF, kept on the LC's Documents) and the chosen documents emailed to it."""
         self._check_state('approved')
-        if not bank or not date:
-            raise UserError(self.env._("The issuing bank and the submission date are required."))
+        if not bank:
+            raise UserError(self.env._("The issuing bank is required."))
+        date = date or fields.Date.context_today(self)
         self._sync_linked_documents()  # the latest company papers go to the bank
         self.write({'state': 'submitted', 'bank_id': bank.id, 'bank_submission_date': date})
+        if email:
+            self._send_to_bank(email, self._bank_submission_documents() if documents is None else documents)
+        else:
+            self.message_post(body=self.env._(
+                "Submitted to the bank without an email (no LC desk email on the bank account)."))
+
+    def _bank_submission_documents(self):
+        """The documents that go to the bank with the application: the LC's documents (the PO's
+        quotation and PI, the company's papers, any uploaded), the application itself aside"""
+        self.ensure_one()
+        application = self.env.ref('standardmh_import_lc.lc_document_type_lc_application', raise_if_not_found=False)
+        return self.sudo().document_ids.filtered(lambda d: d.type_id != application and d.file)
+
+    def _render_application_pdf(self):
+        self.ensure_one()
+        return self.env['ir.actions.report'].sudo()._render_qweb_pdf(
+            'standardmh_import_lc.action_report_lc_application', self.ids)[0]
+
+    def _send_to_bank(self, email, documents):
+        """The LC application (kept as the LC's LC Application document) and the documents to the
+        bank's LC desk (queued), noted in the chatter"""
+        self.ensure_one()
+        lc = self.sudo()
+        application_type = self.env.ref('standardmh_import_lc.lc_document_type_lc_application')
+        pdf = lc._render_application_pdf()
+        file_name = f"LC Application {lc.name.replace('/', '-')}.pdf"
+        application = lc.document_ids.filtered(lambda d: d.type_id == application_type and not d.by_supplier)[:1]
+        values = {'file': base64.b64encode(pdf).decode(), 'file_name': file_name}
+        if application:
+            application.write(values)
+        else:
+            application = self.env['purchase.import.lc.document'].sudo().create(
+                dict(values, lc_id=lc.id, type_id=application_type.id))
+        attachments = self.env['ir.attachment'].sudo()
+        for document in application | documents:
+            source = document._attachments()[:1]
+            if source:
+                attachments |= source.copy({'name': document.file_name or document.type_id.name,
+                                            'res_model': lc._name, 'res_id': lc.id, 'res_field': False})
+        template = self.env.ref('standardmh_import_lc.mail_template_lc_bank_submission')
+        template.sudo().with_context(lc_bank_account=lc.bank_id.account_number or '').send_mail(lc.id, email_values={
+            'email_to': email,
+            'email_from': get_smtp_server_email(self.env),
+            'reply_to': self.env.user.email_formatted or lc.company_id.email_formatted or False,
+            'attachment_ids': [fields.Command.set(attachments.ids)],
+        })
+        lc.message_post(body=self.env._("Application emailed to the bank (%(email)s) with: %(files)s.",
+                                        email=email, files=', '.join(attachments.mapped('name'))))
+        if not lc.bank_id.lc_email:
+            lc.bank_id.lc_email = email  # the next LC to this bank proposes it
 
     def _do_open(self, lc_number, issue_date, expiry_date=False, lc_copy=None):
         self._check_state('submitted')

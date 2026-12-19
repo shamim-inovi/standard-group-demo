@@ -179,4 +179,32 @@
         </field>
         <field name="auto_delete" eval="True"/>
     </record>
+
+    <!-- Submit to Bank: the LC application and its documents to the issuing bank's LC desk
+         (previewed in the Submit to Bank step first) -->
+    <record id="mail_template_lc_bank_submission" model="mail.template">
+        <field name="name">Import LC: Application to the Bank</field>
+        <field name="model_id" ref="model_purchase_import_lc"/>
+        <field name="subject">LC application {{ object.name }}: {{ object.partner_id.name }}, {{ object.currency_id.name }} {{ '{:,.2f}'.format(object.amount) }}</field>
+        <field name="body_html" type="html">
+<div>
+    <p>Dear Sir or Madam,</p>
+    <p>
+        Please find attached our application to open an irrevocable documentary credit
+        <t t-if="object.lc_type == 'usance'">(usance, <t t-out="object.tenor_days"/> days)</t>
+        <t t-else="">(at sight)</t>
+        in favour of <strong t-out="object.partner_id.name"/> for
+        <strong><t t-out="object.currency_id.name"/> <t t-out="'{:,.2f}'.format(object.amount)"/></strong>,
+        our reference <t t-out="object.name"/>, purchase order <t t-out="object.order_id.name"/>.
+    </p>
+    <p t-if="object.margin_percent">
+        Please debit the LC margin of <t t-out="'%g' % object.margin_percent"/> %
+        (<t t-out="object.currency_id.name"/> <t t-out="'{:,.2f}'.format(object.margin_amount)"/>)
+        from our account <t t-out="ctx.get('lc_bank_account') or object.bank_id.account_number or ''"/>.
+    </p>
+    <p>The supporting documents are attached. Please let us know the LC number once it is opened.</p>
+    <p>Regards,<br/><t t-out="user.name"/><br/><t t-out="object.company_id.name"/></p>
+</div>
+        </field>
+    </record>
 </odoo>
