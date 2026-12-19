@@ -257,3 +257,25 @@ class TestCsApproval(TransactionCase):
         action = self.rfp.action_print_comparative_statement()
         self.assertEqual(action['type'], 'ir.actions.report')
         self.assertFalse(self.rfp.cs_ids)
+
+    def test_approved_tells_the_managers(self):
+        """Approved by every step: the Procurement Managers emailed to accept a quotation, with a
+        Quotation Acceptance activity on the requisition (one each)"""
+        self.checker.email = 'checker@example.com'
+        self.head.email = 'head@example.com'
+        self.rfp.action_vb_send_cs_for_approval()
+        cs = self.rfp.cs_ids
+        cs.with_user(self.checker).action_approve()
+        cs.with_user(self.head).action_approve()
+        self.assertEqual(cs.state, 'approved')
+        mail = self.env['mail.mail'].search([('model', '=', 'supplies.cs'), ('res_id', '=', cs.id),
+                                             ('subject', 'ilike', 'approved: accept')])
+        self.assertEqual(len(mail), 1)
+        self.assertIn(self.head.partner_id, mail.recipient_ids)
+        self.assertIn(self.checker.partner_id, mail.recipient_ids)
+        self.assertIn(self.recommended[0].name, mail.body_html)
+        acceptance = self.env.ref('VendorBid.mail_activity_type_rfp_acceptance')
+        activities = self.rfp.activity_ids.filtered(lambda a: a.activity_type_id == acceptance)
+        self.assertIn(self.head, activities.user_id)
+        self.assertEqual(len(activities), len(activities.user_id), "one activity per manager")
+        self.assertTrue(all(cs.name in str(a.note) for a in activities))

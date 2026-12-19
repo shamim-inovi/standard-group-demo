@@ -194,6 +194,13 @@ After the containers are running, follow these steps to complete the Odoo config
 - Established core dependencies including wkhtml2pdf, Pydantic 2, and Pydantic email validator.
 - Licensed under GNU LGPL-3.0.
 
+## Changes 20.0.1.70.0 (CS approved: the managers told to accept)
+
+- A CS approved by every step (or with no step) emails the Procurement Managers who decide (not
+  who raised the requisition), template *CS Approved: Accept a Quotation* with its quotations and
+  the PDF, and gives each a Quotation Acceptance activity on the requisition (the one from the
+  recommendation brought up to date). Test: `test_approved_tells_the_managers`.
+
 ## Changes 20.0.1.69.0 (Send CS for Approval: the requisition's button)
 
 - **Send CS for Approval** is a button on the requisition, shown once quotations are recommended

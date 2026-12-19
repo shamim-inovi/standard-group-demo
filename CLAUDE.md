@@ -179,6 +179,7 @@ An Odoo 20 Enterprise demo for **Standard Group**, a Bangladesh corrugated carto
   VendorBid 20.0.1.69.0: Send CS for Approval is the requisition's button (recommended quotations,
   no list action); no print, a success notification; refused while a CS is pending; the approver of
   each step emailed (`mail_template_cs_approval_request`, PDF attached).
+  VendorBid 20.0.1.70.0: CS approved -> managers emailed (`mail_template_cs_approved`) + acceptance activity.
 - `requirements.txt`: pydantic, email-validator (Odoo.sh installs them).
 
 ## Environments

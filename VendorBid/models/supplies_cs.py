@@ -132,6 +132,7 @@ class SuppliesCs(models.Model):
             cs._next_approval()
         else:  # no approval step configured: approved as printed
             cs.state = 'approved'
+            cs._notify_approved()
         return cs
 
     def _render_pdf(self):
@@ -161,6 +162,7 @@ class SuppliesCs(models.Model):
             self.state = 'approved'
             self.rfp_id.sudo().message_post(body=Markup(self.env._("Comparative Statement %s approved.")) % self._get_html_link())
             self.message_post(body=self.env._("Approved by every step."))
+            self._notify_approved()
             return
         step.state = 'pending'
         # the approver is emailed below (whatever their notification preference): no second email
@@ -169,6 +171,41 @@ class SuppliesCs(models.Model):
             'VendorBid.mail_activity_type_cs_approval', user_id=step.user_id.id,
             note=self.env._("%(step)s: approve or reject %(cs)s.", step=step.name, cs=self.name))
         self._email_approver(step)
+
+    def _notify_approved(self):
+        """The CS approved (every step): the Procurement Managers who decide (not who raised the
+        requisition) are emailed to accept one of its quotations, and get a Quotation Acceptance
+        activity on the requisition (the recommendation's one brought up to date)"""
+        self.ensure_one()
+        rfp = self.rfp_id.sudo()
+        if rfp.state != 'recommendation':
+            return
+        managers = rfp._activity_managers()
+        orders = ', '.join(self.order_ids.mapped(lambda o: f"{o.name} ({o.partner_id.name})"))
+        note = self.env._("%(cs)s is approved: accept one of its quotations (%(orders)s).", cs=self.name, orders=orders)
+        type_xmlid = 'VendorBid.mail_activity_type_rfp_acceptance'
+        activity_type = self.env.ref(type_xmlid, raise_if_not_found=False)
+        if activity_type:
+            deadline = activity_type._get_date_deadline()
+            existing = rfp.activity_ids.filtered(lambda a: a.activity_type_id == activity_type)
+            for manager in managers:
+                mine = existing.filtered(lambda a: a.user_id == manager)
+                if mine:
+                    mine.write({'note': note, 'date_deadline': deadline})
+                else:
+                    rfp.activity_schedule(type_xmlid, date_deadline=deadline, note=note, user_id=manager.id)
+        partners = managers.partner_id.filtered('email')
+        template = self.env.ref('VendorBid.mail_template_cs_approved', raise_if_not_found=False)
+        if template and partners:
+            values = {
+                'email_from': get_smtp_server_email(self.env),
+                'recipient_ids': [fields.Command.link(p.id) for p in partners],
+            }
+            if self.attachment_id:
+                values['attachment_ids'] = [fields.Command.link(self.attachment_id.id)]
+            template.sudo().send_mail(self.id, email_values=values)
+            self.sudo().message_post(body=self.env._(
+                "Approved: %s emailed to accept a quotation.", ', '.join(partners.mapped('name'))))
 
     def _email_approver(self, step):
         """The step's approver emailed: the CS to approve, its PDF attached (queued), noted on the CS"""

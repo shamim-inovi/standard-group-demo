@@ -478,4 +478,36 @@
             </div>
         </field>
     </record>
+
+    <!-- the CS approved by every step: the Procurement Managers accept one of its quotations -->
+    <record id="mail_template_cs_approved" model="mail.template">
+        <field name="name">CS Approved: Accept a Quotation</field>
+        <field name="model_id" ref="model_supplies_cs"/>
+        <field name="subject">{{ object.name }} approved: accept a quotation</field>
+        <field name="auto_delete" eval="True"/>
+        <field name="body_html" type="html">
+            <div>
+                <p>Dear Procurement Manager,</p>
+                <p>
+                    The Comparative Statement <strong t-out="object.name"/> of requisition
+                    <t t-out="object.rfp_id.rfp_number or ''"/> is approved by every step.
+                    Please accept one of its recommended quotations:
+                </p>
+                <ul>
+                    <li t-foreach="object.order_ids" t-as="order">
+                        <t t-out="order.name"/>, <t t-out="order.partner_id.name"/>:
+                        <t t-out="format_amount(order.amount_total, order.currency_id)"/>
+                    </li>
+                </ul>
+                <p>The approved CS is attached.</p>
+                <p>
+                    <a t-attf-href="{{ object.get_base_url() }}/odoo/supplies.rfp/{{ object.rfp_id.id }}"
+                       style="background-color: #714B67; padding: 8px 16px; color: #fff; border-radius: 4px; text-decoration: none;">
+                        Open <t t-out="object.rfp_id.rfp_number or ''"/>
+                    </a>
+                </p>
+                <p>Regards,<br/><t t-out="object.company_id.name or ''"/></p>
+            </div>
+        </field>
+    </record>
 </odoo>
