@@ -152,14 +152,16 @@
                         </group>
                         <group string="Bank">
                             <field name="bank_submission_date" readonly="state in ('paid', 'cancelled')"/>
-                            <field name="lc_number" readonly="state in ('paid', 'cancelled')"/>
-                            <field name="issue_date" readonly="state in ('paid', 'cancelled')"/>
+                            <!-- the bank's LC number and issue date: set by the Opened step, read-only before -->
+                            <field name="lc_number" readonly="state in ('draft', 'to_approve', 'approved', 'submitted', 'paid', 'cancelled')"/>
+                            <field name="issue_date" readonly="state in ('draft', 'to_approve', 'approved', 'submitted', 'paid', 'cancelled')"/>
                             <field name="docs_received_date" readonly="state in ('paid', 'cancelled')"/>
                             <field name="discrepancy_note" invisible="not discrepancy_note and state not in ('docs_received', 'accepted', 'paid')"/>
                         </group>
                         <group string="Payment">
                             <field name="acceptance_date" readonly="state in ('paid', 'cancelled')"/>
-                            <field name="maturity_date" readonly="state in ('paid', 'cancelled')"/>
+                            <!-- an LC at sight has no maturity of its own (the bank pays on the acceptance) -->
+                            <field name="maturity_date" invisible="lc_type == 'sight'" readonly="state in ('paid', 'cancelled')"/>
                             <field name="payment_journal_id" readonly="state in ('paid', 'cancelled')" options="{'no_create': True}"/>
                             <field name="payment_date" readonly="state == 'cancelled'"/>
                             <field name="cancel_reason" invisible="state != 'cancelled'"/>

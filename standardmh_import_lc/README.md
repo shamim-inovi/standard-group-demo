@@ -137,3 +137,11 @@ The tests cover:
   bill can come with the LC documents, before the goods.
 - Tests: `test_12_badge_waits_for_whom`, `test_13_sight_margin_then_paid_at_acceptance`,
   `test_14_usance_bill_at_acceptance_paid_at_maturity`, `test_15_no_margin`.
+
+## 20.0.1.2.1
+
+- Form: the Maturity Date shows only on a usance LC (an LC at sight is paid at the acceptance; the
+  field is still computed there, for the bills' due date and the reminder).
+- Form: LC Number and Issue Date are read-only until the LC is Opened (the Opened step sets them),
+  then correctable.
+- Test: `test_16_form_maturity_and_bank_fields`.

@@ -5,7 +5,7 @@ from datetime import date, timedelta
 
 from odoo.exceptions import AccessError, UserError
 from odoo.fields import Command
-from odoo.tests import tagged
+from odoo.tests import Form, tagged
 from odoo.tools import mute_logger
 
 from odoo.addons.account.tests.common import AccountTestInvoicingCommon
@@ -438,6 +438,31 @@ class TestImportLc(TestImportLcCommon):
         self.assertEqual(sorted(lc.payment_ids.mapped('lc_payment_kind')), ['balance', 'margin'])
         lc.invalidate_recordset(['paid_percent'])
         self.assertAlmostEqual(lc.paid_percent, 100.0)
+
+    def test_16_form_maturity_and_bank_fields(self):
+        """The form: the maturity date only for a usance LC; the LC number and issue date only from
+        the Opened step on (the Opened wizard sets them)"""
+        order = self._confirmed_with_accepted_pi()
+        lc = self.env['purchase.import.lc'].create({'order_id': order.id})
+        form = Form(lc)
+        self.assertEqual(form.lc_type, 'usance')
+        self.assertFalse(form._get_modifier('maturity_date', 'invisible'))
+        form.lc_type = 'sight'
+        self.assertTrue(form._get_modifier('maturity_date', 'invisible'), "an LC at sight shows no maturity")
+        form.lc_type = 'usance'
+        self.assertFalse(form._get_modifier('maturity_date', 'invisible'))
+        for state in ('draft', 'to_approve', 'approved', 'submitted'):
+            lc.state = state
+            form = Form(lc)
+            for field in ('lc_number', 'issue_date'):
+                self.assertTrue(form._get_modifier(field, 'readonly'), f"{field} read-only when {state}")
+        lc.state = 'approved'
+        self._open(lc)
+        self.assertEqual(lc.state, 'opened')
+        form = Form(lc)
+        form.lc_number = 'LC-0002-A'  # correctable once opened
+        form.save()
+        self.assertEqual(lc.lc_number, 'LC-0002-A')
 
     def test_15_no_margin(self):
         order = self._confirmed_with_accepted_pi()
