@@ -153,3 +153,9 @@ The tests cover:
   ... (v2): waiting for your review*, *PI amendment requested*, *PI ... accepted: create the import
   LC*, then *LC ILC/...: (the LC's own badge)* through its stages to Paid. Test:
   `test_16_po_status_badge`.
+
+## 20.0.1.3.1
+
+- The LC form shows the Order and Terms only until the LC is submitted to the bank: the Bank
+  section (submission date, LC number, issue date, documents received) and the Payment section
+  appear from Submitted to Bank on (a cancelled LC keeps its cancellation reason in view).

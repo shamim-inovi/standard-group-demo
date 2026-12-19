@@ -444,13 +444,19 @@ class TestImportLc(TestImportLcCommon):
         the Opened step on (the Opened wizard sets them)"""
         order = self._confirmed_with_accepted_pi()
         lc = self.env['purchase.import.lc'].create({'order_id': order.id})
+        # draft: the order and the terms only; the bank and payment sections from Submitted to Bank
         form = Form(lc)
+        for field in ('bank_submission_date', 'lc_number', 'docs_received_date', 'acceptance_date', 'maturity_date'):
+            self.assertTrue(form._get_modifier(field, 'invisible'), f"{field} hidden in draft")
+        lc.state = 'submitted'
+        form = Form(lc)
+        self.assertFalse(form._get_modifier('bank_submission_date', 'invisible'))
         self.assertEqual(form.lc_type, 'usance')
         self.assertFalse(form._get_modifier('maturity_date', 'invisible'))
-        form.lc_type = 'sight'
-        self.assertTrue(form._get_modifier('maturity_date', 'invisible'), "an LC at sight shows no maturity")
-        form.lc_type = 'usance'
-        self.assertFalse(form._get_modifier('maturity_date', 'invisible'))
+        lc.lc_type = 'sight'
+        self.assertTrue(Form(lc)._get_modifier('maturity_date', 'invisible'), "an LC at sight shows no maturity")
+        lc.lc_type = 'usance'
+        self.assertFalse(Form(lc)._get_modifier('maturity_date', 'invisible'))
         for state in ('draft', 'to_approve', 'approved', 'submitted'):
             lc.state = state
             form = Form(lc)
