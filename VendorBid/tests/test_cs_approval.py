@@ -106,8 +106,8 @@ class TestCsApproval(TransactionCase):
         self.assertFalse(self.rfp.cs_ids, "printing keeps no version")
         with self.assertRaisesRegex(UserError, self.orders[2].name):
             self.orders.action_vb_print_cs()
-        server = self.env.ref('VendorBid.action_server_print_cs')
-        self.assertEqual((server.name, server.binding_type), ('Send CS for Approval', 'action'))
+        self.assertFalse(self.env.ref('VendorBid.action_server_print_cs', raise_if_not_found=False),
+                         "no list action: Send CS for Approval is the requisition's button")
         self.assertEqual(self.env.ref('VendorBid.action_server_print_cs_pdf').binding_type, 'report')
         cs = self._print(self.recommended)
         self.assertEqual(cs.state, 'to_approve')
@@ -129,15 +129,15 @@ class TestCsApproval(TransactionCase):
 
     def test_send_again_refused(self):
         """Send CS for Approval twice: the same CS already waits (refused); once approved, refused too"""
-        self.recommended.action_vb_send_cs_for_approval()
+        self.rfp.action_vb_send_cs_for_approval()
         cs = self.rfp.cs_ids
         with self.assertRaisesRegex(UserError, 'already sent for approval'):
-            self.recommended.action_vb_send_cs_for_approval()
+            self.rfp.action_vb_send_cs_for_approval()
         self.assertEqual(len(self.rfp.cs_ids), 1)
         cs.with_user(self.checker).action_approve()
         cs.with_user(self.head).action_approve()
         with self.assertRaisesRegex(UserError, 'already approved'):
-            self.recommended.action_vb_send_cs_for_approval()
+            self.rfp.action_vb_send_cs_for_approval()
         self.assertEqual(len(self.rfp.cs_ids), 1, "no new version")
 
     def test_recommended_only(self):
@@ -217,3 +217,43 @@ class TestCsApproval(TransactionCase):
         cs = self._print(self.recommended)
         self.assertEqual(cs.state, 'approved')
         self.orders[0]._check_cs_approved()  # no approval configured: no CS needed
+
+    # ---- Send CS for Approval: the requisition's button (20.0.1.69.0) --------------------------
+
+    def test_send_emails_approver_no_print(self):
+        """The requisition's button sends the recommended quotations' CS: no PDF download, a success
+        message naming the approvers; the first approver emailed with the CS attached, the next one
+        when their step comes"""
+        self.checker.email = 'checker@example.com'
+        self.head.email = 'head@example.com'
+        action = self.rfp.action_vb_send_cs_for_approval()
+        self.assertEqual((action['type'], action['tag']), ('ir.actions.client', 'display_notification'))
+        self.assertEqual(action['params']['type'], 'success')
+        self.assertIn('Checker', action['params']['message'])
+        self.assertIn('Head', action['params']['message'])
+        cs = self.rfp.cs_ids
+        self.assertEqual(cs.order_ids, self.recommended, "the recommended quotations, nothing to select")
+        mails = self.env['mail.mail'].search([('recipient_ids', 'in', self.checker.partner_id.id),
+                                              ('model', '=', 'supplies.cs'), ('res_id', '=', cs.id)])
+        self.assertEqual(len(mails), 1, "the first approver emailed once (not again for the activity)")
+        self.assertEqual(mails.attachment_ids, cs.attachment_id)
+        self.assertFalse(self.env['mail.mail'].search([('recipient_ids', 'in', self.head.partner_id.id),
+                                                       ('res_id', '=', cs.id), ('model', '=', 'supplies.cs')]))
+        cs.with_user(self.checker).action_approve()
+        self.assertTrue(self.env['mail.mail'].search([('recipient_ids', 'in', self.head.partner_id.id),
+                                                      ('res_id', '=', cs.id), ('model', '=', 'supplies.cs')]),
+                        "the next approver emailed when their step comes")
+
+    def test_pending_refuses_a_new_version(self):
+        """A CS waiting for approval: no new version, even with another recommendation"""
+        self.rfp.action_vb_send_cs_for_approval()
+        self.recommended[1].sudo().recommended = False
+        with self.assertRaisesRegex(UserError, 'already sent for approval'):
+            self.rfp.action_vb_send_cs_for_approval()
+        self.assertEqual(len(self.rfp.cs_ids), 1)
+
+    def test_requisition_print_button_prints_only(self):
+        """The requisition's Comparative Statement button: the PDF only, no version for approval"""
+        action = self.rfp.action_print_comparative_statement()
+        self.assertEqual(action['type'], 'ir.actions.report')
+        self.assertFalse(self.rfp.cs_ids)

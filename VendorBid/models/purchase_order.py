@@ -177,7 +177,7 @@ class PurchaseOrder(models.Model):
         return action
 
     def action_print_comparative_statement(self):
-        """Actions > Send CS for Approval (and the requisition's button): the Comparative Statement
+        """The Comparative Statement
         (CS) of the selected quotations, kept on the requisition, once
         quotations are recommended: a new version (its PDF, sent for approval) unless the latest
         one has the same quotations, unchanged since. After the acceptance no new version and no
@@ -191,25 +191,33 @@ class PurchaseOrder(models.Model):
             return rfp._print_accepted_cs()
         return self.env['supplies.cs']._for_quotations(self).action_download()
 
-    def action_vb_send_cs_for_approval(self):
-        """Actions > Send CS for Approval: refused when the requisition's CS is already approved, or
-        the same CS already waits for approval (nothing to send again); else a version sent to the
-        CS approval steps (action_print_comparative_statement)"""
+    def _vb_send_cs_for_approval(self):
+        """The requisition's Send CS for Approval: the CS of these (the recommended) quotations kept
+        as a new version of the requisition's CS and sent to the CS approval steps, the approvers
+        emailed; nothing printed (Print > Comparative Statement prints). Refused when the
+        requisition's CS is already approved, or a CS waits for approval (approved or rejected
+        first)."""
         self._vb_check_cs_quotations()
         rfp = self.rfp_id
-        if len(rfp) == 1:
-            cs_all = rfp.sudo().cs_ids.sorted('version', reverse=True)
-            approved = cs_all.filtered(lambda c: c.state == 'approved')[:1]
-            if approved:
-                raise UserError(_(
-                    "%(cs)s is already approved: no need to send it for approval again. "
-                    "Print > Comparative Statement prints it.", cs=approved.name))
-            pending = cs_all.filtered(lambda c: c.state == 'to_approve')[:1]
-            if pending and pending.fingerprint == self.env['supplies.cs']._fingerprint(self):
-                raise UserError(_(
-                    "%(cs)s is already sent for approval (waiting for %(user)s): no need to send it again.",
-                    cs=pending.name, user=pending.current_approver_id.name or '-'))
-        return self.action_print_comparative_statement()
+        if len(rfp) != 1:
+            raise UserError(_("The quotations of one requisition go on its CS."))
+        rfp._check_cs_printable()
+        if rfp.state == 'accepted':
+            raise UserError(_("%s is accepted: its CS is approved. Print > Comparative Statement prints it.",
+                              rfp.rfp_number))
+        cs_all = rfp.sudo().cs_ids.sorted('version', reverse=True)
+        approved = cs_all.filtered(lambda c: c.state == 'approved')[:1]
+        if approved:
+            raise UserError(_(
+                "%(cs)s is already approved: no need to send it for approval again. "
+                "Print > Comparative Statement prints it.", cs=approved.name))
+        pending = cs_all.filtered(lambda c: c.state == 'to_approve')[:1]
+        if pending:
+            raise UserError(_(
+                "%(cs)s is already sent for approval and waits for %(user)s: no new CS until it is approved "
+                "or rejected.", cs=pending.name, user=pending.current_approver_id.name or '-'))
+        cs = self.env['supplies.cs']._issue(rfp, self)
+        return cs._sent_notification()
 
     def _vb_check_cs_quotations(self):
         """The CS: quotations of one requisition (checked by the CS values), recommended ones only"""
@@ -242,8 +250,8 @@ class PurchaseOrder(models.Model):
         approved = self.env['supplies.cs'].sudo().search(
             [('rfp_id', '=', self.rfp_id.id), ('state', '=', 'approved'), ('order_ids', 'in', self.ids)], limit=1)
         if not approved:
-            raise UserError(_("%(order)s is on no approved Comparative Statement of %(rfp)s: print the CS "
-                              "(it goes for approval) and accept once it is approved.",
+            raise UserError(_("%(order)s is on no approved Comparative Statement of %(rfp)s: send the CS for "
+                              "approval (Actions > Send CS for Approval) and accept once it is approved.",
                               order=self.name, rfp=self.rfp_id.rfp_number))
 
     def _check_accept_rights(self):

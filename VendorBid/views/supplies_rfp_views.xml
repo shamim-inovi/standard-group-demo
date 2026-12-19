@@ -89,6 +89,17 @@
                             invisible="state != 'closed'"
                             confirm="Reopen this requisition: the vendors can send quotations again. Continue?"
                     />
+                    <!-- the recommended quotations' CS to the CS approval steps (the approvers emailed);
+                         hidden while a CS waits for approval or once one is approved -->
+                    <button
+                            name="action_vb_send_cs_for_approval"
+                            string="Send CS for Approval"
+                            type="object"
+                            class="btn-primary"
+                            icon="send"
+                            groups="VendorBid.group_supplies_reviewer"
+                            invisible="state != 'recommendation' or vb_cs_status in ('to_approve', 'approved')"
+                    />
                     <button
                             name="action_print_comparative_statement"
                             string="Comparative Statement"

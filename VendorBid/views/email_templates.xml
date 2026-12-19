@@ -451,4 +451,31 @@
         </field>
     </record>
 
+
+    <!-- a CS step's approver: the CS to approve (its PDF attached), sent when the step comes -->
+    <record id="mail_template_cs_approval_request" model="mail.template">
+        <field name="name">CS Approval Request</field>
+        <field name="model_id" ref="model_supplies_cs"/>
+        <field name="subject">{{ object.name }}: your approval ({{ ctx.get('cs_step_name') or 'CS approval' }})</field>
+        <field name="auto_delete" eval="True"/>
+        <field name="body_html" type="html">
+            <div>
+                <p>Dear <t t-out="ctx.get('cs_approver_name') or ''"/>,</p>
+                <p>
+                    The Comparative Statement <strong t-out="object.name"/> of requisition
+                    <t t-out="object.rfp_id.rfp_number or ''"/>
+                    (<t t-out="len(object.order_ids)"/> recommended quotation(s)) waits for your approval:
+                    <strong t-out="ctx.get('cs_step_name') or ''"/>.
+                </p>
+                <p>The CS is attached. Approve or reject it in Odoo:</p>
+                <p>
+                    <a t-attf-href="{{ object.get_base_url() }}/odoo/supplies.cs/{{ object.id }}"
+                       style="background-color: #714B67; padding: 8px 16px; color: #fff; border-radius: 4px; text-decoration: none;">
+                        Open <t t-out="object.name"/>
+                    </a>
+                </p>
+                <p>Regards,<br/><t t-out="object.company_id.name or ''"/></p>
+            </div>
+        </field>
+    </record>
 </odoo>

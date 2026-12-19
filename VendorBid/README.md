@@ -194,6 +194,22 @@ After the containers are running, follow these steps to complete the Odoo config
 - Established core dependencies including wkhtml2pdf, Pydantic 2, and Pydantic email validator.
 - Licensed under GNU LGPL-3.0.
 
+## Changes 20.0.1.69.0 (Send CS for Approval: the requisition's button)
+
+- **Send CS for Approval** is a button on the requisition, shown once quotations are recommended
+  (hidden while a CS waits for approval or once one is approved): it sends the CS of the
+  recommended quotations, nothing to select. The quotation list's *Actions > Send CS for
+  Approval* is removed; *Print > Comparative Statement* stays, and the requisition's
+  *Comparative Statement* button now prints the PDF only (no version).
+- Nothing is printed when sending: a success message says the CS went for approval and which
+  approver was emailed (the next ones are emailed when their step comes).
+- A CS waiting for approval refuses a new one (any selection) until it is approved or rejected.
+- The approvers are emailed (template *CS Approval Request*, the CS PDF attached) when their step
+  comes, whatever their notification preference; before, only an activity was scheduled, which
+  emails a user only when they receive notifications by email (the demo managers: in Odoo).
+- Tests: `test_send_emails_approver_no_print`, `test_pending_refuses_a_new_version`,
+  `test_requisition_print_button_prints_only`.
+
 ## Changes 20.0.1.68.0 (the vendor's terms stay on the purchase order; usance days only)
 
 - The purchase order made from a vendor's quotation (a requisition's, being approved, confirmed or

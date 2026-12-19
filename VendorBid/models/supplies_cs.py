@@ -5,6 +5,8 @@ from markupsafe import Markup
 from odoo import api, fields, models
 from odoo.exceptions import UserError
 
+from ..utils.mail_utils import get_smtp_server_email
+
 
 class SuppliesCsApprover(models.Model):
     """A step of the Comparative Statement approval: who approves, in which order (sequence)"""
@@ -161,9 +163,62 @@ class SuppliesCs(models.Model):
             self.message_post(body=self.env._("Approved by every step."))
             return
         step.state = 'pending'
-        self.activity_schedule(
+        # the approver is emailed below (whatever their notification preference): no second email
+        # for the activity
+        self.with_context(mail_activity_quick_update=True).activity_schedule(
             'VendorBid.mail_activity_type_cs_approval', user_id=step.user_id.id,
             note=self.env._("%(step)s: approve or reject %(cs)s.", step=step.name, cs=self.name))
+        self._email_approver(step)
+
+    def _email_approver(self, step):
+        """The step's approver emailed: the CS to approve, its PDF attached (queued), noted on the CS"""
+        self.ensure_one()
+        partner = step.user_id.partner_id
+        template = self.env.ref('VendorBid.mail_template_cs_approval_request', raise_if_not_found=False)
+        if not template or not partner.email:
+            self.sudo().message_post(body=self.env._(
+                "%(user)s has no email address: not emailed for %(step)s (the activity only).",
+                user=step.user_id.name, step=step.name))
+            return False
+        values = {
+            'email_from': get_smtp_server_email(self.env),
+            'recipient_ids': [fields.Command.link(partner.id)],
+        }
+        if self.attachment_id:
+            values['attachment_ids'] = [fields.Command.link(self.attachment_id.id)]
+        template.sudo().with_context(cs_step_name=step.name, cs_approver_name=step.user_id.name).send_mail(
+            self.id, email_values=values)
+        self.sudo().message_post(body=self.env._("Approval request emailed to %(user)s (%(step)s).",
+                                                 user=step.user_id.name, step=step.name))
+        return True
+
+    def _sent_notification(self):
+        """What Send CS for Approval shows: sent, and who was emailed (the first step's approver;
+        the next ones when their turn comes)"""
+        self.ensure_one()
+        _ = self.env._
+        if self.state == 'approved':
+            title, kind = _("%s approved", self.name), 'success'
+            message = _("No CS approval step is configured: the CS is approved as sent.")
+        else:
+            step = self.current_approval_id
+            waiting = self.approval_ids.filtered(lambda a: a.state == 'waiting').sorted(lambda a: (a.sequence, a.id))
+            emailed = step.user_id.partner_id.email
+            title, kind = _("%s sent for approval", self.name), 'success'
+            message = _("%(user)s (%(step)s) was emailed the CS to approve.", user=step.user_id.name, step=step.name) \
+                if emailed else _("%(user)s (%(step)s) has no email address: they see it in their activities.",
+                                  user=step.user_id.name, step=step.name)
+            if waiting:
+                message += ' ' + _("Then, in turn: %s, each emailed when their step comes.",
+                                   ', '.join(f"{a.user_id.name} ({a.name})" for a in waiting))
+        return {
+            'type': 'ir.actions.client',
+            'tag': 'display_notification',
+            'params': {
+                'title': title, 'message': message, 'type': kind, 'sticky': False,
+                'next': {'type': 'ir.actions.client', 'tag': 'soft_reload'},
+            },
+        }
 
     def _check_approver(self):
         self.ensure_one()
@@ -228,7 +283,7 @@ class SuppliesCs(models.Model):
             return
         rfp.rfq_ids.filtered('recommended').write({'recommended': False})
         rfp.write({'state': 'closed'})
-        rfp.message_post(body=self.env._("Back to Closed: recommend the quotations again, then print a new "
+        rfp.message_post(body=self.env._("Back to Closed: recommend the quotations again, then send a new "
                                          "Comparative Statement for approval."))
         officer = self.create_uid  # who printed it (the officer)
         if officer and not officer.share:

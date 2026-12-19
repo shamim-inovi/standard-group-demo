@@ -176,6 +176,9 @@ An Odoo 20 Enterprise demo for **Standard Group**, a Bangladesh corrugated carto
   numbers by period (cards, monthly chart), a card on My Account; a dependency of
   `standard_group_demo` (20.0.2.75.0). Supplier PO list: Filter By bill status, totals (20.0.2.74.0).
   Send CS for Approval refuses an approved or already pending CS (VendorBid 20.0.1.66.0).
+  VendorBid 20.0.1.69.0: Send CS for Approval is the requisition's button (recommended quotations,
+  no list action); no print, a success notification; refused while a CS is pending; the approver of
+  each step emailed (`mail_template_cs_approval_request`, PDF attached).
 - `requirements.txt`: pydantic, email-validator (Odoo.sh installs them).
 
 ## Environments

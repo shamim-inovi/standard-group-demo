@@ -553,7 +553,15 @@ class SuppliesRfp(models.Model):
         Comparative Statement (CS) of the requisition's recommended quotations, to sign: once
         quotations are recommended.
         """
-        return self._cs_quotations().action_print_comparative_statement()
+        # the PDF only (Actions > Send CS for Approval on the quotations keeps a version for approval)
+        return self._cs_quotations().action_vb_print_cs()
+
+    def action_vb_send_cs_for_approval(self):
+        """Send CS for Approval (the requisition's button, once quotations are recommended): the CS
+        of the recommended quotations, a new version sent to the CS approval steps, the approvers
+        emailed; refused while a CS waits for approval or once one is approved"""
+        self.ensure_one()
+        return self._cs_quotations()._vb_send_cs_for_approval()
 
     @api.depends('cs_ids.state', 'cs_ids.version', 'cs_ids.approval_ids.state')
     def _compute_vb_cs_status(self):

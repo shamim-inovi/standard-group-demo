@@ -163,18 +163,8 @@
         </field>
     </record>
 
-    <!-- Actions > Send CS for Approval: the CS of the selected (recommended) quotations kept as a
-         version of the requisition's CS and sent to the CS approval steps (its PDF downloaded) -->
-    <record id="action_server_print_cs" model="ir.actions.server">
-        <field name="name">Send CS for Approval</field>
-        <field name="model_id" ref="purchase.model_purchase_order"/>
-        <field name="binding_model_id" ref="purchase.model_purchase_order"/>
-        <field name="binding_type">action</field>
-        <field name="binding_view_types">list</field>
-        <field name="group_ids" eval="[(6, 0, [ref('VendorBid.group_supplies_reviewer')])]"/>
-        <field name="state">code</field>
-        <field name="code">action = records.action_vb_send_cs_for_approval()</field>
-    </record>
+    <!-- Send CS for Approval: the requisition form's button (the recommended quotations), no
+         list action (VendorBid 20.0.1.69.0) -->
 
     <!-- Print > Comparative Statement: the PDF only, nothing kept nor sent for approval -->
     <record id="action_server_print_cs_pdf" model="ir.actions.server">
