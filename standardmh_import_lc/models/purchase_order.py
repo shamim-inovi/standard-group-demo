@@ -32,6 +32,12 @@ class PurchaseOrder(models.Model):
     import_lc_count = fields.Integer(compute='_compute_import_lc')
     import_lc_id = fields.Many2one('purchase.import.lc', string='Import LC', compute='_compute_import_lc')
     can_create_import_lc = fields.Boolean(compute='_compute_import_lc')
+    # the badge at the top right of the form: where the order stands after its confirmation (the
+    # supplier's PI, then the import LC's stage)
+    import_status_badge = fields.Char(string='Import Status', compute='_compute_import_status_badge')
+    import_status_tone = fields.Selection(
+        [('muted', 'Muted'), ('info', 'Info'), ('warning', 'Warning'), ('success', 'Success'),
+         ('danger', 'Danger')], compute='_compute_import_status_badge')
     # the import LC's payments (margin, at sight, at maturity), linked to the order when made
     lc_payment_ids = fields.One2many('account.payment', 'purchase_order_id', string='LC Payments', readonly=True)
     lc_payment_count = fields.Integer(compute='_compute_lc_paid')
@@ -56,6 +62,42 @@ class PurchaseOrder(models.Model):
             order.import_lc_count = len(lcs)
             order.import_lc_id = active[:1] or lcs[:1]
             order.can_create_import_lc = order.state == 'purchase' and order.pi_accepted and not active
+
+    @api.depends_context('uid')
+    @api.depends('state', 'po_approval_state', 'approval_ids.state', 'lc_type', 'supplier_pi_ids.state',
+                 'supplier_pi_ids.version', 'import_lc_ids.state', 'import_lc_ids.approval_ids.state')
+    def _compute_import_status_badge(self):
+        _ = self.env._
+        for order in self:
+            text, tone = False, False
+            lc = order.sudo().import_lc_ids.filtered(lambda l: l.state != 'cancelled')[:1]
+            pi = order.supplier_pi_id
+            if order.state == 'to approve' and order.po_approval_state == 'to_approve':
+                approver = order.current_approver_id
+                text = _("Waiting for PO approval: %s", approver.name) if approver \
+                    else _("Waiting for PO approval")
+                tone = 'warning'
+            elif order.state not in ('purchase', 'done'):
+                pass
+            elif lc:
+                lc = lc.with_env(self.env)
+                text, tone = _("LC %(lc)s: %(status)s", lc=lc.name, status=lc.sudo().status_badge), \
+                    lc.sudo().status_badge_tone
+            elif pi.state == 'submitted':
+                text = _("Supplier PI %(number)s (v%(version)s): waiting for your review", number=pi.pi_number,
+                         version=pi.version)
+                tone = 'warning'
+            elif pi.state == 'amendment_requested':
+                text = _("PI amendment requested: waiting for the supplier's new PI")
+                tone = 'info'
+            elif pi.state == 'accepted':
+                text = _("PI %s accepted: create the import LC", pi.pi_number) if order.lc_type \
+                    else _("PI %s accepted", pi.pi_number)
+                tone = 'info' if order.lc_type else 'success'
+            elif order.lc_type:
+                text, tone = _("Waiting for the supplier's Proforma Invoice"), 'muted'
+            order.import_status_badge = text
+            order.import_status_tone = tone
 
     @api.depends('lc_payment_ids.state', 'import_lc_ids.state', 'import_lc_ids.amount')
     def _compute_lc_paid(self):

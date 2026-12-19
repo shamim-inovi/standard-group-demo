@@ -25,6 +25,20 @@
                 <button name="action_create_import_lc" type="object" string="Create Import LC" class="oe_highlight"
                         invisible="not can_create_import_lc" groups="VendorBid.group_supplies_reviewer"/>
             </xpath>
+            <!-- where the order stands at the top right, opposite its number: the supplier's PI to
+                 review / accepted, then the import LC's stage (its own badge) -->
+            <xpath expr="//div[hasclass('oe_title')]" position="before">
+                <div class="float-end ms-3 mt-2 text-end" style="max-width: 50%;" name="import_status"
+                     invisible="not import_status_badge">
+                    <field name="import_status_tone" invisible="1"/>
+                    <field name="import_status_badge" widget="badge" nolabel="1" class="fs-6 text-wrap"
+                           decoration-muted="import_status_tone == 'muted'"
+                           decoration-info="import_status_tone == 'info'"
+                           decoration-warning="import_status_tone == 'warning'"
+                           decoration-success="import_status_tone == 'success'"
+                           decoration-danger="import_status_tone == 'danger'"/>
+                </div>
+            </xpath>
             <xpath expr="//div[@name='button_box']" position="inside">
                 <button type="object" name="action_view_supplier_pi" class="oe_stat_button" icon="description"
                         invisible="state != 'purchase' and not supplier_pi_count">

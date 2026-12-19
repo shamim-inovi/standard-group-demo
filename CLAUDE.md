@@ -180,6 +180,7 @@ An Odoo 20 Enterprise demo for **Standard Group**, a Bangladesh corrugated carto
   no list action); no print, a success notification; refused while a CS is pending; the approver of
   each step emailed (`mail_template_cs_approval_request`, PDF attached).
   VendorBid 20.0.1.70.0: CS approved -> managers emailed (`mail_template_cs_approved`) + acceptance activity.
+  standardmh_import_lc 20.0.1.3.0: PO top-right badge (`import_status_badge`): PO approval, PI, then the LC's badge.
 - `requirements.txt`: pydantic, email-validator (Odoo.sh installs them).
 
 ## Environments

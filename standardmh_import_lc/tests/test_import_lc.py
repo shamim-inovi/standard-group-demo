@@ -549,3 +549,22 @@ class TestLcLinkedDocuments(TestImportLcCommon):
         self.assertEqual(self.company.lc_document_count, 1)
         self.company.action_view_lc_documents()
         self.assertEqual(len(self.company.lc_document_ids), len(types), "no line made twice")
+
+    def test_16_po_status_badge(self):
+        """The PO's badge: waiting for the supplier's PI, the PI to review, accepted, then the LC"""
+        order = self._order()
+        order.button_confirm()
+        self.assertEqual((order.import_status_badge, order.import_status_tone),
+                         ("Waiting for the supplier's Proforma Invoice", 'muted'))
+        pi = self._upload_pi(order)
+        order.invalidate_recordset(['import_status_badge', 'import_status_tone'])
+        self.assertIn('waiting for your review', order.import_status_badge)
+        self.assertEqual(order.import_status_tone, 'warning')
+        pi.action_accept()
+        order.invalidate_recordset(['import_status_badge', 'import_status_tone'])
+        self.assertIn('accepted', order.import_status_badge)
+        lc = self.env['purchase.import.lc'].create({'order_id': order.id})
+        lc.write({'state': 'submitted', 'bank_id': self.bank.id})
+        order.invalidate_recordset(['import_status_badge', 'import_status_tone'])
+        self.assertIn(lc.name, order.import_status_badge)
+        self.assertIn('Submitted to Test Bank', order.import_status_badge)

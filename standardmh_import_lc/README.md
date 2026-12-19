@@ -145,3 +145,11 @@ The tests cover:
 - Form: LC Number and Issue Date are read-only until the LC is Opened (the Opened step sets them),
   then correctable.
 - Test: `test_16_form_maturity_and_bank_fields`.
+
+## 20.0.1.3.0
+
+- **Where the order stands**: a badge at the top right of the purchase order, opposite its number:
+  *Waiting for PO approval: (approver)*, *Waiting for the supplier's Proforma Invoice*, *Supplier PI
+  ... (v2): waiting for your review*, *PI amendment requested*, *PI ... accepted: create the import
+  LC*, then *LC ILC/...: (the LC's own badge)* through its stages to Paid. Test:
+  `test_16_po_status_badge`.
