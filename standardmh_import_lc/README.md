@@ -102,3 +102,28 @@ The tests cover:
   a confirmed order says so in its chatter (*confirmed without the PO Approval Steps*). With the
   setting on, every confirmation, the requisition's Accept included, goes to the steps
   (`test_04_requisition_accept_waits_for_approval`, `test_04b_approval_off_said`).
+
+## 20.0.1.1.0
+
+- **Where the LC stands**: a badge at the top right of the LC form, opposite its number: the stage
+  and its step (*Waiting for approval: Farhana Rahman (Checked by, step 1 of 2)*, *Submitted to
+  DBBL: waiting for the bank to open it*, *Opened: 2 shipping document(s) from the supplier*,
+  *Documents received with discrepancies: to review*, *Accepted: bill due on ... (usance)*,
+  *Paid*), and under it the part paid (a bar) with the amounts paid and remaining. The statusbar
+  stays. Paid = the LC's payments and the payments of the PO's vendor bills, posted.
+- **LC margin**: LC Margin (%) on the LC (default Settings > Procurement > LC margin, 10 %), the
+  margin amount from the LC value. When the bank opens the LC, the margin is recorded as a posted
+  outbound payment to the bank (no partner, not a supplier bill) in the LC's Payment Journal (the
+  issuing bank account's journal, else the first bank journal), memo *ILC/... margin 10 %*.
+- **LC payments**, linked to the LC and to its purchase order as soon as they are made
+  (`account.payment.import_lc_id`, `purchase_order_id`, `lc_payment_kind` margin / payment):
+  LC Payments smart button on the LC, LC Paid (%) smart button on the PO and on its LC & Import tab.
+- **Acceptance**: an LC at sight records the payment of what remains after the margin (to the
+  supplier, through the bank) and is paid in full. A usance LC makes the vendor bill (draft) when
+  the PO has none, due at the maturity (acceptance + tenor); **Mark Paid** then records what
+  remains as the LC's payment. Paying the vendor bills still marks the LC paid, as before.
+- **Imported items billed on the ordered quantities**: creating the LC switches the order's
+  products still billed on received quantities to ordered quantities (noted on the LC), so the
+  bill can come with the LC documents, before the goods.
+- Tests: `test_12_badge_waits_for_whom`, `test_13_sight_margin_then_paid_at_acceptance`,
+  `test_14_usance_bill_at_acceptance_paid_at_maturity`, `test_15_no_margin`.

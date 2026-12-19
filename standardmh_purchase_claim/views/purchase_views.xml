@@ -12,7 +12,10 @@
                 </button>
             </div>
             <xpath expr="//header" position="inside">
-                <button name="action_create_claim" type="object" string="Create Claim" invisible="state != 'purchase'"/>
+                <!-- once goods arrived (port, gate or warehouse): before, there is nothing to claim -->
+                <field name="claim_goods_received" invisible="1"/>
+                <button name="action_create_claim" type="object" string="Create Claim"
+                        invisible="state != 'purchase' or not claim_goods_received"/>
             </xpath>
             <field name="incoterm_id" position="after">
                 <field name="claim_tolerance"/>

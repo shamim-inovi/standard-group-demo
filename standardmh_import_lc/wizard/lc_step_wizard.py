@@ -21,6 +21,15 @@ class PurchaseImportLcStepWizard(models.TransientModel):
     note = fields.Text(string='Discrepancies')
     lc_type = fields.Selection(related='lc_id.lc_type')
     tenor_days = fields.Integer(related='lc_id.tenor_days')
+    currency_id = fields.Many2one(related='lc_id.currency_id')
+    margin_amount = fields.Monetary(related='lc_id.margin_amount')
+    remaining_amount = fields.Monetary(compute='_compute_remaining_amount')
+
+    def _compute_remaining_amount(self):
+        for wizard in self:
+            lc = wizard.lc_id
+            # at sight, the margin is already paid at the opening: what the bank pays now
+            wizard.remaining_amount = lc.remaining_amount if lc else 0.0
 
     def default_get(self, fields_list):
         values = super().default_get(fields_list)
@@ -44,5 +53,5 @@ class PurchaseImportLcStepWizard(models.TransientModel):
         elif self.step == 'accept':
             lc._do_accept(self.date)
         elif self.step == 'paid':
-            lc._do_paid(self.date)
+            lc._do_paid(self.date, record_payment=True)
         return {'type': 'ir.actions.act_window_close'}

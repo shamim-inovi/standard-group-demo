@@ -26,6 +26,7 @@
                 <field name="lc_id" invisible="1"/>
                 <field name="step" invisible="1"/>
                 <field name="company_partner_id" invisible="1"/>
+                <field name="currency_id" invisible="1"/>
                 <group>
                     <field name="bank_id" invisible="step != 'submit'" required="step == 'submit'" options="{'no_create': True}"/>
                     <field name="lc_number" invisible="step != 'open'" required="step == 'open'"/>
@@ -43,10 +44,21 @@
                 </group>
                 <div class="text-muted" invisible="step != 'open'">
                     Upload the LC copy: it is emailed to the supplier with the LC details and shown on the supplier's portal.
+                    The LC margin (<field name="margin_amount" class="d-inline"/>) is recorded as a payment to the bank,
+                    linked to the LC and its purchase order.
                 </div>
-                <div class="text-muted" invisible="step != 'accept'">
-                    The maturity (acceptance + tenor for a usance LC) becomes the due date of the order's vendor bills,
-                    and the Procurement Managers get a reminder before it.
+                <div class="text-muted" invisible="step != 'accept' or lc_type != 'sight'">
+                    LC at sight: the bank pays on the acceptance. What remains of the LC value after the margin
+                    (<field name="remaining_amount" class="d-inline"/>) is recorded as paid, linked to the LC and its
+                    purchase order, and the LC is paid.
+                </div>
+                <div class="text-muted" invisible="step != 'accept' or lc_type != 'usance'">
+                    Usance LC: the order's vendor bill (made now as a draft if there is none) falls due at the maturity,
+                    the acceptance plus the tenor, and the Procurement Managers get a reminder before it.
+                </div>
+                <div class="text-muted" invisible="step != 'paid'">
+                    What remains of the LC value (<field name="remaining_amount" class="d-inline"/>) is recorded as paid,
+                    linked to the LC and its purchase order.
                 </div>
                 <footer>
                     <button name="action_confirm" type="object" string="Confirm" class="btn-primary" data-hotkey="q"/>

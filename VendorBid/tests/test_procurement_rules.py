@@ -154,3 +154,26 @@ class TestProcurementRules(TestVendorNotifications):
         self.assertFalse(imported.order_line.tax_ids)
         self.assertEqual(imported.amount_total, imported.amount_untaxed)
         self.assertEqual(local.order_line.tax_ids, vat)
+
+    def test_accepted_po_keeps_vendor_terms(self):
+        """The purchase order made from a vendor's quotation keeps what the vendor gave: the team
+        cannot change its prices, lines or terms (VendorBid 20.0.1.68.0); the receipt dates move"""
+        rfp = self._approved_rfp()
+        quotation = self._quote(rfp, self.vendors[0], 90)
+        quotation.sudo().score = 8
+        quotation.with_user(self.officer).action_recommend_quotations()
+        quotation.with_user(self.manager).action_accept_quotation()
+        self.assertIn(quotation.state, ('purchase', 'to approve'))
+        self.assertTrue(quotation.vb_vendor_locked)
+        order = quotation.with_user(self.manager)
+        with self.assertRaises(UserError):
+            order.order_line.price_unit = 80
+        with self.assertRaises(UserError):
+            order.order_line.product_qty = 5
+        with self.assertRaises(UserError):
+            order.lc_type = 'usance'
+        with self.assertRaises(UserError):
+            order.write({'order_line': [Command.create({'product_id': self.product.id, 'product_qty': 1})]})
+        # the dates move with the receipts
+        order.order_line.date_planned = order.order_line.date_planned
+        self.assertEqual(quotation.order_line.price_unit, 90)

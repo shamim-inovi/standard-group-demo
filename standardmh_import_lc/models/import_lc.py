@@ -71,6 +71,28 @@ class PurchaseImportLc(models.Model):
     document_count = fields.Integer(compute='_compute_document_count')
     lc_copy_ids = fields.Many2many('purchase.import.lc.document', compute='_compute_document_count',
                                    string='LC Copy')
+    # the margin the bank takes when it opens the LC (paid to the bank, not the supplier)
+    margin_percent = fields.Float(
+        string='LC Margin (%)', digits=(5, 2), tracking=True,
+        default=lambda self: self.env.company.lc_margin_percent,
+        help="The part of the LC value the bank takes from the company when it opens the LC")
+    margin_amount = fields.Monetary(string='Margin Amount', compute='_compute_margin_amount', store=True)
+    payment_journal_id = fields.Many2one(
+        'account.journal', string='Payment Journal', compute='_compute_payment_journal_id', store=True,
+        readonly=False, check_company=True, domain="[('type', '=', 'bank')]",
+        help="The bank journal of the LC's payments (the margin, the payment at sight or at maturity): the "
+             "journal of the issuing bank's account, else the first bank journal")
+    payment_ids = fields.One2many('account.payment', 'import_lc_id', string='LC Payments', readonly=True)
+    payment_count = fields.Integer(compute='_compute_paid')
+    paid_amount = fields.Monetary(string='Paid', compute='_compute_paid',
+                                  help="The LC's payments (margin included) and the payments of the PO's vendor bills")
+    paid_percent = fields.Float(string='Paid (%)', compute='_compute_paid')
+    remaining_amount = fields.Monetary(string='Remaining', compute='_compute_paid')
+    # the badge at the top right of the form: the stage and where it stands within it
+    status_badge = fields.Char(string='Where It Stands', compute='_compute_status_badge')
+    status_badge_tone = fields.Selection(
+        [('muted', 'Muted'), ('info', 'Info'), ('warning', 'Warning'), ('success', 'Success'),
+         ('danger', 'Danger')], compute='_compute_status_badge')
 
     _one_lc_per_order = models.UniqueIndex(
         "(order_id) WHERE state != 'cancelled'",
@@ -103,7 +125,21 @@ class PurchaseImportLc(models.Model):
         lcs = super().create(vals_list)
         for lc in lcs:
             lc.order_id.message_post(body=Markup(self.env._("Import LC %s created.")) % lc._get_html_link())
+        lcs._set_products_billed_on_order()
         return lcs
+
+    def _set_products_billed_on_order(self):
+        """Imported items are billed on the ordered quantities (the bill comes with the LC documents,
+        before the goods): a product of the LC's order still billed on the received quantities is
+        switched, noted on the LC"""
+        for lc in self:
+            products = lc.order_id.order_line.product_id.product_tmpl_id.filtered(
+                lambda t: t.purchase_method != 'purchase')
+            if products:
+                products.sudo().purchase_method = 'purchase'
+                lc.message_post(body=self.env._(
+                    "Bill control set to ordered quantities (imported items): %s.",
+                    ', '.join(products.mapped('display_name'))))
 
     @api.constrains('order_id', 'state')
     def _check_one_per_order(self):
@@ -120,6 +156,99 @@ class PurchaseImportLc(models.Model):
             start = lc.acceptance_date
             lc.maturity_date = start and (start + timedelta(days=lc.tenor_days or 0) if lc.lc_type == 'usance'
                                           else start)
+
+    @api.depends('amount', 'margin_percent')
+    def _compute_margin_amount(self):
+        for lc in self:
+            lc.margin_amount = lc.currency_id.round(lc.amount * (lc.margin_percent or 0.0) / 100.0) \
+                if lc.currency_id else lc.amount * (lc.margin_percent or 0.0) / 100.0
+
+    @api.depends('bank_id', 'company_id')
+    def _compute_payment_journal_id(self):
+        for lc in self:
+            Journal = self.env['account.journal'].sudo()
+            journal = Journal.browse()
+            if lc.bank_id:
+                journal = Journal.search([('type', '=', 'bank'), ('bank_account_id', '=', lc.bank_id.id),
+                                          ('company_id', '=', lc.company_id.id)], limit=1)
+            if not journal and lc.company_id:
+                journal = Journal.search([('type', '=', 'bank'), ('company_id', '=', lc.company_id.id)], limit=1)
+            lc.payment_journal_id = journal
+
+    def _paid_payments(self):
+        """The payments made against this LC: its own (margin, at sight, at maturity) and those of the
+        PO's vendor bills (registered on the bill), posted"""
+        self.ensure_one()
+        lc = self.sudo()
+        bills = lc.order_id.invoice_ids.filtered(lambda m: m.move_type == 'in_invoice' and m.state == 'posted')
+        payments = lc.payment_ids | bills.matched_payment_ids | bills._get_reconciled_payments()
+        return payments.filtered(lambda p: p.state in ('paid', 'reconciled') and p.payment_type == 'outbound')
+
+    @api.depends('payment_ids.state', 'payment_ids.amount', 'amount', 'order_id.invoice_ids.payment_state')
+    def _compute_paid(self):
+        for lc in self:
+            paid = 0.0
+            payments = lc._paid_payments() if lc.id else self.env['account.payment']
+            for payment in payments:
+                paid += payment.currency_id._convert(payment.amount, lc.currency_id, lc.company_id,
+                                                     payment.date or fields.Date.context_today(lc)) \
+                    if payment.currency_id != lc.currency_id and lc.currency_id else payment.amount
+            lc.payment_count = len(lc.sudo().payment_ids)
+            lc.paid_amount = paid
+            lc.paid_percent = min(100.0, paid * 100.0 / lc.amount) if lc.amount else 0.0
+            lc.remaining_amount = max(0.0, lc.amount - paid)
+
+    @api.depends_context('uid')
+    @api.depends('state', 'approval_ids.state', 'bank_id', 'lc_number', 'discrepancy_note', 'lc_type',
+                 'maturity_date', 'document_ids', 'payment_ids.state', 'margin_amount')
+    def _compute_status_badge(self):
+        _ = self.env._
+        for lc in self:
+            text, tone = dict(LC_STATES).get(lc.state, ''), 'info'
+            if lc.state == 'draft':
+                text, tone = _("Draft: to send for approval"), 'muted'
+            elif lc.state == 'to_approve':
+                lines = lc.approval_ids.filtered(lambda a: a.state != 'cancelled')
+                step = lc.current_approval_id
+                if step:
+                    position = list(lines.sorted('sequence').ids).index(step.id) + 1 if step.id in lines.ids else 0
+                    text = _("Waiting for approval: %(who)s (%(step)s, step %(n)s of %(total)s)",
+                             who=step.user_id.name, step=step.name, n=position, total=len(lines))
+                else:
+                    text = _("Waiting for approval: a Procurement Manager")
+                tone = 'warning'
+            elif lc.state == 'approved':
+                text, tone = _("Approved: to submit to the bank"), 'info'
+            elif lc.state == 'submitted':
+                bank = lc.bank_id.bank_name or lc.bank_id.display_name
+                text = _("Submitted to %s: waiting for the bank to open it", bank) if bank \
+                    else _("Submitted to the bank: waiting for it to open the LC")
+                tone = 'info'
+            elif lc.state == 'opened':
+                supplier_docs = lc.document_ids.filtered('by_supplier')
+                if supplier_docs:
+                    text = _("Opened: %s shipping document(s) from the supplier, waiting for the bank's documents",
+                             len(supplier_docs))
+                else:
+                    text = _("Opened: waiting for the shipment and its documents")
+                tone = 'info'
+            elif lc.state == 'docs_received':
+                text = _("Documents received with discrepancies: to review") if lc.discrepancy_note \
+                    else _("Documents received at the bank: to review and accept")
+                tone = 'warning'
+            elif lc.state == 'accepted':
+                if lc.lc_type == 'usance':
+                    text = _("Accepted: bill due on %s (usance)", lc.maturity_date) if lc.maturity_date \
+                        else _("Accepted: bill due at maturity (usance)")
+                else:
+                    text = _("Accepted: payment at sight")
+                tone = 'info'
+            elif lc.state == 'paid':
+                text, tone = _("Paid"), 'success'
+            elif lc.state == 'cancelled':
+                text, tone = _("Cancelled"), 'danger'
+            lc.status_badge = text
+            lc.status_badge_tone = tone
 
     @api.depends('document_ids.type_id')
     def _compute_document_count(self):
@@ -272,6 +401,7 @@ class PurchaseImportLc(models.Model):
                 'res_model': self._name, 'res_id': self.id, 'res_field': False,
             })
         self._send_template(template, self.order_id.partner_id, attachments=attachments)
+        self._create_margin_payment(issue_date)
 
     def _do_docs_received(self, date, note=False):
         self._check_state('opened')
@@ -284,14 +414,29 @@ class PurchaseImportLc(models.Model):
         if not date:
             raise UserError(self.env._("The acceptance date is required."))
         self.write({'state': 'accepted', 'acceptance_date': date})
+        if self.lc_type == 'usance':
+            # usance: the bill now, due at the maturity (acceptance + tenor); paid then
+            self._ensure_vendor_bill()
         self._update_bill_due_dates()
-        self._schedule_maturity_reminder()
         self.order_id.message_post(body=self.env._("Import LC %(lc)s accepted: matures on %(date)s.",
                                                    lc=self.name, date=self.maturity_date))
+        if self.lc_type == 'sight':
+            # at sight: the bank pays on the acceptance, the rest of the LC value after the margin
+            self._create_balance_payment(date)
+            if self.state == 'accepted':
+                self._schedule_maturity_reminder()
+        else:
+            self._schedule_maturity_reminder()
 
-    def _do_paid(self, date=False):
+    def _do_paid(self, date=False, record_payment=False):
+        """Paid. From the Mark Paid step (record_payment), what remains of the LC value is recorded
+        as a payment of the LC first; when the vendor bills or the LC's payments paid it, nothing
+        more is recorded"""
         self._check_state('accepted')
-        self.write({'state': 'paid', 'payment_date': date or fields.Date.context_today(self)})
+        date = date or fields.Date.context_today(self)
+        if record_payment:
+            self._create_balance_payment(date, mark_paid=False)
+        self.write({'state': 'paid', 'payment_date': date})
         activity_type = self.env.ref('standardmh_import_lc.mail_activity_type_lc_maturity', raise_if_not_found=False)
         self.activity_ids.filtered(lambda a: a.activity_type_id == activity_type).action_feedback(
             feedback=self.env._("Paid"))
@@ -340,6 +485,102 @@ class PurchaseImportLc(models.Model):
             if bills and all(b.state == 'posted' and b.payment_state in ('paid', 'in_payment') for b in bills):
                 lc._do_paid()
                 lc.message_post(body=self.env._("Paid: every vendor bill of %s is paid.", lc.order_id.name))
+
+    # ---- the LC's payments (account.payment linked to the LC and its PO) ----------------------
+
+    def _create_lc_payment(self, amount, kind, date, memo):
+        """An outbound payment of the LC, posted, linked to the LC and its PO: the margin (to the
+        bank, no partner) or the payment to the supplier (at sight, at maturity). Returns the
+        payment, or nothing (noted on the LC) without a bank journal or an amount."""
+        self.ensure_one()
+        lc = self.sudo()
+        if lc.currency_id.is_zero(amount) or amount < 0:
+            return self.env['account.payment']
+        journal = lc.payment_journal_id
+        if not journal:
+            lc.message_post(body=self.env._(
+                "No bank journal: the %(kind)s payment of %(amount)s %(currency)s is not recorded. Set the "
+                "Payment Journal and record it from Accounting.", kind=kind, amount=amount,
+                currency=lc.currency_id.name))
+            return self.env['account.payment']
+        values = {
+            'payment_type': 'outbound',
+            'partner_type': 'supplier',
+            'partner_id': lc.order_id.partner_id.commercial_partner_id.id if kind != 'margin' else False,
+            'amount': amount,
+            'currency_id': lc.currency_id.id,
+            'date': date or fields.Date.context_today(lc),
+            'journal_id': journal.id,
+            'memo': memo,
+            'import_lc_id': lc.id,
+            'purchase_order_id': lc.order_id.id,
+            'lc_payment_kind': kind,
+        }
+        payment = self.env['account.payment'].sudo().with_company(lc.company_id).create(values)
+        payment.action_post()
+        link = payment._get_html_link()
+        lc.message_post(body=Markup(self.env._("Payment %(payment)s recorded: %(memo)s.")) % {
+            'payment': link, 'memo': memo})
+        lc.order_id.message_post(body=Markup(self.env._("Payment %(payment)s of import LC %(lc)s: %(memo)s.")) % {
+            'payment': link, 'lc': lc._get_html_link(), 'memo': memo})
+        return payment
+
+    def _create_margin_payment(self, date):
+        """The LC margin the bank takes when it opens the LC"""
+        for lc in self:
+            if lc.payment_ids.filtered(lambda p: p.lc_payment_kind == 'margin' and p.state != 'canceled'):
+                continue
+            lc._create_lc_payment(lc.margin_amount, 'margin', date, self.env._(
+                "%(lc)s margin %(percent)s%% (LC No. %(number)s)", lc=lc.name,
+                percent=f"{lc.margin_percent:g}", number=lc.lc_number or '-'))
+
+    def _create_balance_payment(self, date, mark_paid=True):
+        """What remains of the LC value (after the margin and any payment made) paid to the
+        supplier through the bank; a fully paid LC is paid"""
+        for lc in self:
+            lc.invalidate_recordset(['paid_amount', 'paid_percent', 'remaining_amount'])
+            remaining = lc.currency_id.round(lc.amount - lc.paid_amount)
+            label = self.env._("at sight") if lc.lc_type == 'sight' else self.env._("at maturity")
+            lc._create_lc_payment(remaining, 'balance', date, self.env._(
+                "%(lc)s payment %(when)s (LC No. %(number)s)", lc=lc.name, when=label, number=lc.lc_number or '-'))
+            lc.invalidate_recordset(['paid_amount', 'paid_percent', 'remaining_amount'])
+            if mark_paid and lc.state == 'accepted' and lc.currency_id.is_zero(lc.remaining_amount):
+                lc._do_paid(date)
+                lc.message_post(body=self.env._("Paid: the LC value is paid in full."))
+
+    def _ensure_vendor_bill(self):
+        """A usance LC accepted: the vendor bill of the PO, made now (draft) when there is none
+        (the imported items are billed on the ordered quantities)"""
+        for lc in self:
+            if lc._vendor_bills():
+                continue
+            try:
+                with self.env.cr.savepoint():
+                    lc.order_id.sudo().with_company(lc.company_id).action_create_invoice()
+            except UserError as error:
+                lc.message_post(body=self.env._("No vendor bill made at the acceptance: %s", error.args[0]))
+                continue
+            bills = lc._vendor_bills()
+            for bill in bills:
+                bill.message_post(body=Markup(self.env._("Made at the acceptance of usance LC %s.")) % lc._get_html_link())
+            if bills:
+                lc.message_post(body=Markup(self.env._("Vendor bill %s made (draft), due at the maturity.")) %
+                                Markup(', ').join(b._get_html_link() for b in bills))
+
+    def action_view_payments(self):
+        self.ensure_one()
+        payments = self.sudo().payment_ids
+        action = {
+            'type': 'ir.actions.act_window',
+            'name': self.env._("Payments of %s", self.name),
+            'res_model': 'account.payment',
+            'view_mode': 'list,form',
+            'domain': [('id', 'in', payments.ids)],
+            'context': {'create': False},
+        }
+        if len(payments) == 1:
+            action.update({'view_mode': 'form', 'views': [(False, 'form')], 'res_id': payments.id})
+        return action
 
     @api.model
     def _portal_states(self):

@@ -30,6 +30,10 @@ VB_VENDOR_LINE_FIELDS = {
     'product_id', 'product_qty', 'uom_id', 'price_unit', 'discount', 'tax_ids', 'name', 'date_planned',
     'vb_vendor_spec', 'vb_charge_type', 'delivery_charge',
 }
+# once the quotation is the purchase order (accepted): what the vendor quoted stays as quoted, but
+# the dates move with the receipts (Odoo writes the lines' date_planned when a receipt is rescheduled)
+VB_VENDOR_PO_FIELDS = VB_VENDOR_FIELDS - {'date_planned'}
+VB_VENDOR_PO_LINE_FIELDS = VB_VENDOR_LINE_FIELDS - {'date_planned'}
 
 
 class PurchaseOrder(models.Model):
@@ -49,8 +53,8 @@ class PurchaseOrder(models.Model):
         help="The quotation documents the vendor uploaded on the portal, one per revision (the latest last)")
     vb_vendor_locked = fields.Boolean(
         compute='_compute_vb_vendor_locked',
-        help="A vendor's quotation still compared (a requisition's, not confirmed): what the vendor gave "
-             "is read-only for the procurement team")
+        help="A vendor's quotation (a requisition's), still compared or the purchase order it became: what "
+             "the vendor gave is read-only for the procurement team")
     vb_quotation_pdf_count = fields.Integer(string="Vendor's PDFs", compute='_compute_vb_quotation_pdf_count')
     vb_vendor_editable = fields.Boolean(compute='_compute_vb_vendor_editable')
     # more of the vendor's offer, given on the portal (20.0.1.41.0)
@@ -85,21 +89,34 @@ class PurchaseOrder(models.Model):
             order.vb_vendor_locked = order._vb_is_vendor_locked()
 
     def _vb_is_vendor_locked(self):
+        """What the vendor gave is read-only: on a requisition's quotation still compared, and on the
+        purchase order it became (accepted: being approved, confirmed, locked)"""
         self.ensure_one()
-        return bool(self.rfp_id) and self.state in ('draft', 'sent')
+        return bool(self.rfp_id) and self.state in ('draft', 'sent', 'to approve', 'purchase', 'done')
 
-    def _vb_check_vendor_fields(self, fnames):
-        """The procurement team cannot change what the vendor gave on a quotation still compared:
-        the vendor changes it (Edit on the portal). The portal and the demo quotations write as
-        superuser; Choose / Clear of a manager pass vb_allow_vendor_edit"""
-        if self.env.su or self.env.context.get('vb_allow_vendor_edit'):
+    def _vb_is_vendor_po(self):
+        self.ensure_one()
+        return bool(self.rfp_id) and self.state in ('to approve', 'purchase', 'done')
+
+    def _vb_check_vendor_fields(self, fnames, line=False):
+        """The procurement team cannot change what the vendor gave on a quotation still compared
+        (the vendor changes it, Edit on the portal), nor on the purchase order it became. The portal
+        and the demo quotations write as superuser; Choose / Clear of a manager pass
+        vb_allow_vendor_edit"""
+        if self.env.su or self.env.context.get('vb_allow_vendor_edit') or not fnames:
             return
-        if set(fnames) and self.filtered(lambda o: o._vb_is_vendor_locked()):
+        po_fields = VB_VENDOR_PO_LINE_FIELDS if line else VB_VENDOR_PO_FIELDS
+        if self.filtered(lambda o: o._vb_is_vendor_po()) and set(fnames) & po_fields:
+            raise UserError(self.env._(
+                "This purchase order comes from the vendor's quotation on the portal: the terms, prices and "
+                "lines the vendor gave cannot be changed here. Ask the vendor for a revised quotation."))
+        if self.filtered(lambda o: o._vb_is_vendor_locked() and not o._vb_is_vendor_po()):
             raise UserError(self.env._(
                 "This quotation was filled by the vendor on the portal: its terms, prices and lines cannot be "
                 "changed here while it is compared. Ask the vendor to change it (Edit on the portal)."))
 
     def write(self, vals):
+        # the state checked before the write: a confirmation or a reset to draft goes through
         self._vb_check_vendor_fields(set(vals) & VB_VENDOR_FIELDS)
         return super().write(vals)
 
@@ -291,12 +308,14 @@ class PurchaseOrderLine(models.Model):
 
     @api.model_create_multi
     def create(self, vals_list):
-        orders = self.env['purchase.order'].browse({vals.get('order_id') for vals in vals_list if vals.get('order_id')})
-        orders._vb_check_vendor_fields({'order_line'})
+        # a receipt of a product not on the order adds its line (Odoo, bypass_move_update): allowed
+        if not self.env.context.get('bypass_move_update'):
+            orders = self.env['purchase.order'].browse({vals.get('order_id') for vals in vals_list if vals.get('order_id')})
+            orders._vb_check_vendor_fields({'order_line'})
         return super().create(vals_list)
 
     def write(self, vals):
-        self.order_id._vb_check_vendor_fields(set(vals) & VB_VENDOR_LINE_FIELDS)
+        self.order_id._vb_check_vendor_fields(set(vals) & VB_VENDOR_LINE_FIELDS, line=True)
         return super().write(vals)
 
     def unlink(self):

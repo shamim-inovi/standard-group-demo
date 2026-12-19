@@ -27,6 +27,10 @@
                                  help="An accepted import LC reminds the Procurement Managers this many days before its maturity">
                             <field name="lc_maturity_reminder_days" class="o_light_label"/> days before
                         </setting>
+                        <setting id="lc_margin" company_dependent="1" string="LC margin"
+                                 help="The default margin of a new import LC, paid to the bank when it opens the LC (an LC payment)">
+                            <field name="lc_margin_percent" class="o_light_label"/> %
+                        </setting>
                     </block>
             </xpath>
         </field>

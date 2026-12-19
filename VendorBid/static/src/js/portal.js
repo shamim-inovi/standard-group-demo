@@ -49,6 +49,24 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
+    // the LC: the tenor (days) asked only for a usance LC, required then; at sight or no LC, none
+    const lcTypeSelect = document.getElementById('vendorbid_lc_type');
+    const tenorInput = document.getElementById('vendorbid_lc_tenor_days');
+    const toggleTenor = () => {
+        const usance = lcTypeSelect.value === 'usance';
+        document.querySelectorAll('.o_vb_lc_tenor').forEach((el) => el.classList.toggle('d-none', !usance));
+        if (tenorInput) {
+            tenorInput.required = usance;
+            tenorInput.disabled = !usance;
+            if (usance) {
+                tenorInput.focus();
+            }
+        }
+    };
+    if (lcTypeSelect) {
+        lcTypeSelect.addEventListener('change', toggleTenor);
+    }
+
     // charges: a row per charge, numbered after the existing ones
     const chargesBody = document.querySelector('#vendorbid_charges tbody');
     const chargeTemplate = document.getElementById('vendorbid_charge_template');

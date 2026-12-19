@@ -1,4 +1,4 @@
-from odoo.exceptions import AccessError, ValidationError
+from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.fields import Command
 from odoo.tests import TransactionCase, tagged
 
@@ -142,6 +142,7 @@ class TestSupplierClaim(TransactionCase):
 
     def test_rejected_needs_a_reason(self):
         order = self._po(self.paper, 1000)
+        self._receive_short(order, 1000)
         claim = self.env['purchase.supplier.claim'].browse(order.action_create_claim()['res_id'])
         claim.line_ids = [Command.create({'product_id': self.paper.id, 'qty_claimed': 10, 'price_unit': 2})]
         claim.action_submit()
@@ -159,6 +160,7 @@ class TestSupplierClaim(TransactionCase):
             'name': 'Mill B user', 'login': 'mill_b', 'partner_id': self.other_vendor.id,
             'group_ids': [Command.set(portal_group.ids)]})
         order = self._po(self.paper, 1000)
+        self._receive_short(order, 1000)
         claim = self.env['purchase.supplier.claim'].browse(order.action_create_claim()['res_id'])
         claim.line_ids = [Command.create({'product_id': self.paper.id, 'qty_claimed': 10, 'price_unit': 2})]
         with self.assertRaises(AccessError):
@@ -173,3 +175,14 @@ class TestSupplierClaim(TransactionCase):
         self.assertEqual((claim.state, claim.supplier_response, claim.supplier_amount), ('supplier_replied', 'propose', 15))
         self.assertIn(self.buyer.partner_id, (self.env['mail.mail'].search([]) - mails).recipient_ids)
         self.assertEqual(self.vendor.claim_count, 1)
+
+    def test_create_claim_after_receipt_only(self):
+        """Create Claim waits for the goods: nothing received, no claim"""
+        order = self._po(self.paper, 1000)
+        self.assertFalse(order.claim_goods_received)
+        with self.assertRaises(UserError):
+            order.action_create_claim()
+        self._receive_short(order, 1000)
+        order.invalidate_recordset(['claim_goods_received'])
+        self.assertTrue(order.claim_goods_received)
+        self.assertTrue(order.action_create_claim()['res_id'])

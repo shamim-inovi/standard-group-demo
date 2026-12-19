@@ -194,6 +194,18 @@ After the containers are running, follow these steps to complete the Odoo config
 - Established core dependencies including wkhtml2pdf, Pydantic 2, and Pydantic email validator.
 - Licensed under GNU LGPL-3.0.
 
+## Changes 20.0.1.68.0 (the vendor's terms stay on the purchase order; usance days only)
+
+- The purchase order made from a vendor's quotation (a requisition's, being approved, confirmed or
+  locked) keeps what the vendor gave: partner, currency, Incoterm, payment terms, LC type and
+  tenor, offer details, lines (product, quantity, unit, price, discount, taxes, description) are
+  read-only in the form and refused on the server for the procurement team (an alert says to ask
+  the vendor for a revised quotation). The planned dates still move with the receipts (Odoo writes
+  them), and a receipt of a product not on the order still adds its line (`bypass_move_update`).
+  Test: `test_accepted_po_keeps_vendor_terms`.
+- Portal quotation: the tenor (days) is asked only for a usance LC (shown, required) and hidden
+  for an LC at sight or no LC (`portal.js`); a usance LC without its days is refused on save.
+
 ## Changes 20.0.1.67.0 (the vendor lock does not stop a new quotation's lines)
 
 - A quotation created with its requisition and lines in one go (not as superuser) was refused by

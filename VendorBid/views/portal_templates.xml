@@ -870,7 +870,7 @@
         <t t-if="not rfp" t-call="http_routing.404"/>
         <t t-if="rfp" t-call="portal.portal_layout">
             <!-- not in an asset bundle: the ?v= makes browsers and the CDN load a changed file (bump it with the file) -->
-            <script src="/VendorBid/static/src/js/portal.js?v=20.0.1.51.0" defer=""/>
+            <script src="/VendorBid/static/src/js/portal.js?v=20.0.1.68.0" defer=""/>
             <t t-set="symbol" t-value="(quote_currency or rfp.currency_id).symbol"/>
             <t t-call="VendorBid.vb_portal_quotation_style"/>
             <div class="container mb-5 o_vb_fb">
@@ -1156,12 +1156,16 @@
                                                 <option value="sight" t-att-selected="edit_rfq and edit_rfq.lc_type == 'sight'">LC at sight</option>
                                                 <option value="usance" t-att-selected="edit_rfq and edit_rfq.lc_type == 'usance'">Usance LC (deferred)</option>
                                             </select>
-                                            <input type="number" class="form-control" name="lc_tenor_days" min="0" step="1"
+                                            <!-- the tenor: asked for a usance LC only (portal.js shows it with Usance) -->
+                                            <t t-set="vb_usance" t-value="edit_rfq and edit_rfq.lc_type == 'usance'"/>
+                                            <input type="number" t-attf-class="form-control o_vb_lc_tenor {{ '' if vb_usance else 'd-none' }}"
+                                                   id="vendorbid_lc_tenor_days" name="lc_tenor_days" min="1" step="1"
                                                    t-att-value="edit_rfq.lc_tenor_days if edit_rfq and edit_rfq.lc_tenor_days else None"
+                                                   t-att-required="'required' if vb_usance else None" t-att-disabled="None if vb_usance else 'disabled'"
                                                    placeholder="Usance days" aria-label="Usance tenor (days)"/>
-                                            <span class="input-group-text">days</span>
+                                            <span t-attf-class="input-group-text o_vb_lc_tenor {{ '' if vb_usance else 'd-none' }}">days</span>
                                         </div>
-                                        <div class="form-text">The tenor counts for a usance LC only.</div>
+                                        <div t-attf-class="form-text o_vb_lc_tenor {{ '' if vb_usance else 'd-none' }}">The number of days of the usance LC.</div>
                                     </div>
                                     <div class="col-md-6">
                                         <label class="form-label fw-bold" for="warrenty_period">Warranty</label>
@@ -1459,7 +1463,7 @@
                 'draft': ('Submitted', 'info'), 'sent': ('Submitted', 'info'), 'to approve': ('Under review', 'warning'),
                 'purchase': ('Accepted', 'success'), 'cancel': ('Not selected', 'secondary'),
             }.get(rfq.state, (rfq.state, 'secondary'))"/>
-            <script src="/VendorBid/static/src/js/portal.js?v=20.0.1.51.0" defer=""/>
+            <script src="/VendorBid/static/src/js/portal.js?v=20.0.1.68.0" defer=""/>
             <t t-call="VendorBid.vb_portal_quotation_style"/>
             <div class="container mb-5 o_vb_fb">
                 <!-- Header -->

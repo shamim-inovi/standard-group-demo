@@ -32,6 +32,11 @@ class PurchaseOrder(models.Model):
     import_lc_count = fields.Integer(compute='_compute_import_lc')
     import_lc_id = fields.Many2one('purchase.import.lc', string='Import LC', compute='_compute_import_lc')
     can_create_import_lc = fields.Boolean(compute='_compute_import_lc')
+    # the import LC's payments (margin, at sight, at maturity), linked to the order when made
+    lc_payment_ids = fields.One2many('account.payment', 'purchase_order_id', string='LC Payments', readonly=True)
+    lc_payment_count = fields.Integer(compute='_compute_lc_paid')
+    lc_paid_amount = fields.Monetary(string='LC Paid', compute='_compute_lc_paid', currency_field='currency_id')
+    lc_paid_percent = fields.Float(string='LC Paid (%)', compute='_compute_lc_paid')
 
     @api.depends('supplier_pi_ids.state', 'supplier_pi_ids.version')
     def _compute_supplier_pi(self):
@@ -51,6 +56,22 @@ class PurchaseOrder(models.Model):
             order.import_lc_count = len(lcs)
             order.import_lc_id = active[:1] or lcs[:1]
             order.can_create_import_lc = order.state == 'purchase' and order.pi_accepted and not active
+
+    @api.depends('lc_payment_ids.state', 'import_lc_ids.state', 'import_lc_ids.amount')
+    def _compute_lc_paid(self):
+        for order in self:
+            lc = order.sudo().import_lc_id.filtered(lambda l: l.state != 'cancelled')
+            order.lc_payment_count = len(order.sudo().lc_payment_ids)
+            if lc:
+                paid = lc.paid_amount
+                if lc.currency_id != order.currency_id:
+                    paid = lc.currency_id._convert(paid, order.currency_id, order.company_id,
+                                                   fields.Date.context_today(order))
+                order.lc_paid_amount = paid
+                order.lc_paid_percent = lc.paid_percent
+            else:
+                order.lc_paid_amount = 0.0
+                order.lc_paid_percent = 0.0
 
     # ---- confirmation with the approval ---------------------------------------------------------
 
@@ -149,6 +170,16 @@ class PurchaseOrder(models.Model):
         action['context'] = {'default_order_id': self.id}
         if self.import_lc_id:
             action.update({'view_mode': 'form', 'views': [(False, 'form')], 'res_id': self.import_lc_id.id})
+        return action
+
+    def action_view_lc_payments(self):
+        self.ensure_one()
+        payments = self.sudo().lc_payment_ids
+        action = {'type': 'ir.actions.act_window', 'name': self.env._("LC Payments of %s", self.name),
+                  'res_model': 'account.payment', 'view_mode': 'list,form',
+                  'domain': [('id', 'in', payments.ids)], 'context': {'create': False}}
+        if len(payments) == 1:
+            action.update({'view_mode': 'form', 'views': [(False, 'form')], 'res_id': payments.id})
         return action
 
     def action_create_import_lc(self):

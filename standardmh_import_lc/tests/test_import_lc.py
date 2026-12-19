@@ -357,3 +357,91 @@ class TestImportLc(TestImportLcCommon):
         # a draft LC is not shown to the supplier
         lc_a.write({'state': 'draft'})
         self.assertFalse(LcA.search([]))
+
+    # ---- status badge, margin and the LC's payments (20.0.1.1.0) --------------------------------
+
+    def _open(self, lc):
+        lc._do_submit(self.bank, date.today())
+        self.env['purchase.import.lc.step.wizard'].create({
+            'lc_id': lc.id, 'step': 'open', 'lc_number': 'LC-0002', 'date': date.today(),
+        }).action_confirm()
+
+    def test_12_badge_waits_for_whom(self):
+        self._steps('lc')
+        order = self._confirmed_with_accepted_pi()
+        lc = self.env['purchase.import.lc'].create({'order_id': order.id})
+        self.assertEqual(lc.status_badge_tone, 'muted')
+        lc.action_send_for_approval()
+        self.assertIn('PO Checker', lc.status_badge)
+        self.assertIn('1 of 2', lc.status_badge)
+        self.assertEqual(lc.status_badge_tone, 'warning')
+        lc.with_user(self.checker).action_approve()
+        lc.invalidate_recordset(['status_badge'])
+        self.assertIn('PO Head', lc.status_badge)
+        self.assertIn('2 of 2', lc.status_badge)
+
+    def test_13_sight_margin_then_paid_at_acceptance(self):
+        """The margin paid to the bank at the opening, the rest at the acceptance (sight): both
+        linked to the LC and the PO, 100 % paid, the LC paid"""
+        order = self._confirmed_with_accepted_pi()
+        order.write({'lc_type': 'sight', 'lc_tenor_days': 0})
+        lc = self.env['purchase.import.lc'].create({'order_id': order.id})
+        self.assertEqual((lc.lc_type, lc.margin_percent), ('sight', 10.0))
+        self.assertAlmostEqual(lc.margin_amount, order.amount_total * 0.1)
+        lc.write({'state': 'approved'})
+        self._open(lc)
+        margin = lc.payment_ids
+        self.assertEqual(len(margin), 1)
+        self.assertEqual((margin.lc_payment_kind, margin.state, margin.purchase_order_id), ('margin', 'paid', order))
+        self.assertFalse(margin.partner_id, "the margin goes to the bank, not the supplier")
+        self.assertAlmostEqual(margin.amount, lc.margin_amount)
+        self.assertAlmostEqual(lc.paid_percent, 10.0)
+        self.assertEqual(order.lc_payment_ids, margin, "linked to the PO as soon as it is made")
+        self.assertAlmostEqual(order.lc_paid_percent, 10.0)
+        lc._do_docs_received(date.today())
+        lc._do_accept(date.today())
+        self.assertEqual(lc.state, 'paid')
+        balance = lc.payment_ids - margin
+        self.assertEqual((balance.lc_payment_kind, balance.partner_id), ('balance', self.vendor_a))
+        self.assertAlmostEqual(balance.amount, order.amount_total - lc.margin_amount)
+        lc.invalidate_recordset(['paid_percent', 'remaining_amount'])
+        self.assertAlmostEqual(lc.paid_percent, 100.0)
+        self.assertAlmostEqual(lc.remaining_amount, 0.0)
+        order.invalidate_recordset(['lc_paid_percent', 'lc_payment_count'])
+        self.assertEqual(order.lc_payment_count, 2)
+        self.assertAlmostEqual(order.lc_paid_percent, 100.0)
+        self.assertEqual(order.action_view_lc_payments()['domain'], [('id', 'in', lc.payment_ids.ids)])
+        self.assertEqual(lc.status_badge, 'Paid')
+
+    def test_14_usance_bill_at_acceptance_paid_at_maturity(self):
+        """Usance: the bill made at the acceptance, due after the tenor; Mark Paid records the rest"""
+        product = self.env['product.product'].create({
+            'name': 'Starch', 'type': 'consu', 'purchase_method': 'receive', 'supplier_taxes_id': [Command.clear()]})
+        order = self._order(order_line=[Command.create({'product_id': product.id, 'product_qty': 10, 'price_unit': 100})])
+        order.button_confirm()
+        self._upload_pi(order).action_accept()
+        lc = self.env['purchase.import.lc'].create({'order_id': order.id})
+        self.assertEqual(product.purchase_method, 'purchase', "imported items: billed on the ordered quantities")
+        lc.write({'state': 'approved'})
+        self._open(lc)
+        lc._do_docs_received(date.today())
+        self.assertFalse(lc._vendor_bills())
+        lc._do_accept(date.today())
+        self.assertEqual(lc.state, 'accepted')
+        bill = lc._vendor_bills()
+        self.assertEqual((len(bill), bill.state), (1, 'draft'))
+        self.assertEqual(bill.invoice_date_due, date.today() + timedelta(days=30))
+        self.assertIn('usance', lc.status_badge)
+        self.env['purchase.import.lc.step.wizard'].create({
+            'lc_id': lc.id, 'step': 'paid', 'date': date.today()}).action_confirm()
+        self.assertEqual(lc.state, 'paid')
+        self.assertEqual(sorted(lc.payment_ids.mapped('lc_payment_kind')), ['balance', 'margin'])
+        lc.invalidate_recordset(['paid_percent'])
+        self.assertAlmostEqual(lc.paid_percent, 100.0)
+
+    def test_15_no_margin(self):
+        order = self._confirmed_with_accepted_pi()
+        lc = self.env['purchase.import.lc'].create({'order_id': order.id, 'margin_percent': 0})
+        lc.write({'state': 'approved'})
+        self._open(lc)
+        self.assertFalse(lc.payment_ids, "no margin, no margin payment")

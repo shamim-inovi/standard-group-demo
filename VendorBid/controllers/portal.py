@@ -383,6 +383,9 @@ class SuppliesPortal(CustomerPortal):
                     data.setdefault(key, False)
                 confirm = request.httprequest.form.get('vb_action', 'confirm') == 'confirm'
                 try:
+                    # a usance LC needs its tenor (the days); at sight there is none
+                    if data.get('lc_type') == 'usance' and not data.get('lc_tenor_days'):
+                        raise UserError(_("A usance LC needs its tenor: the number of days."))
                     # the delivery date: not later than the requisition's required date
                     if rfp.required_date and data.get('date_planned') and data['date_planned'] > rfp.required_date:
                         raise UserError(_("Your delivery date (%(delivery)s) cannot be later than the date the "

@@ -1,4 +1,4 @@
-from odoo import models
+from odoo import fields, models
 
 
 def _check_import_lcs_paid(env, bills):
@@ -44,3 +44,16 @@ class AccountMove(models.Model):
         if 'matched_payment_ids' in vals:
             _check_import_lcs_paid(self.env, self)
         return results
+
+
+class AccountPaymentImportLc(models.Model):
+    """A payment of an import LC (the margin to the bank, the payment at sight or at maturity):
+    linked to the LC and to its purchase order as soon as it is made"""
+    _inherit = 'account.payment'
+
+    import_lc_id = fields.Many2one('purchase.import.lc', string='Import LC', index='btree_not_null',
+                                   readonly=True, copy=False)
+    purchase_order_id = fields.Many2one('purchase.order', string='Purchase Order', index='btree_not_null',
+                                        readonly=True, copy=False)
+    lc_payment_kind = fields.Selection([('margin', 'LC Margin'), ('balance', 'LC Payment')],
+                                       string='LC Payment', readonly=True, copy=False)

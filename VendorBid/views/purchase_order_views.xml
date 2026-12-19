@@ -66,10 +66,17 @@
                      (vb_vendor_locked; refused on the server too) -->
                 <xpath expr="//div[hasclass('oe_title')]" position="before">
                     <field name="vb_vendor_locked" invisible="1"/>
-                    <div class="alert alert-info d-flex align-items-center gap-2 mb-3" role="status" invisible="not vb_vendor_locked">
+                    <div class="alert alert-info d-flex align-items-center gap-2 mb-3" role="status"
+                         invisible="not vb_vendor_locked or state not in ('draft', 'sent')">
                         <i class="oi" data-icon="lock"/>
                         <span>Filled by the vendor on the portal: its terms, prices and lines are read-only while the
                             quotation is compared. The vendor changes them with Edit on the portal.</span>
+                    </div>
+                    <div class="alert alert-info d-flex align-items-center gap-2 mb-3" role="status"
+                         invisible="not vb_vendor_locked or state in ('draft', 'sent')">
+                        <i class="oi" data-icon="lock"/>
+                        <span>From the vendor's quotation on the portal: the terms, prices and lines the vendor gave are
+                            read-only. Ask the vendor for a revised quotation to change them.</span>
                     </div>
                 </xpath>
                 <xpath expr="//sheet/group/group/field[@name='partner_id']" position="attributes">

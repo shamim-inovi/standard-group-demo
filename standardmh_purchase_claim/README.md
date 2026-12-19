@@ -52,3 +52,10 @@ Purchase > Orders > Supplier Claims (list, kanban by state, form; filters open, 
 group by supplier, state). Claims smart buttons on the PO, the transfer and the vendor; the vendor's
 claim count and claim % of purchases (scorecard). Purchase users create and submit, purchase
 managers settle, stock users read; a portal user sees its own company's claims once submitted.
+
+## 20.0.1.2.0
+
+- **Create Claim** on the purchase order shows once goods of the order reached the company: a done
+  move of its receipt chain into an internal location (an import's port yard or customs, the gate
+  into WH/Input, a local receipt). Before (an import still on the ship), it is hidden and refused
+  on the server. Test: `test_create_claim_after_receipt_only`.

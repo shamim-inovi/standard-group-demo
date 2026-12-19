@@ -54,6 +54,13 @@ An Odoo 20 Enterprise demo for **Standard Group**, a Bangladesh corrugated carto
   same name, maturity -> bills' due date and a reminder, paid when the bills are). Odoo 20 pays a
   bill without a journal entry (`matched_payment_ids`, no reconcile): the paid hook watches it.
   Demo steps `standard_group_demo/data/pkg_import_lc_data.xml` (noupdate: Farhana, Shahidul).
+  standardmh_import_lc 20.0.1.1.0: LC status badge top right (stage + step, whose approval, % paid
+  / remaining); LC margin % (company default 10) paid to the bank at the opening; LC payments
+  (`account.payment.import_lc_id` / `purchase_order_id`) linked to the LC and the PO (smart buttons);
+  sight acceptance pays the rest, usance acceptance makes the bill due at maturity; LC creation sets
+  the PO's products to bill on ordered quantities. Claim 20.0.1.2.0: Create Claim only once goods
+  reached an internal location. VendorBid 20.0.1.68.0: the PO from a vendor's quotation keeps the
+  vendor's terms/lines read-only (dates aside); portal asks usance days only for a usance LC.
 - `sale_price_margin/`: Action > Update Sales Price on products / variants: Sales Price
   (`lst_price`, per variant in Odoo 20) = cost x (1 + margin %, 1-100), 0 without a cost. The
   carton prices of `standard_group_demo` are `noupdate` pricelist rules (a module update keeps

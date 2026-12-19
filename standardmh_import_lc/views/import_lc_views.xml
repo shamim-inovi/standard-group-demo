@@ -17,6 +17,7 @@
                 <field name="issue_date" optional="show"/>
                 <field name="expiry_date" optional="hide"/>
                 <field name="maturity_date" optional="show"/>
+                <field name="paid_percent" widget="progressbar" optional="show"/>
                 <field name="user_id" optional="hide" widget="many2one_avatar_user"/>
                 <field name="state" widget="badge" decoration-success="state in ('paid', 'accepted')"
                        decoration-info="state in ('to_approve', 'approved', 'submitted', 'opened', 'docs_received')"
@@ -88,11 +89,40 @@
                                 invisible="state not in ('accepted', 'paid')">
                             <field name="bill_count" widget="statinfo" string="Vendor Bills"/>
                         </button>
+                        <!-- the LC's payments: the margin (to the bank, at the opening), at sight, at maturity -->
+                        <button type="object" name="action_view_payments" class="oe_stat_button" icon="payments"
+                                invisible="not payment_count">
+                            <field name="payment_count" widget="statinfo" string="LC Payments"/>
+                        </button>
                     </div>
                     <widget name="web_ribbon" title="Cancelled" bg_color="text-bg-danger" invisible="state != 'cancelled'"/>
                     <widget name="web_ribbon" title="Paid" invisible="state != 'paid'"/>
-                    <div class="oe_title">
-                        <h1><field name="name" readonly="1"/></h1>
+                    <!-- the number at the top left, where the LC stands at the top right: the stage and its
+                         step (whose approval it waits for, the bank, the documents...), and how much is paid -->
+                    <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
+                        <div class="oe_title">
+                            <h1><field name="name" readonly="1"/></h1>
+                        </div>
+                        <div class="d-flex flex-column align-items-end gap-1 ms-auto" name="lc_status">
+                            <field name="status_badge_tone" invisible="1"/>
+                            <field name="status_badge" widget="badge" nolabel="1" class="fs-6 text-wrap text-end"
+                                   decoration-muted="status_badge_tone == 'muted'"
+                                   decoration-info="status_badge_tone == 'info'"
+                                   decoration-warning="status_badge_tone == 'warning'"
+                                   decoration-success="status_badge_tone == 'success'"
+                                   decoration-danger="status_badge_tone == 'danger'"/>
+                            <div class="d-flex align-items-center gap-2 small" style="min-width: 220px;"
+                                 invisible="state in ('draft', 'cancelled') or not amount">
+                                <span class="text-muted text-nowrap">Paid</span>
+                                <field name="paid_percent" widget="progressbar" nolabel="1" class="flex-grow-1"/>
+                            </div>
+                            <div class="small text-muted text-end" invisible="state in ('draft', 'cancelled') or not amount">
+                                <field name="paid_amount" widget="monetary" options="{'currency_field': 'currency_id'}" nolabel="1" class="d-inline"/>
+                                paid,
+                                <field name="remaining_amount" widget="monetary" options="{'currency_field': 'currency_id'}" nolabel="1" class="d-inline"/>
+                                remaining
+                            </div>
+                        </div>
                     </div>
                     <group>
                         <group string="Order">
@@ -115,6 +145,8 @@
                                 <field name="amount" readonly="state not in ('draft', 'to_approve')"/>
                                 <field name="currency_id" readonly="state not in ('draft', 'to_approve')" options="{'no_create': True}"/>
                             </div>
+                            <field name="margin_percent" readonly="state not in ('draft', 'to_approve', 'approved', 'submitted')"/>
+                            <field name="margin_amount"/>
                             <field name="latest_shipment_date" readonly="state in ('paid', 'cancelled')"/>
                             <field name="expiry_date" readonly="state in ('paid', 'cancelled')"/>
                         </group>
@@ -128,6 +160,7 @@
                         <group string="Payment">
                             <field name="acceptance_date" readonly="state in ('paid', 'cancelled')"/>
                             <field name="maturity_date" readonly="state in ('paid', 'cancelled')"/>
+                            <field name="payment_journal_id" readonly="state in ('paid', 'cancelled')" options="{'no_create': True}"/>
                             <field name="payment_date" readonly="state == 'cancelled'"/>
                             <field name="cancel_reason" invisible="state != 'cancelled'"/>
                         </group>
@@ -198,6 +231,20 @@
                     <filter string="Status" name="group_state" context="{'group_by': 'state'}"/>
                 </group>
             </search>
+        </field>
+    </record>
+
+    <!-- an LC payment shows its LC and purchase order -->
+    <record id="view_account_payment_form_import_lc" model="ir.ui.view">
+        <field name="name">account.payment.form.import.lc</field>
+        <field name="model">account.payment</field>
+        <field name="inherit_id" ref="account.view_account_payment_form"/>
+        <field name="arch" type="xml">
+            <field name="memo" position="after">
+                <field name="lc_payment_kind" invisible="not lc_payment_kind"/>
+                <field name="import_lc_id" invisible="not import_lc_id"/>
+                <field name="purchase_order_id" invisible="not purchase_order_id"/>
+            </field>
         </field>
     </record>
 

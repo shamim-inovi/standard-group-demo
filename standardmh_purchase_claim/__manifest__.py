@@ -1,6 +1,6 @@
 {
     'name': 'Supplier Claims (Shortage, Damage, Quality)',
-    'version': '20.0.1.1.0',
+    'version': '20.0.1.2.0',
     'summary': 'Claims to suppliers above a tolerance: from a receipt shortage, a failed quality check or by hand',
     'description': """
 Supplier claims (CLM/YYYY/####) for a deemed exporter's purchases:
