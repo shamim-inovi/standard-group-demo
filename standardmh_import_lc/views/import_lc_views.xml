@@ -132,7 +132,10 @@
                             <field name="user_id" widget="many2one_avatar_user"/>
                             <!-- the shipment: by when (the LC's term), and when it went -->
                             <field name="latest_shipment_date" readonly="state in ('paid', 'cancelled')"/>
-                            <field name="actual_shipment_date" readonly="state == 'cancelled'"/>
+                            <!-- from the supplier's Bill of Lading (portal), else entered by the procurement team -->
+                            <field name="actual_shipment_date" readonly="state == 'cancelled'"
+                                   groups="VendorBid.group_supplies_reviewer"/>
+                            <field name="actual_shipment_date" readonly="1" groups="!VendorBid.group_supplies_reviewer"/>
                             <field name="company_partner_id" invisible="1"/>
                             <field name="can_approve" invisible="1"/>
                             <field name="current_approval_id" invisible="1"/>
@@ -156,10 +159,17 @@
                              submitted to the bank (draft and approval: the order and the terms only) -->
                         <group string="Bank" name="lc_bank"
                                invisible="state in ('draft', 'to_approve', 'approved') or (state == 'cancelled' and not bank_submission_date)">
-                            <field name="bank_submission_date" readonly="state in ('paid', 'cancelled')"/>
+                            <!-- set by Submit to Bank (the day of the click); a Procurement Manager corrects it
+                                 (logged in the chatter), read-only for the others -->
+                            <field name="bank_submission_date" readonly="state in ('paid', 'cancelled')"
+                                   groups="VendorBid.group_supplies_approver"/>
+                            <field name="bank_submission_date" readonly="1" groups="!VendorBid.group_supplies_approver"/>
                             <!-- the bank's LC number and issue date: set by the Opened step, read-only before -->
                             <field name="lc_number" readonly="state in ('draft', 'to_approve', 'approved', 'submitted', 'paid', 'cancelled')"/>
                             <field name="issue_date" readonly="state in ('draft', 'to_approve', 'approved', 'submitted', 'paid', 'cancelled')"/>
+                            <!-- the LC as the bank issued it: uploaded with Mark Opened, or later in Documents -->
+                            <field name="lc_copy_ids" widget="many2many_tags" readonly="1"
+                                   invisible="state in ('submitted', 'cancelled') and not lc_copy_ids"/>
                             <field name="docs_received_date" readonly="state in ('paid', 'cancelled')"/>
                             <field name="discrepancy_note" invisible="not discrepancy_note and state not in ('docs_received', 'accepted', 'paid')"/>
                         </group>

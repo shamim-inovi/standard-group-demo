@@ -621,3 +621,40 @@ class TestLcLinkedDocuments(TestImportLcCommon):
         lc.with_user(self.portal_a)._portal_upload_document(bl, 'bl.pdf', PDF, '', self.portal_a.partner_id)
         self.assertEqual(lc.actual_shipment_date, date.today())
         self.assertIn('ship by', lc._fields['latest_shipment_date'].help)
+
+    def test_20_bank_submission_date_managers_only(self):
+        order = self._confirmed_with_accepted_pi()
+        lc = self.env['purchase.import.lc'].create({'order_id': order.id})
+        lc.write({'state': 'approved'})
+        lc._do_submit(self.bank)
+        self.assertEqual(lc.bank_submission_date, date.today())
+        with self.assertRaises(UserError):
+            lc.with_user(self.officer).write({'bank_submission_date': date.today() - timedelta(days=1)})
+        lc.with_user(self.head).write({'bank_submission_date': date.today() + timedelta(days=1)})
+        self.assertEqual(lc.bank_submission_date, date.today() + timedelta(days=1))
+        self.assertTrue(lc._fields['bank_submission_date'].tracking, "a change is logged in the chatter")
+
+    def test_21_expiry_from_latest_shipment(self):
+        """The expiry proposed 21 days after the latest shipment date (the presentation period),
+        still editable"""
+        order = self._confirmed_with_accepted_pi()
+        lc = self.env['purchase.import.lc'].create({'order_id': order.id})
+        form = Form(lc)
+        form.latest_shipment_date = date(2027, 3, 1)
+        self.assertEqual(form.expiry_date, date(2027, 3, 22))
+        form.expiry_date = date(2027, 4, 1)
+        form.save()
+        self.assertEqual(lc.expiry_date, date(2027, 4, 1))
+        lc2 = self.env['purchase.import.lc'].create({'order_id': self._confirmed_with_accepted_pi().id,
+                                                     'latest_shipment_date': date(2027, 5, 10)})
+        self.assertEqual(lc2.expiry_date, date(2027, 5, 31))
+
+    def test_22_actual_shipment_by_the_team(self):
+        order = self._confirmed_with_accepted_pi()
+        lc = self.env['purchase.import.lc'].create({'order_id': order.id})
+        lc.with_user(self.officer).write({'actual_shipment_date': date.today()})
+        self.assertEqual(lc.actual_shipment_date, date.today())
+        outsider = self.env['res.users'].with_context(no_reset_password=True).create({
+            'name': 'Outsider', 'login': 'lc_outsider', 'group_ids': [Command.set(self.env.ref('base.group_user').ids)]})
+        with self.assertRaises((UserError, AccessError)):
+            lc.with_user(outsider).write({'actual_shipment_date': date.today() - timedelta(days=1)})

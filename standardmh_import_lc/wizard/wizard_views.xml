@@ -36,7 +36,7 @@
                     <field name="date" string="Acceptance Date" invisible="step != 'accept'" required="step == 'accept'"/>
                     <field name="date" string="Payment Date" invisible="step != 'paid'" required="step == 'paid'"/>
                     <field name="expiry_date" invisible="step != 'open'"/>
-                    <field name="lc_copy" filename="lc_copy_name" invisible="step != 'open'"/>
+                    <field name="lc_copy" string="LC Copy (from the bank)" filename="lc_copy_name" invisible="step != 'open'"/>
                     <field name="lc_copy_name" invisible="1"/>
                     <field name="note" invisible="step != 'docs'" placeholder="Discrepancies found in the bank's documents, if any"/>
                     <field name="lc_type" invisible="step != 'accept'" readonly="1"/>

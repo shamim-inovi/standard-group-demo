@@ -179,3 +179,16 @@ The tests cover:
   with standard_group_demo 20.0.2.78.0, when the Shipment on Board transfer is validated), and
   editable. Order and Terms balanced: the shipment dates under Order. Test:
   `test_19_actual_shipment_from_bill_of_lading`.
+
+## 20.0.1.5.0
+
+- Bank Submission Date: set by Submit to Bank, read-only; a Procurement Manager corrects it
+  (tracked in the chatter), refused on the server for the others.
+- Expiry Date proposed 21 days after the Latest Shipment Date (the presentation period), on the
+  form and at creation; still editable.
+- Actual Shipment Date: entered or corrected by the procurement team (officers and managers),
+  read-only for the others.
+- The bank's LC copy (uploaded with Mark Opened, *LC Copy (from the bank)*, or later in Documents)
+  shown in the Bank section.
+- Tests: `test_20_bank_submission_date_managers_only`, `test_21_expiry_from_latest_shipment`,
+  `test_22_actual_shipment_by_the_team`.

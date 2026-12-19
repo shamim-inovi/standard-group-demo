@@ -51,7 +51,9 @@ class PurchaseImportLc(models.Model):
     tenor_days = fields.Integer(string='Tenor (days)', tracking=True)
     amount = fields.Monetary(required=True, tracking=True)
     currency_id = fields.Many2one('res.currency', required=True)
-    expiry_date = fields.Date(string='Expiry Date', tracking=True)
+    expiry_date = fields.Date(
+        string='Expiry Date', tracking=True,
+        help="Proposed 21 days after the latest shipment date (the period to present the documents); can be changed")
     latest_shipment_date = fields.Date(
         string='Latest Shipment Date', tracking=True,
         help="The supplier must ship by this date (the LC's latest date of shipment, field 44C of the SWIFT "
@@ -59,7 +61,8 @@ class PurchaseImportLc(models.Model):
     actual_shipment_date = fields.Date(
         string='Actual Shipment Date', tracking=True, copy=False,
         help="The day the goods were shipped: filled when the supplier uploads the Bill of Lading on the "
-             "portal, or when the Shipment on Board transfer is validated; can be corrected")
+             "portal, or when the Shipment on Board transfer is validated; else entered (or corrected) by a "
+             "Procurement Officer or Manager")
     lc_number = fields.Char(string='LC Number', tracking=True, copy=False, help="The LC number given by the bank")
     issue_date = fields.Date(string='Issue Date', tracking=True, copy=False)
     bank_submission_date = fields.Date(string='Bank Submission Date', tracking=True, copy=False)
@@ -128,6 +131,9 @@ class PurchaseImportLc(models.Model):
             vals.setdefault('tenor_days', order.lc_tenor_days if order.lc_type == 'usance' else 0)
             vals.setdefault('amount', order.amount_total)
             vals.setdefault('currency_id', order.currency_id.id)
+            if vals.get('latest_shipment_date') and not vals.get('expiry_date'):
+                vals['expiry_date'] = fields.Date.to_date(vals['latest_shipment_date']) + timedelta(
+                    days=self.LC_PRESENTATION_DAYS)
             if vals.get('name', '/') == '/':
                 vals['name'] = self.env['ir.sequence'].with_company(order.company_id).next_by_code(
                     'purchase.import.lc') or '/'
@@ -214,6 +220,26 @@ class PurchaseImportLc(models.Model):
                 lc.message_post(body=self.env._(
                     "Bill control set to ordered quantities (imported items): %s.",
                     ', '.join(products.mapped('display_name'))))
+
+    LC_PRESENTATION_DAYS = 21
+
+    @api.onchange('latest_shipment_date')
+    def _onchange_latest_shipment_date(self):
+        """The expiry: the latest shipment date plus the presentation period (21 days)"""
+        if self.latest_shipment_date:
+            self.expiry_date = self.latest_shipment_date + timedelta(days=self.LC_PRESENTATION_DAYS)
+
+    def write(self, vals):
+        """The bank submission date: set by Submit to Bank, corrected by a Procurement Manager only
+        (tracked in the chatter)"""
+        if 'bank_submission_date' in vals and not self.env.su \
+                and not self.env.user.has_group('VendorBid.group_supplies_approver') \
+                and any(lc.bank_submission_date != fields.Date.to_date(vals['bank_submission_date']) for lc in self):
+            raise UserError(self.env._("Only a Procurement Manager changes the bank submission date."))
+        if 'actual_shipment_date' in vals and not self.env.su \
+                and not self.env.user.has_group('VendorBid.group_supplies_reviewer'):
+            raise UserError(self.env._("The procurement team (officers and managers) enters the actual shipment date."))
+        return super().write(vals)
 
     @api.constrains('order_id', 'state')
     def _check_one_per_order(self):
