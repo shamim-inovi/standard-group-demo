@@ -26,6 +26,12 @@ class IrAttachment(models.Model):
             self._order_documents_file()
         return result
 
+    @api.model
+    def _order_documents_models(self):
+        """The models whose files go to their order's folder (installed ones); other modules add
+        theirs (their records answer _order_documents_order)"""
+        return [m for m in ORDER_DOCUMENT_MODELS if m in self.env]
+
     def _order_documents_record_order(self, record):
         """The sales or purchase order a record of ORDER_DOCUMENT_MODELS belongs to, if any"""
         if record._name == 'stock.landed.cost':
@@ -39,9 +45,9 @@ class IrAttachment(models.Model):
         """File the attachments of an order, its transfers, invoices, payments and landed costs in
         the order's folder: a document in that folder (made, or moved there from another folder,
         e.g. the journal's)."""
+        models = self._order_documents_models()
         attachments = self.sudo().filtered(
-            lambda a: a.res_model in ORDER_DOCUMENT_MODELS and a.res_id and not a.res_field
-            and a.res_model in self.env)
+            lambda a: a.res_model in models and a.res_id and not a.res_field and a.res_model in self.env)
         if not attachments:
             return
         Document = self.env['documents.document'].sudo().with_context(active_test=False)
@@ -76,7 +82,7 @@ class IrAttachment(models.Model):
     @api.model
     def _order_documents_file_existing(self):
         attachments = self.sudo().search([
-            ('res_model', 'in', [m for m in ORDER_DOCUMENT_MODELS if m in self.env]),
+            ('res_model', 'in', self._order_documents_models()),
             ('res_id', '!=', False), ('res_field', '=', False),
         ])
         attachments._order_documents_file()

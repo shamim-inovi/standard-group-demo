@@ -182,6 +182,7 @@ An Odoo 20 Enterprise demo for **Standard Group**, a Bangladesh corrugated carto
   VendorBid 20.0.1.70.0: CS approved -> managers emailed (`mail_template_cs_approved`) + acceptance activity.
   standardmh_import_lc 20.0.1.3.0: PO top-right badge (`import_status_badge`): PO approval, PI, then the LC's badge.
   standard_group_demo 20.0.2.76.0: sample company papers (IRC, ERC, BIN, TIN, Bond License; `static/demo/company_papers`, marked SAMPLE) set on every update where no file is uploaded (`_sg_setup_company_papers`).
+  Supplier files in the PO's Documents (order_document_folder 20.0.1.2.0 `_order_documents_models` hook; standard_group_demo 20.0.2.77.0 `models/order_documents.py`): PI, import LC, LC documents (a copy of the field file, uploaded ones only, not the linked ones) and claims; migration files the existing ones.
 - `requirements.txt`: pydantic, email-validator (Odoo.sh installs them).
 
 ## Environments

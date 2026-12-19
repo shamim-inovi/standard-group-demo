@@ -1,6 +1,6 @@
 {
     'name': 'Order Document Folders',
-    'version': '20.0.1.1.0',
+    'version': '20.0.1.2.0',
     'summary': 'One Documents folder per sales or purchase order, with the files of its transfers, invoices and payments',
     'description': """
 Every sales order and purchase order gets its own folder in the Documents app, named after the
