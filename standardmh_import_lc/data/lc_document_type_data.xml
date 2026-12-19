@@ -7,6 +7,11 @@
         <field name="name">LC Application</field>
         <field name="supplier_upload" eval="False"/>
     </record>
+    <record id="lc_document_type_vendor_quotation" model="purchase.import.lc.document.type">
+        <field name="sequence">15</field>
+        <field name="name">Vendor Quotation</field>
+        <field name="supplier_upload" eval="False"/>
+    </record>
     <record id="lc_document_type_supplier_pi" model="purchase.import.lc.document.type">
         <field name="sequence">20</field>
         <field name="name">Supplier PI</field>
@@ -63,5 +68,37 @@
         <field name="sequence">110</field>
         <field name="name">Other</field>
         <field name="supplier_upload" eval="True"/>
+    </record>
+    <!-- the company's papers: uploaded once on the company (Company Papers smart button), linked
+         on every import LC, in this order -->
+    <record id="lc_document_type_company_irc" model="purchase.import.lc.document.type">
+        <field name="sequence">120</field>
+        <field name="name">IRC (Import Registration Certificate)</field>
+        <field name="supplier_upload" eval="False"/>
+        <field name="company_document" eval="True"/>
+    </record>
+    <record id="lc_document_type_company_erc" model="purchase.import.lc.document.type">
+        <field name="sequence">130</field>
+        <field name="name">ERC (Export Registration Certificate)</field>
+        <field name="supplier_upload" eval="False"/>
+        <field name="company_document" eval="True"/>
+    </record>
+    <record id="lc_document_type_company_bin" model="purchase.import.lc.document.type">
+        <field name="sequence">140</field>
+        <field name="name">BIN Certificate</field>
+        <field name="supplier_upload" eval="False"/>
+        <field name="company_document" eval="True"/>
+    </record>
+    <record id="lc_document_type_company_tin" model="purchase.import.lc.document.type">
+        <field name="sequence">150</field>
+        <field name="name">TIN Certificate</field>
+        <field name="supplier_upload" eval="False"/>
+        <field name="company_document" eval="True"/>
+    </record>
+    <record id="lc_document_type_company_bond_license" model="purchase.import.lc.document.type">
+        <field name="sequence">160</field>
+        <field name="name">Bond License</field>
+        <field name="supplier_upload" eval="False"/>
+        <field name="company_document" eval="True"/>
     </record>
 </odoo>

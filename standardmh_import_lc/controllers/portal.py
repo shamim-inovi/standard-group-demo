@@ -97,8 +97,11 @@ class ImportLcPortal(CustomerPortal):
         if kind == 'pi':
             attachment = order.supplier_pi_ids.attachment_ids.filtered(lambda a: a.id == record_id)
         else:
-            document = order.import_lc_ids.filtered(
-                lambda lc: lc.state in lc._portal_states()).document_ids.filtered(lambda d: d.id == record_id)
+            # only what the page shows the supplier: its own uploads and the LC copy (not the
+            # company's papers or the bank's documents)
+            lcs = order.import_lc_ids.filtered(lambda lc: lc.state in lc._portal_states())
+            document = (lcs.document_ids.filtered('by_supplier') | lcs.lc_copy_ids).filtered(
+                lambda d: d.id == record_id)
             attachment = document._attachments()
         if not attachment:
             return request.not_found()

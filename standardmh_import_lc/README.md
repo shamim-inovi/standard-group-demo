@@ -62,6 +62,16 @@ depends on it.
   - Matching: a supplier upload, or the LC copy, completes the PO's Shipment on Board "Upload
     Document" activity whose summary matches the type. Matching uses the type's "Matches" words,
     else its name. The file is attached to that activity, and nothing happens without a match.
+  - Linked without an upload (column "Linked From"): the PO's latest vendor quotation PDF (the
+    quotation the PO was accepted from, `vb_quotation_pdf_ids`), the files of the accepted supplier
+    PI, and the company's papers. Made when the LC is created, refreshed at Submit to Bank and
+    whenever a company paper changes. Once submitted, what went to the bank stays: a missing paper
+    is added, none is replaced or removed. The supplier's portal never shows them.
+- **Company Papers** (`res.company.lc.document`): the company form's smart button lists one line
+  per type marked "Company Paper" (IRC, ERC, BIN Certificate, TIN Certificate, Bond License, in
+  that order) to upload each PDF once. The numbers themselves stay where they are (the company's
+  Export / LC tab, `bd_proforma_invoice`).
+- Submit to Bank sends no email: the bank gets the documents outside Odoo.
 
 ## Security
 

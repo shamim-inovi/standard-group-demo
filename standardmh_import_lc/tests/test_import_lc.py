@@ -445,3 +445,82 @@ class TestImportLc(TestImportLcCommon):
         lc.write({'state': 'approved'})
         self._open(lc)
         self.assertFalse(lc.payment_ids, "no margin, no margin payment")
+
+
+@tagged('post_install', '-at_install')
+class TestLcLinkedDocuments(TestImportLcCommon):
+    """The LC's Documents show the PO's latest vendor quotation PDF, its accepted supplier PI and
+    the company's papers, without an upload"""
+
+    def _paper(self, xmlid, data, name):
+        return self.env['res.company.lc.document'].create({
+            'company_id': self.company.id, 'type_id': self.env.ref(f'standardmh_import_lc.{xmlid}').id,
+            'file': base64.b64encode(data).decode(), 'file_name': name})
+
+    def _linked(self, lc, source):
+        return lc.document_ids.filtered(lambda d: d.source == source)
+
+    def test_po_documents_and_company_papers(self):
+        irc = self._paper('lc_document_type_company_irc', b'%PDF irc 2026', 'irc.pdf')
+        order = self._order()
+        order._vb_add_quotation_pdf('quote v1.pdf', b'%PDF quotation one')
+        order._vb_add_quotation_pdf('quote v2.pdf', b'%PDF quotation two')
+        order.button_confirm()
+        v1 = self._upload_pi(order, 'PI-1')
+        v1._request_amendment('Wrong HS code')
+        v2 = self.env['purchase.supplier.pi'].with_user(self.portal_a)._submit(
+            order, {'pi_number': 'PI-1-A', 'pi_date': date.today(), 'amount': order.amount_total,
+                    'currency_id': order.currency_id.id}, [('pi-a.pdf', b'%PDF pi amended')], self.portal_a.partner_id)
+        v2.action_accept()
+        lc = self.env['purchase.import.lc'].create({'order_id': order.id})
+
+        quotation = self._linked(lc, 'po_quotation')
+        self.assertEqual(len(quotation), 1, "the latest quotation PDF only")
+        self.assertEqual(bytes(quotation.file), b'%PDF quotation two')
+        self.assertEqual(quotation.type_id, self.env.ref('standardmh_import_lc.lc_document_type_vendor_quotation'))
+        pi = self._linked(lc, 'supplier_pi')
+        self.assertEqual(len(pi), 1, "the accepted PI's file, not the amended one's")
+        self.assertEqual(bytes(pi.file), b'%PDF pi amended')
+        paper = self._linked(lc, 'company')
+        self.assertEqual((paper.company_document_id, bytes(paper.file)), (irc, b'%PDF irc 2026'))
+
+        # a new paper and a renewed IRC reach the LC not yet submitted
+        erc = self._paper('lc_document_type_company_erc', b'%PDF erc', 'erc.pdf')
+        irc.write({'file': base64.b64encode(b'%PDF irc 2027').decode(), 'file_name': 'irc 2027.pdf'})
+        papers = self._linked(lc, 'company')
+        self.assertEqual(papers.company_document_id, irc | erc)
+        self.assertEqual(bytes(papers.filtered(lambda d: d.company_document_id == irc).file), b'%PDF irc 2027')
+        self.assertEqual(len(self._linked(lc, 'po_quotation') | self._linked(lc, 'supplier_pi')), 2, "not doubled")
+
+        # submitted: what went to the bank stays, a missing paper is still added
+        lc.action_send_for_approval()
+        lc.action_approve()
+        lc._do_submit(self.bank, date.today())
+        irc.write({'file': base64.b64encode(b'%PDF irc 2028').decode()})
+        erc.unlink()
+        bin_paper = self._paper('lc_document_type_company_bin', b'%PDF bin', 'bin.pdf')
+        papers = self._linked(lc, 'company')
+        self.assertEqual(bytes(papers.filtered(lambda d: d.company_document_id == irc).file), b'%PDF irc 2027')
+        self.assertEqual(len(papers), 3, "the ERC sent stays, the BIN is added")
+        self.assertIn(bin_paper, papers.company_document_id)
+
+        # the supplier's portal never shows the company's papers
+        lc.write({'state': 'opened'})
+        self.assertFalse(self.env['purchase.import.lc.document'].with_user(self.portal_a).search(
+            [('lc_id', '=', lc.id), ('source', '=', 'company')]))
+        self.assertTrue(self.env['purchase.import.lc.document'].with_user(self.portal_a).search(
+            [('lc_id', '=', lc.id), ('source', '=', 'supplier_pi')]))
+
+    def test_company_papers_button(self):
+        action = self.company.action_view_lc_documents()
+        papers = self.env['res.company.lc.document'].search(action['domain'])
+        types = self.env['purchase.import.lc.document.type'].search([('company_document', '=', True)])
+        self.assertEqual(papers.type_id, types, "one line per company paper to upload")
+        self.assertEqual(papers.mapped('type_id.name')[:2], ['IRC (Import Registration Certificate)',
+                                                             'ERC (Export Registration Certificate)'])
+        self.assertEqual(self.company.lc_document_count, 0)
+        papers[0].write({'file': base64.b64encode(b'%PDF irc').decode(), 'file_name': 'irc.pdf'})
+        self.company.invalidate_recordset(['lc_document_count'])
+        self.assertEqual(self.company.lc_document_count, 1)
+        self.company.action_view_lc_documents()
+        self.assertEqual(len(self.company.lc_document_ids), len(types), "no line made twice")

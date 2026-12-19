@@ -48,6 +48,7 @@
                 <field name="sequence" widget="handle"/>
                 <field name="name"/>
                 <field name="supplier_upload"/>
+                <field name="company_document" optional="show"/>
                 <field name="match_keywords" optional="show"/>
             </list>
         </field>

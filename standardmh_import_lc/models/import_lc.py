@@ -126,7 +126,72 @@ class PurchaseImportLc(models.Model):
         for lc in lcs:
             lc.order_id.message_post(body=Markup(self.env._("Import LC %s created.")) % lc._get_html_link())
         lcs._set_products_billed_on_order()
+        lcs._sync_linked_documents()
         return lcs
+
+    # ---- documents linked from the purchase order and the company ------------------------------
+
+    def _linked_document_sources(self):
+        """The files the LC's Documents show without an upload, as (source, attachment, type, file
+        name, company paper): the latest vendor quotation PDF of the PO (the quotation it was
+        accepted from), the files of the accepted supplier PI, the company's papers"""
+        self.ensure_one()
+        lc = self.sudo()
+        items = []
+        pdfs = lc.order_id.vb_quotation_pdf_ids.sorted('id')
+        quotation_type = self.env.ref('standardmh_import_lc.lc_document_type_vendor_quotation', raise_if_not_found=False)
+        if pdfs and quotation_type:
+            items.append(('po_quotation', pdfs[-1], quotation_type, pdfs[-1].name, False))
+        pi = lc.supplier_pi_id.filtered(lambda p: p.state == 'accepted') \
+            or lc.order_id.supplier_pi_ids.filtered(lambda p: p.state == 'accepted')[:1]
+        pi_type = self.env.ref('standardmh_import_lc.lc_document_type_supplier_pi', raise_if_not_found=False)
+        if pi_type:
+            for attachment in pi.attachment_ids.sorted('id'):
+                items.append(('supplier_pi', attachment, pi_type, attachment.name, False))
+        for paper in lc.company_id.lc_document_ids.filtered('file'):
+            attachment = paper._attachment()
+            if attachment:
+                items.append(('company', attachment, paper.type_id, paper.file_name or attachment.name, paper))
+        return items
+
+    def _sync_linked_documents(self):
+        """The Documents lines linked from the PO and the company, made and kept up to date. Once
+        the LC is submitted to the bank, what it went with stays: a missing paper is added, none
+        is replaced or removed."""
+        Document = self.env['purchase.import.lc.document'].sudo().with_context(lc_linked_document=True)
+        for lc in self.sudo().filtered(lambda l: l.state != 'cancelled'):
+            frozen = lc.state not in ('draft', 'to_approve', 'approved')
+            wanted = {}
+            for source, attachment, doc_type, name, paper in lc._linked_document_sources():
+                wanted[(source, paper.id if paper else attachment.id)] = (attachment, doc_type, name, paper)
+            linked = lc.document_ids.filtered('source')
+            existing = {}
+            for document in linked:
+                key = (document.source, document.company_document_id.id if document.source == 'company'
+                       else document.source_attachment_id.id)
+                if key in wanted and key not in existing:
+                    existing[key] = document
+                elif not frozen:
+                    document.unlink()
+            new = []
+            for key, (attachment, doc_type, name, paper) in wanted.items():
+                document = existing.get(key)
+                values = {
+                    'type_id': doc_type.id, 'file_name': name, 'source_checksum': attachment.checksum,
+                    'file': base64.b64encode(bytes(attachment.raw or b'')).decode(),
+                }
+                if document:
+                    if not frozen and document.source_checksum != attachment.checksum:
+                        document.write(values)
+                    continue
+                new.append(dict(values, lc_id=lc.id, source=key[0], source_attachment_id=attachment.id,
+                                company_document_id=paper.id if paper else False,
+                                uploaded_by_id=attachment.create_uid.partner_id.id or False))
+            if new:
+                documents = Document.create(new)
+                lc.message_post(body=self.env._(
+                    "Linked on the Documents from the purchase order and the company: %s.",
+                    ', '.join(f"{d.type_id.name} ({d.file_name})" for d in documents)))
 
     def _set_products_billed_on_order(self):
         """Imported items are billed on the ordered quantities (the bill comes with the LC documents,
@@ -366,6 +431,7 @@ class PurchaseImportLc(models.Model):
         self._check_state('approved')
         if not bank or not date:
             raise UserError(self.env._("The issuing bank and the submission date are required."))
+        self._sync_linked_documents()  # the latest company papers go to the bank
         self.write({'state': 'submitted', 'bank_id': bank.id, 'bank_submission_date': date})
 
     def _do_open(self, lc_number, issue_date, expiry_date=False, lc_copy=None):
@@ -643,6 +709,10 @@ class PurchaseImportLcDocumentType(models.Model):
     match_keywords = fields.Char(
         string='Matches', help="Comma-separated words matching the import transfers' Upload Document activities "
                                "(e.g. B/L, Bill of Lading); the name when empty")
+    company_document = fields.Boolean(
+        string='Company Paper',
+        help="A paper of the company every LC needs (IRC, ERC, TIN, BIN, bond licence...): uploaded once on the "
+             "company (Company Papers smart button) and linked on each import LC")
     active = fields.Boolean(default=True)
 
     def _matches(self, text):
@@ -667,6 +737,16 @@ class PurchaseImportLcDocument(models.Model):
     by_supplier = fields.Boolean(readonly=True)
     upload_date = fields.Datetime(string='Uploaded On', readonly=True, default=fields.Datetime.now)
     note = fields.Char()
+    # filled from the purchase order or the company (not uploaded on the LC), kept up to date
+    source = fields.Selection(
+        [('po_quotation', "PO: Vendor Quotation"), ('supplier_pi', "PO: Supplier PI"), ('company', "Company Paper")],
+        string='Linked From', readonly=True,
+        help="Copied from the purchase order (its latest vendor quotation PDF, its accepted Proforma Invoice) or "
+             "from the company's papers, without an upload")
+    source_attachment_id = fields.Many2one('ir.attachment', readonly=True, ondelete='set null')
+    company_document_id = fields.Many2one('res.company.lc.document', string='Company Paper', readonly=True,
+                                          ondelete='set null')
+    source_checksum = fields.Char(readonly=True)
 
     def _attachments(self):
         """The ir.attachment of each document's file (for an email)"""
@@ -699,7 +779,7 @@ class PurchaseImportLcDocument(models.Model):
     @api.model_create_multi
     def create(self, vals_list):
         documents = super().create(vals_list)
-        for document in documents:
+        for document in documents.filtered(lambda d: not d.source):
             document.lc_id.message_post(body=self.env._("%(type)s uploaded by %(who)s.", type=document.type_id.name,
                                                         who=document.uploaded_by_id.name))
         return documents

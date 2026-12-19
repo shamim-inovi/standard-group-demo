@@ -1,6 +1,6 @@
 {
     'name': 'Import LC',
-    'version': '20.0.1.1.0',
+    'version': '20.0.1.2.0',
     'summary': 'PO approval steps, supplier Proforma Invoice on the portal, import LC up to payment',
     'description': """
 After the purchase order of the Procurement app (VendorBid):
@@ -27,6 +27,7 @@ After the purchase order of the Procurement app (VendorBid):
         'views/purchase_order_views.xml',
         'views/supplier_pi_views.xml',
         'views/import_lc_views.xml',
+        'views/company_document_views.xml',
         'views/res_config_settings_views.xml',
         'views/portal_templates.xml',
         'views/menus.xml',

@@ -15,9 +15,12 @@ access_import_lc_portal,purchase.import.lc portal,purchase.import.lc,base.group_
 access_lc_document_user,purchase.import.lc.document user,purchase.import.lc.document,base.group_user,r,
 access_lc_document_officer,purchase.import.lc.document officer,purchase.import.lc.document,VendorBid.group_supplies_reviewer,cru,
 access_lc_document_manager,purchase.import.lc.document manager,purchase.import.lc.document,VendorBid.group_supplies_approver,crud,
-access_lc_document_portal,purchase.import.lc.document portal,purchase.import.lc.document,base.group_portal,r,"[('lc_id', 'access', 'read')]"
+access_lc_document_portal,purchase.import.lc.document portal,purchase.import.lc.document,base.group_portal,r,"[('lc_id', 'access', 'read'), ('source', '!=', 'company')]"
 access_lc_document_type_user,purchase.import.lc.document.type user,purchase.import.lc.document.type,base.group_user,r,
 access_lc_document_type_portal,purchase.import.lc.document.type portal,purchase.import.lc.document.type,base.group_portal,r,
 access_lc_document_type_manager,purchase.import.lc.document.type manager,purchase.import.lc.document.type,VendorBid.group_supplies_approver,crud,
 access_comment_wizard,procurement.comment.wizard,procurement.comment.wizard,base.group_user,crud,
 access_lc_step_wizard,purchase.import.lc.step.wizard,purchase.import.lc.step.wizard,VendorBid.group_supplies_reviewer,crud,
+access_company_lc_document_user,res.company.lc.document user,res.company.lc.document,base.group_user,r,
+access_company_lc_document_admin,res.company.lc.document admin,res.company.lc.document,base.group_erp_manager,crud,
+access_company_lc_document_manager,res.company.lc.document manager,res.company.lc.document,VendorBid.group_supplies_approver,crud,

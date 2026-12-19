@@ -176,6 +176,7 @@
                                     <field name="by_supplier" optional="show"/>
                                     <field name="upload_date"/>
                                     <field name="note"/>
+                                    <field name="source" optional="show"/>
                                 </list>
                             </field>
                         </page>

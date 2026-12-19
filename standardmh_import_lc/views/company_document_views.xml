@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- the company's papers every import LC needs (IRC, ERC, BIN, TIN, bond licence): uploaded once
+         from the company form's smart button, linked on each LC's Documents -->
+    <record id="company_lc_document_view_list" model="ir.ui.view">
+        <field name="name">res.company.lc.document.list</field>
+        <field name="model">res.company.lc.document</field>
+        <field name="arch" type="xml">
+            <list string="Company Papers" editable="bottom" decoration-muted="not file">
+                <field name="sequence" column_invisible="1"/>
+                <field name="company_id" column_invisible="1"/>
+                <field name="type_id" options="{'no_create': True}"/>
+                <field name="file" filename="file_name" widget="binary"/>
+                <field name="file_name" column_invisible="1"/>
+                <field name="note"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_company_form_lc_documents" model="ir.ui.view">
+        <field name="name">res.company.form.lc.documents</field>
+        <field name="model">res.company</field>
+        <field name="inherit_id" ref="base.view_company_form"/>
+        <field name="arch" type="xml">
+            <div name="button_box" position="inside">
+                <button class="oe_stat_button" name="action_view_lc_documents" type="object" icon="folder"
+                        invisible="not id">
+                    <field name="lc_document_count" widget="statinfo" string="Company Papers"/>
+                </button>
+            </div>
+        </field>
+    </record>
+</odoo>

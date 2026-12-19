@@ -61,6 +61,11 @@ An Odoo 20 Enterprise demo for **Standard Group**, a Bangladesh corrugated carto
   the PO's products to bill on ordered quantities. Claim 20.0.1.2.0: Create Claim only once goods
   reached an internal location. VendorBid 20.0.1.68.0: the PO from a vendor's quotation keeps the
   vendor's terms/lines read-only (dates aside); portal asks usance days only for a usance LC.
+  standardmh_import_lc 20.0.1.2.0: LC Documents linked without an upload (`source`): the PO's latest
+  vendor quotation PDF, the accepted PI's files, the company's papers (`res.company.lc.document`,
+  Company Papers smart button on the company form: IRC, ERC, BIN, TIN, Bond License types marked
+  `company_document`); synced at LC creation, Submit to Bank and paper changes, frozen once submitted
+  (missing papers still added); never on the supplier's portal. Submit to Bank sends no email.
 - `sale_price_margin/`: Action > Update Sales Price on products / variants: Sales Price
   (`lst_price`, per variant in Odoo 20) = cost x (1 + margin %, 1-100), 0 without a cost. The
   carton prices of `standard_group_demo` are `noupdate` pricelist rules (a module update keeps

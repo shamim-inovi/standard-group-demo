@@ -87,7 +87,12 @@ class TestImportLcPortal(HttpCase):
         response = self._post(f'{page}/lc_document', {'type_id': str(bl.id), 'note': 'Original 3/3'},
                               {'document_file': ('bl.pdf', PDF, 'application/pdf')})
         self.assertIn('your document was uploaded', response.text)
-        document = lc.document_ids
+        document = lc.document_ids.filtered('by_supplier')
         self.assertEqual((document.type_id, document.by_supplier, document.uploaded_by_id),
                          (bl, True, self.users['a'].partner_id))
         self.assertEqual(self.url_open(f'{page}/lc_file/lc/{document.id}').content, PDF)
+        # the documents linked from the PO and the company are not the supplier's to download
+        linked = lc.document_ids.filtered('source')
+        self.assertTrue(linked)
+        for other in linked:
+            self.assertNotEqual(self.url_open(f'{page}/lc_file/lc/{other.id}').status_code, 200)

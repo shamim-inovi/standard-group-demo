@@ -5,3 +5,4 @@ from . import purchase_order
 from . import supplier_pi
 from . import import_lc
 from . import account_move
+from . import company_document
