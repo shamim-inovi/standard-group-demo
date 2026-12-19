@@ -130,6 +130,9 @@
                             <field name="partner_id"/>
                             <field name="supplier_pi_id"/>
                             <field name="user_id" widget="many2one_avatar_user"/>
+                            <!-- the shipment: by when (the LC's term), and when it went -->
+                            <field name="latest_shipment_date" readonly="state in ('paid', 'cancelled')"/>
+                            <field name="actual_shipment_date" readonly="state == 'cancelled'"/>
                             <field name="company_partner_id" invisible="1"/>
                             <field name="can_approve" invisible="1"/>
                             <field name="current_approval_id" invisible="1"/>
@@ -147,7 +150,6 @@
                             </div>
                             <field name="margin_percent" readonly="state not in ('draft', 'to_approve', 'approved', 'submitted')"/>
                             <field name="margin_amount"/>
-                            <field name="latest_shipment_date" readonly="state in ('paid', 'cancelled')"/>
                             <field name="expiry_date" readonly="state in ('paid', 'cancelled')"/>
                         </group>
                         <!-- the bank's and the payment's details come with the bank: hidden until the LC is

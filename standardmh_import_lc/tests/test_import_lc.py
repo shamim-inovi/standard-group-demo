@@ -607,3 +607,17 @@ class TestLcLinkedDocuments(TestImportLcCommon):
         self.assertEqual((lc.state, lc.bank_submission_date), ('submitted', date.today()))
         self.assertFalse(self.env['mail.mail'].search([('model', '=', lc._name), ('res_id', '=', lc.id),
                                                        ('email_to', '!=', False)]))
+
+    def test_19_actual_shipment_from_bill_of_lading(self):
+        """The supplier's Bill of Lading: the goods are on board, the Actual Shipment Date set"""
+        order = self._confirmed_with_accepted_pi()
+        lc = self.env['purchase.import.lc'].create({'order_id': order.id})
+        lc.write({'state': 'opened'})
+        self.assertFalse(lc.actual_shipment_date)
+        invoice = self.env.ref('standardmh_import_lc.lc_document_type_commercial_invoice')
+        lc.with_user(self.portal_a)._portal_upload_document(invoice, 'ci.pdf', PDF, '', self.portal_a.partner_id)
+        self.assertFalse(lc.actual_shipment_date)
+        bl = self.env.ref('standardmh_import_lc.lc_document_type_bill_of_lading')
+        lc.with_user(self.portal_a)._portal_upload_document(bl, 'bl.pdf', PDF, '', self.portal_a.partner_id)
+        self.assertEqual(lc.actual_shipment_date, date.today())
+        self.assertIn('ship by', lc._fields['latest_shipment_date'].help)

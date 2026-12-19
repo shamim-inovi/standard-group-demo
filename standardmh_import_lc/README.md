@@ -171,3 +171,11 @@ The tests cover:
   email, *Submit without Email*.
 - The submission date is the day of the click (no date asked).
 - Tests: `test_17_submit_to_bank_preview_and_email`, `test_18_submit_without_bank_email`.
+
+## 20.0.1.4.1
+
+- LC form: Latest Shipment Date with a tooltip (the supplier ships by this date); a new Actual
+  Shipment Date under it, filled when the supplier uploads the Bill of Lading on the portal (or,
+  with standard_group_demo 20.0.2.78.0, when the Shipment on Board transfer is validated), and
+  editable. Order and Terms balanced: the shipment dates under Order. Test:
+  `test_19_actual_shipment_from_bill_of_lading`.

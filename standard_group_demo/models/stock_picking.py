@@ -36,6 +36,18 @@ class StockPicking(models.Model):
                     date_deadline=document._deadline(picking, order if order and order._name == 'purchase.order' else False),
                     user_id=user.id)
 
+    def _action_done(self):
+        """The Shipment on Board validated: the goods are shipped, the import LC's Actual
+        Shipment Date (when not set yet, e.g. by the supplier's Bill of Lading)"""
+        result = super()._action_done()
+        ship_type = self.env.ref('standard_group_demo.pkg_picking_type_import_ship', raise_if_not_found=False)
+        for picking in self.filtered(lambda p: ship_type and p.picking_type_id == ship_type and p.state == 'done'):
+            lcs = picking.sudo().purchase_id.import_lc_ids.filtered(
+                lambda lc: lc.state != 'cancelled' and not lc.actual_shipment_date)
+            if lcs:
+                lcs.actual_shipment_date = fields.Date.context_today(picking)
+        return result
+
     def do_print_picking(self):
         """A receipt's Print button gives its Goods Receipt Note (the Picking Operations stay in
         the Print menu)"""

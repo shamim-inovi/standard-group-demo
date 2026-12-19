@@ -52,7 +52,14 @@ class PurchaseImportLc(models.Model):
     amount = fields.Monetary(required=True, tracking=True)
     currency_id = fields.Many2one('res.currency', required=True)
     expiry_date = fields.Date(string='Expiry Date', tracking=True)
-    latest_shipment_date = fields.Date(string='Latest Shipment Date', tracking=True)
+    latest_shipment_date = fields.Date(
+        string='Latest Shipment Date', tracking=True,
+        help="The supplier must ship by this date (the LC's latest date of shipment, field 44C of the SWIFT "
+             "message)")
+    actual_shipment_date = fields.Date(
+        string='Actual Shipment Date', tracking=True, copy=False,
+        help="The day the goods were shipped: filled when the supplier uploads the Bill of Lading on the "
+             "portal, or when the Shipment on Board transfer is validated; can be corrected")
     lc_number = fields.Char(string='LC Number', tracking=True, copy=False, help="The LC number given by the bank")
     issue_date = fields.Date(string='Issue Date', tracking=True, copy=False)
     bank_submission_date = fields.Date(string='Bank Submission Date', tracking=True, copy=False)
@@ -725,6 +732,10 @@ class PurchaseImportLc(models.Model):
         lc._send_template(template, lc._procurement_recipients(lc.order_id), ctx={
             'document_type': doc_type.name, 'file_name': file_name, 'note': note})
         document._complete_shipment_activity(file_name, data)
+        bill_of_lading = self.env.ref('standardmh_import_lc.lc_document_type_bill_of_lading', raise_if_not_found=False)
+        if doc_type == bill_of_lading and not lc.actual_shipment_date:
+            # the Bill of Lading: the goods are on board
+            lc.actual_shipment_date = fields.Date.context_today(lc)
         return document
 
     def _portal_url(self):
