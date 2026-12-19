@@ -1,9 +1,10 @@
+import base64
 import logging
 
 from markupsafe import Markup
 
 from odoo import fields, models
-from odoo.tools import is_html_empty
+from odoo.tools import file_open, is_html_empty
 
 _logger = logging.getLogger(__name__)
 
@@ -156,3 +157,34 @@ class ResCompany(models.Model):
             if wrong:
                 _logger.info("MPS: BoM of another product cleared on %s", ', '.join(wrong.product_id.mapped('display_name')))
                 wrong.bom_id = False
+
+    # the company's papers for the import LCs (standardmh_import_lc): a sample PDF each, marked
+    # SAMPLE, while no real file is uploaded (Company Papers smart button on the company)
+    SG_SAMPLE_PAPERS = {
+        'standardmh_import_lc.lc_document_type_company_irc': 'irc',
+        'standardmh_import_lc.lc_document_type_company_erc': 'erc',
+        'standardmh_import_lc.lc_document_type_company_bin': 'bin',
+        'standardmh_import_lc.lc_document_type_company_tin': 'tin',
+        'standardmh_import_lc.lc_document_type_company_bond_license': 'bond_license',
+    }
+
+    def _sg_setup_company_papers(self):
+        """On every update: each company paper without a file gets the sample PDF; a paper with a
+        file (a real one uploaded, or the sample already) is left as it is"""
+        Paper = self.env['res.company.lc.document'].sudo()
+        for company in self:
+            for xmlid, key in self.SG_SAMPLE_PAPERS.items():
+                doc_type = self.env.ref(xmlid, raise_if_not_found=False)
+                if not doc_type:
+                    continue
+                paper = Paper.search([('company_id', '=', company.id), ('type_id', '=', doc_type.id)], limit=1)
+                if paper and paper.file:
+                    continue
+                with file_open(f'standard_group_demo/static/demo/company_papers/sample_{key}.pdf', 'rb') as pdf:
+                    data = base64.b64encode(pdf.read()).decode()
+                vals = {'file': data, 'file_name': f"SAMPLE - {doc_type.name}.pdf",
+                        'note': self.env._("Sample for the demo: replace it with the real paper")}
+                if paper:
+                    paper.write(vals)
+                else:
+                    Paper.create(dict(vals, company_id=company.id, type_id=doc_type.id))

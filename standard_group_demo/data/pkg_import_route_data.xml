@@ -190,4 +190,7 @@ Security Gate Entry Slip</field>
     <!-- warehouse name, landed cost numbers (LDC/), MPS rows with the right BoM, the bond
          license deducted at Storage -->
     <function model="res.company" name="_sg_setup_import_data" eval="[[ref('base.main_company')]]"/>
+    <!-- the company papers of the import LCs: a sample PDF each (marked SAMPLE) while none is
+         uploaded; a real upload is never replaced -->
+    <function model="res.company" name="_sg_setup_company_papers" eval="[[ref('base.main_company')]]"/>
 </odoo>

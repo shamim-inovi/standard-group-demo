@@ -181,6 +181,7 @@ An Odoo 20 Enterprise demo for **Standard Group**, a Bangladesh corrugated carto
   each step emailed (`mail_template_cs_approval_request`, PDF attached).
   VendorBid 20.0.1.70.0: CS approved -> managers emailed (`mail_template_cs_approved`) + acceptance activity.
   standardmh_import_lc 20.0.1.3.0: PO top-right badge (`import_status_badge`): PO approval, PI, then the LC's badge.
+  standard_group_demo 20.0.2.76.0: sample company papers (IRC, ERC, BIN, TIN, Bond License; `static/demo/company_papers`, marked SAMPLE) set on every update where no file is uploaded (`_sg_setup_company_papers`).
 - `requirements.txt`: pydantic, email-validator (Odoo.sh installs them).
 
 ## Environments
