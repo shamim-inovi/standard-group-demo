@@ -10,6 +10,44 @@ Odoo's sample). They are in `img/<date>/`.
 
 ---
 
+## 2026-12-24 (5): the approver lists stay as you set them (standard_group_demo 20.0.2.83.0)
+
+**Cause.** A step deleted from an approver list was made again by the next build: Odoo creates a
+missing demo record at each module update. (A changed approver was kept.)
+
+**Now.** Steps deleted, added or changed stay so. The default two steps are only made on a new
+database. Where to edit them:
+
+- **PO, import LC**: Settings > Procurement > PO Approval Steps / LC Approval Steps (also in
+  Procurement > Configuration).
+- **CS**: Procurement > Configuration > CS Approval Steps.
+
+Add with *New*; remove by selecting the line > Actions > Delete; drag to reorder. A CS, PO or LC
+already waiting for approval keeps the approvers it was sent to.
+
+Tests: steps deleted, changed and added on a throw-away copy, then a real module update: the same
+list after it. A new automatic test checks it.
+
+---
+
+## 2026-12-24 (4): no Port Discharge before the LC's documents are received (standard_group_demo 20.0.2.83.0)
+
+For a purchase order bought against an LC, the **Import: Port Discharge** transfer also waits for
+the import LC's **Documents Received** step. The message names the LC and its order.
+
+1. Open the purchase order > **Import LC**, press **Documents Received** (Procurement Manager), give
+   the date.
+2. Go back to the Port Discharge and press **Validate**.
+
+- An order with an LC type but no import LC yet is refused too.
+- An order without an LC (e.g. TT) needs the C&F Agent only.
+- The Upload Document activities of the transfer stay optional.
+
+Tests: all 36 standard_group_demo tests pass on throw-away copies of the work database, with a new
+one for this rule. The work database was upgraded.
+
+---
+
 ## 2026-12-24 (3): no Port Discharge without a C&F agent (standard_group_demo 20.0.2.82.0)
 
 The **Import: Port Discharge** transfer cannot be validated while its purchase order has no C&F

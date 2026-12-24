@@ -2,6 +2,8 @@ from odoo.exceptions import UserError, ValidationError
 from odoo.fields import Command
 from odoo.tests import Form, TransactionCase, tagged
 
+from .common import lc_documents_received
+
 
 class ImportTrucksCommon(TransactionCase):
     """An import order on its route, up to the trucks"""
@@ -109,6 +111,22 @@ class TestImportTrucks(ImportTrucksCommon):
         discharge.invalidate_recordset(['sg_cf_agent_id'])
         self.assertEqual(discharge.sg_cf_agent_id, self.cf_agent)
         discharge.with_user(stock_user).button_validate()
+        self.assertEqual(discharge.state, 'done')
+
+    def test_port_discharge_needs_lc_documents(self):
+        """Bought against an LC: the Port Discharge waits for the LC's Documents Received"""
+        self.order.lc_type = 'sight'
+        discharge = self._next(self._done(self.order.picking_ids))
+        with self.assertRaisesRegex(UserError, 'has no import LC'):
+            discharge.button_validate()
+        lc = lc_documents_received(self.order)
+        lc.state = 'opened'
+        with self.assertRaisesRegex(UserError, 'are not received yet'):
+            discharge.button_validate()
+        with self.assertRaisesRegex(UserError, 'are not received yet'):
+            self._done(discharge)
+        lc.state = 'docs_received'
+        self._done(discharge)
         self.assertEqual(discharge.state, 'done')
 
     def test_manifest_not_above_the_transfer(self):

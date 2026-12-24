@@ -1,6 +1,8 @@
 from odoo.fields import Command
 from odoo.tests import TransactionCase, tagged
 
+from .common import lc_documents_received
+
 
 @tagged('post_install', '-at_install')
 class TestImportClaim(TransactionCase):
@@ -36,6 +38,7 @@ class TestImportClaim(TransactionCase):
         })
         order._sg_set_receipt_type()
         order.with_context(bond_limit_no_wizard=True).button_confirm()
+        lc_documents_received(order)
         return order
 
     def _done(self, picking):

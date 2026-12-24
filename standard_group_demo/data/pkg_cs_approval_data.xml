@@ -2,13 +2,14 @@
 <odoo noupdate="1">
     <!-- Comparative Statement approval (VendorBid, Procurement > Configuration > CS Approval
          Steps): the officer prepares and prints it, the Procurement Manager checks it, the Head of
-         Procurement approves it; then a quotation on it can be accepted. noupdate: changed in the UI. -->
-    <record id="pkg_cs_approver_checked" model="supplies.cs.approver">
+         Procurement approves it; then a quotation on it can be accepted. noupdate: changed in the UI;
+         forcecreate 0: a step deleted there is not made again by the next update. -->
+    <record id="pkg_cs_approver_checked" model="supplies.cs.approver" forcecreate="0">
         <field name="sequence">10</field>
         <field name="name">Checked by (Procurement Manager)</field>
         <field name="user_id" ref="pkg_user_procurement_manager"/>
     </record>
-    <record id="pkg_cs_approver_approved" model="supplies.cs.approver">
+    <record id="pkg_cs_approver_approved" model="supplies.cs.approver" forcecreate="0">
         <field name="sequence">20</field>
         <field name="name">Approved by (Head of Procurement)</field>
         <field name="user_id" ref="pkg_user_procurement_head"/>
