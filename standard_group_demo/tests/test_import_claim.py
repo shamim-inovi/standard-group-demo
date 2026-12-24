@@ -1,7 +1,7 @@
 from odoo.fields import Command
 from odoo.tests import TransactionCase, tagged
 
-from .common import lc_documents_received
+from .common import customs_documents, lc_accepted
 
 
 @tagged('post_install', '-at_install')
@@ -38,10 +38,11 @@ class TestImportClaim(TransactionCase):
         })
         order._sg_set_receipt_type()
         order.with_context(bond_limit_no_wizard=True).button_confirm()
-        lc_documents_received(order)
+        lc_accepted(order)
         return order
 
     def _done(self, picking):
+        customs_documents(picking)
         for move in picking.move_ids:
             if not move.move_line_ids:
                 move.quantity = move.product_uom_qty

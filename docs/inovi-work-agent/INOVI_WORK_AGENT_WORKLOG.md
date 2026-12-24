@@ -10,6 +10,40 @@ Odoo's sample). They are in `img/<date>/`.
 
 ---
 
+## 2026-12-24 (6): the customs clearance dialog (standard_group_demo 20.0.2.85.0)
+
+Replaces sections (3) and (4): unloading the ship is the shipping line's and the port's work, the
+clearance is what needs the agent and the documents.
+
+| Step | Needs |
+|---|---|
+| Port Discharge | Nothing: a yellow warning lists what the customs step will need |
+| Customs Assessment | The PO's C&F Agent; bought against an LC, the import LC **Accepted** (or Paid); the **Bill of Entry** and the **Customs Assessment Notice** uploaded |
+
+1. On the Customs Assessment press **Validate**. If something is missing, a dialog asks only for that.
+
+![The dialog](img/2026-12-24/02_customs_dialog.png)
+
+2. Choose the C&F agent, give the LC's dates (documents received, accepted), upload the files.
+3. **Confirm and Validate** does it all: the agent on the PO, the LC accepted, the files on the
+   transfer with their activities done. **Save Without Validating** keeps the agent and the files only.
+
+![Validated](img/2026-12-24/03_customs_done.png)
+
+- Everything can still be done from the PO, the LC and the activities instead.
+- The LC is accepted by a **Procurement Manager** only (at sight it posts the bill and records the
+  payment). Others can give the agent and the files, and save.
+- An LC not opened by the bank yet, or not created, is settled first: the dialog says so.
+- An activity marked Done without a file does not count.
+- **Which documents are mandatory**: Inventory > Configuration > Operation Types > Import: Customs
+  Assessment > Documents to Upload, untick *Optional*. The Duty and Tax Payment Challan is optional
+  (goods under the bond license pay no duty).
+
+Tests: the standard_group_demo tests pass on throw-away copies of the work database, and the
+dialog was driven in a browser up to the validation. The work database was upgraded.
+
+---
+
 ## 2026-12-24 (5): the approver lists stay as you set them (standard_group_demo 20.0.2.83.0)
 
 **Cause.** A step deleted from an approver list was made again by the next build: Odoo creates a

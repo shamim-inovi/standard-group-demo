@@ -1,8 +1,13 @@
+import base64
+from datetime import date, timedelta
+
 from odoo.exceptions import UserError, ValidationError
 from odoo.fields import Command
 from odoo.tests import Form, TransactionCase, tagged
 
-from .common import lc_documents_received
+from .common import customs_documents, lc_accepted
+
+PDF = b'%PDF-1.4 customs'
 
 
 class ImportTrucksCommon(TransactionCase):
@@ -34,6 +39,7 @@ class ImportTrucksCommon(TransactionCase):
         cls.order.with_context(bond_limit_no_wizard=True).button_confirm()
 
     def _done(self, picking):
+        customs_documents(picking)
         for move in picking.move_ids:
             move.quantity = move.product_uom_qty
             move.picked = True
@@ -81,7 +87,9 @@ class TestImportTrucks(ImportTrucksCommon):
         for xmlid, names in core.items():
             documents = self.env.ref('standard_group_demo.%s' % xmlid).sg_document_ids
             self.assertEqual(set(documents.filtered('core').mapped('name')), names)
-            self.assertTrue(all(documents.mapped('optional')), "optional until the client says (Q-15)")
+            self.assertTrue(all((documents - documents.filtered(
+                lambda d: d.name in ('Bill of Entry', 'Customs Assessment Notice'))).mapped('optional')),
+                "optional until the client says (Q-15)")
             self.assertTrue(documents[0].core, "the C&F reports first")
         ship = self.order.picking_ids
         summaries = ship.activity_ids.mapped('summary')
@@ -93,41 +101,116 @@ class TestImportTrucks(ImportTrucksCommon):
         self.assertEqual(self._done(release).state, 'done', "open document activities do not block")
         self.assertEqual(release.sg_cf_agent_id, self.cf_agent)
 
-    def test_port_discharge_needs_cf_agent(self):
-        """No C&F Agent on the PO: the Port Discharge is refused, whatever way it is validated"""
-        self.order.sg_cf_agent_id = False
+    def _to_customs(self):
+        """The Port Discharge validated whatever is missing, with a warning"""
         discharge = self._next(self._done(self.order.picking_ids))
         self.assertEqual(discharge.picking_type_id,
                          self.env.ref('standard_group_demo.pkg_picking_type_import_discharge'))
-        stock_user = self.env['res.users'].create({
-            'name': 'Port Clerk', 'login': 'port_clerk',
-            'group_ids': [Command.set([self.env.ref('stock.group_stock_user').id])]})
-        with self.assertRaisesRegex(UserError, 'no C&F Agent on %s' % self.order.name):
-            discharge.with_user(stock_user).button_validate()
-        with self.assertRaisesRegex(UserError, 'no C&F Agent'):
-            self._done(discharge)
-        self.assertNotEqual(discharge.state, 'done')
-        self.order.sg_cf_agent_id = self.cf_agent
-        discharge.invalidate_recordset(['sg_cf_agent_id'])
-        self.assertEqual(discharge.sg_cf_agent_id, self.cf_agent)
-        discharge.with_user(stock_user).button_validate()
+        self.assertEqual(bool(discharge.sg_customs_warning), bool(discharge._sg_customs_missing()))
+        discharge.button_validate()
         self.assertEqual(discharge.state, 'done')
+        self.assertFalse(discharge.sg_customs_warning)
+        customs = self._next(discharge)
+        self.assertEqual(customs.picking_type_id, self.env.ref('standard_group_demo.pkg_picking_type_import_customs'))
+        return customs
 
-    def test_port_discharge_needs_lc_documents(self):
-        """Bought against an LC: the Port Discharge waits for the LC's Documents Received"""
-        self.order.lc_type = 'sight'
-        discharge = self._next(self._done(self.order.picking_ids))
-        with self.assertRaisesRegex(UserError, 'has no import LC'):
-            discharge.button_validate()
-        lc = lc_documents_received(self.order)
+    def _wizard(self, picking, user=None):
+        action = picking.with_user(user or self.env.user).button_validate()
+        self.assertEqual(action['res_model'], 'sg.customs.wizard')
+        self.assertNotEqual(picking.state, 'done')
+        return self.env['sg.customs.wizard'].with_user(user or self.env.user).browse(action['res_id'])
+
+    def _files(self, wizard):
+        for line in wizard.line_ids:
+            line.write({'file': base64.b64encode(PDF).decode(), 'file_name': '%s.pdf' % line.name})
+
+    def _user(self, login, *groups):
+        return self.env['res.users'].create({'name': login, 'login': login, 'email': '%s@example.com' % login, 'group_ids': [
+            Command.set([self.env.ref(g).id for g in ('stock.group_stock_user',) + groups])]})
+
+    def test_customs_agent_and_documents(self):
+        """No LC: the dialog takes the C&F agent and the mandatory documents, from a stock user"""
+        self.order.sg_cf_agent_id = False
+        customs = self._to_customs()
+        user = self._user('port_clerk')
+        self.assertIn('no C&F Agent', customs.with_user(user).sg_customs_warning)
+        with self.assertRaisesRegex(UserError, 'no C&F Agent'):
+            customs._action_done()
+        wizard = self._wizard(customs, user)
+        self.assertEqual(wizard.line_ids.mapped('name'), ['Bill of Entry', 'Customs Assessment Notice'])
+        self.assertTrue(wizard.needs_cf_agent)
+        self.assertFalse(wizard.accept_lc or wizard.blocking)
+        with self.assertRaisesRegex(UserError, 'no C&F Agent'):
+            wizard.action_validate()
+        wizard.cf_agent_id = self.cf_agent
+        with self.assertRaisesRegex(UserError, 'Bill of Entry: not uploaded'):
+            wizard.action_validate()
+        self._files(wizard)
+        wizard.action_validate()
+        self.assertEqual(customs.state, 'done')
+        self.assertEqual(self.order.sg_cf_agent_id, self.cf_agent)
+        files = self.env['ir.attachment'].search([('res_model', '=', 'stock.picking'), ('res_id', '=', customs.id)])
+        self.assertIn('Bill of Entry.pdf', files.mapped('name'))
+        self.assertFalse(customs.activity_ids.filtered(lambda a: (a.summary or '').endswith('Bill of Entry')))
+
+    def test_customs_document_done_without_file(self):
+        """Mark Done without a file does not count; the activity's own upload does"""
+        customs = self._to_customs()
+        activity = customs.activity_ids.filtered(lambda a: a.summary == 'Upload: Bill of Entry')
+        self.assertTrue(activity)
+        activity.action_feedback()
+        self.assertIn('Bill of Entry', customs._sg_missing_documents().mapped('name'))
+        notice = customs.activity_ids.filtered(lambda a: a.summary == 'Upload: Customs Assessment Notice')
+        file = self.env['ir.attachment'].create({'name': 'n.pdf', 'raw': PDF, 'res_model': 'stock.picking', 'res_id': customs.id})
+        notice.action_feedback(attachment_ids=file.ids)
+        self.assertEqual(customs._sg_missing_documents().mapped('name'), ['Bill of Entry'])
+        wizard = self._wizard(customs)
+        self._files(wizard)
+        wizard.action_save()
+        self.assertNotEqual(customs.state, 'done', "saved only")
+        self.assertFalse(customs._sg_customs_missing())
+        customs.button_validate()
+        self.assertEqual(customs.state, 'done')
+
+    def test_customs_accepts_the_lc(self):
+        """The dialog marks the LC's documents received and accepted, for a Procurement Manager"""
+        self.order.write({'lc_type': 'usance', 'lc_tenor_days': 60})
+        customs = self._to_customs()
+        wizard = self._wizard(customs)
+        self.assertIn('no import LC yet', wizard.blocking)
+        lc = lc_accepted(self.order)
+        lc.write({'state': 'submitted', 'docs_received_date': False})
+        self.assertIn('not opened by the bank', self._wizard(customs).blocking)
         lc.state = 'opened'
-        with self.assertRaisesRegex(UserError, 'are not received yet'):
-            discharge.button_validate()
-        with self.assertRaisesRegex(UserError, 'are not received yet'):
-            self._done(discharge)
-        lc.state = 'docs_received'
-        self._done(discharge)
-        self.assertEqual(discharge.state, 'done')
+        with self.assertRaisesRegex(UserError, 'not received'):
+            customs._action_done()
+
+        # a stock user: not the LC, only the documents
+        wizard = self._wizard(customs, self._user('port_clerk'))
+        self.assertFalse(wizard.accept_lc)
+        self.assertIn('Procurement Manager', wizard.blocking)
+        self._files(wizard)
+        with self.assertRaises(UserError):
+            wizard.action_validate()
+        wizard.sudo().accept_lc = True
+        with self.assertRaisesRegex(UserError, 'A Procurement Manager accepts'):
+            wizard.action_validate()
+        self.assertEqual(lc.state, 'opened')
+
+        manager = self._user('customs_manager', 'VendorBid.group_supplies_approver', 'purchase.group_purchase_user')
+        wizard = self._wizard(customs, manager)
+        self.assertTrue(wizard.accept_lc and wizard.needs_docs_received)
+        self.assertFalse(wizard.blocking)
+        self._files(wizard)
+        today = date.today()
+        wizard.write({'docs_received_date': today, 'acceptance_date': today - timedelta(days=1)})
+        with self.assertRaisesRegex(UserError, 'check the dates'):
+            wizard.action_validate()
+        wizard.acceptance_date = today
+        wizard.action_validate()
+        self.assertEqual((lc.state, lc.docs_received_date, lc.acceptance_date), ('accepted', today, today))
+        self.assertEqual(lc.maturity_date, today + timedelta(days=60))
+        self.assertEqual(customs.state, 'done')
 
     def test_manifest_not_above_the_transfer(self):
         release = self._to_release()

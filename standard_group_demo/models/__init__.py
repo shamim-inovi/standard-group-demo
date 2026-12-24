@@ -6,6 +6,7 @@ from . import res_company
 from . import res_users
 from . import stock_landed_cost
 from . import sg_import_truck
+from . import sg_customs
 from . import quality_check
 from . import order_documents
 from . import sg_receipt_lot

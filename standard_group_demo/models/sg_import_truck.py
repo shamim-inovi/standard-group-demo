@@ -252,13 +252,12 @@ class StockPicking(models.Model):
     def _compute_sg_import(self):
         release = self.env.ref('standard_group_demo.pkg_picking_type_import_release', raise_if_not_found=False)
         gate = self.env.ref('standard_group_demo.pkg_picking_type_import_gate', raise_if_not_found=False)
-        discharge = self.env.ref('standard_group_demo.pkg_picking_type_import_discharge', raise_if_not_found=False)
+        before_customs = self._sg_before_customs_types()
         for picking in self:
-            is_discharge = bool(discharge) and picking.picking_type_id == discharge
             picking.sg_is_release = bool(release) and picking.picking_type_id == release
             picking.sg_is_gate = bool(gate) and picking.picking_type_id == gate
             picking.sg_cf_agent_id = picking._sg_import_order().sg_cf_agent_id \
-                if is_discharge or picking.sg_is_release or picking.sg_is_gate or picking.picking_type_id.code == 'incoming' else False
+                if picking.picking_type_id in before_customs or picking.sg_is_release or picking.sg_is_gate or picking.picking_type_id.code == 'incoming' else False
 
     def _sg_demand(self, product):
         self.ensure_one()
@@ -331,40 +330,12 @@ class StockPicking(models.Model):
                      trucks.filtered(lambda t: t.state == 'mismatch').mapped('name')))}
                 for product, qty in expected.items() if product.uom_id.compare(received[product], qty) < 0]
 
-    def _sg_check_port_discharge(self):
-        """Port Discharge: the C&F agent clears the goods from here on, with the LC's documents:
-        the purchase order needs its C&F Agent and, bought against an LC, the import LC's
-        Documents Received step done"""
-        discharge = self.env.ref('standard_group_demo.pkg_picking_type_import_discharge', raise_if_not_found=False)
-        for picking in self.filtered(lambda p: discharge and p.picking_type_id == discharge):
-            # sudo: the stock user may not read purchase orders
-            orders = picking.sudo()._grn_moves().purchase_line_id.order_id or picking.sudo()._sg_import_order()
-            missing = orders.filtered(lambda o: not o.sg_cf_agent_id)
-            if missing:
-                raise UserError(self.env._(
-                    "%(picking)s cannot be validated: no C&F Agent on %(orders)s. Set it on the purchase order, "
-                    "LC & Import tab, C&F Agent.",
-                    picking=picking.name, orders=', '.join(missing.mapped('name'))))
-            for order in orders:
-                lc = order.import_lc_ids.filtered(lambda l: l.state != 'cancelled')[:1]
-                if not lc and order.lc_type:
-                    raise UserError(self.env._(
-                        "%(picking)s cannot be validated: %(order)s is bought against an LC and has no import LC "
-                        "yet. Create it and mark its Documents Received.", picking=picking.name, order=order.name))
-                if lc and lc.state not in ('docs_received', 'accepted', 'paid'):
-                    raise UserError(self.env._(
-                        "%(picking)s cannot be validated: the documents of the import LC %(lc)s (%(order)s) are not "
-                        "received yet. Press Documents Received on the import LC first.",
-                        picking=picking.name, lc=lc.name, order=order.name))
-
     def _action_done(self):
-        self._sg_check_port_discharge()  # every way to validate (backorder, several at once...)
         res = super()._action_done()
         self.filtered('sg_is_release')._sg_link_trucks_to_gate()
         return res
 
     def button_validate(self):
-        self._sg_check_port_discharge()  # before any dialog
         for picking in self.filtered(lambda p: p.sg_is_gate and p.sg_gate_truck_ids):
             unchecked = picking.sg_gate_truck_ids.filtered(lambda t: t.state in ('dispatched', 'arrived'))
             if unchecked:
@@ -410,4 +381,4 @@ class PurchaseOrder(models.Model):
     sg_cf_agent_id = fields.Many2one(
         'res.partner', string='C&F Agent', domain=_sg_cf_agent_domain, tracking=True,
         help="The clearing and forwarding agent of the import (partners tagged C&F Agent): gets the gate "
-             "mismatch reports of its trucks. Required to validate the Port Discharge.")
+             "mismatch reports of its trucks. Required to validate the Customs Assessment.")

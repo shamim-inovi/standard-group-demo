@@ -1,7 +1,7 @@
 from odoo.fields import Command
 from odoo.tests import TransactionCase, tagged
 
-from .common import lc_documents_received
+from .common import customs_documents, lc_accepted
 
 
 @tagged('post_install', '-at_install')
@@ -10,6 +10,7 @@ class TestImportBond(TransactionCase):
     WH/Stock), at no earlier step"""
 
     def _done(self, picking):
+        customs_documents(picking)
         for move in picking.move_ids:
             move.quantity = move.product_uom_qty
             move.picked = True
@@ -35,7 +36,7 @@ class TestImportBond(TransactionCase):
         order._sg_set_receipt_type()
         self.assertEqual(order.picking_type_id, self.env.ref('standard_group_demo.pkg_picking_type_import_ship'))
         order.with_context(bond_limit_no_wizard=True).button_confirm()
-        lc_documents_received(order)
+        lc_accepted(order)
         remaining = item.remaining_qty
 
         picking = order.picking_ids

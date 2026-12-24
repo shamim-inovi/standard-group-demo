@@ -10,6 +10,10 @@ SG_CF_REPORTS = {
     'standard_group_demo.pkg_picking_type_import_release': ('Delivery Report', 'Truck Report'),
 }
 
+# the documents the customs clearance cannot do without: Optional unticked on their line (the duty
+# challan stays optional: goods under the bond license pay no duty)
+SG_MANDATORY_DOCUMENTS = ('bill of entry', 'customs assessment notice')
+
 # documents asked only for some Incoterms: who insures, who ships (by the first words of the name)
 SG_DOCUMENT_INCOTERMS = {
     'marine insurance': ('CFR', 'CPT', 'FOB', 'FCA', 'EXW', 'FAS'),
@@ -30,7 +34,8 @@ class SgDocumentRequirement(models.Model):
         help="Asked only when the purchase order has one of these Incoterms (e.g. the marine insurance in "
              "CFR or FOB, where the buyer insures). Empty: always.")
     core = fields.Boolean(help="A core document (the C&F agent's reports): shown first and marked in the activity")
-    optional = fields.Boolean(help="Asked, but the transfer can go on without it (the activity says optional)")
+    optional = fields.Boolean(help="Asked, but the transfer can go on without it (the activity says optional). Not optional: the "
+                                   "Customs Assessment is validated only once its file is uploaded.")
     date_reference = fields.Selection([
         ('start', "Step start (the previous step done)"),
         ('scheduled', "Transfer's scheduled date (ETA)"),
@@ -77,8 +82,8 @@ class StockPickingType(models.Model):
             for sequence, name in enumerate(n.strip() for n in picking_type.sg_document_names.splitlines()):
                 if not name:
                     continue
-                # all optional until the client says which are mandatory (fix list Q-15)
-                vals = {'name': name, 'sequence': sequence, 'optional': True}
+                # the others optional until the client says which are mandatory (fix list Q-15)
+                vals = {'name': name, 'sequence': sequence, 'optional': name.lower() not in SG_MANDATORY_DOCUMENTS}
                 for prefix, codes in SG_DOCUMENT_INCOTERMS.items():
                     if name.lower().startswith(prefix):
                         vals['incoterm_ids'] = [fields.Command.set(Incoterm.search([('code', 'in', codes)]).ids)]

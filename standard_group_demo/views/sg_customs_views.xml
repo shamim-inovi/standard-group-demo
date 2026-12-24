@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Validate on a Customs Assessment: what the clearance still needs (models/sg_customs.py) -->
+    <record id="view_sg_customs_wizard_form" model="ir.ui.view">
+        <field name="name">sg.customs.wizard.form</field>
+        <field name="model">sg.customs.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Customs Clearance">
+                <field name="needs_cf_agent" invisible="1"/>
+                <field name="accept_lc" invisible="1"/>
+                <field name="needs_docs_received" invisible="1"/>
+                <div class="alert alert-warning" role="alert" invisible="not blocking">
+                    <strong>To settle first, before this transfer can be validated:</strong>
+                    <field name="blocking" nolabel="1"/>
+                </div>
+                <group string="C&amp;F Agent" invisible="not needs_cf_agent">
+                    <field name="cf_agent_id" options="{'no_create': True}"/>
+                </group>
+                <group string="Import LC" invisible="not accept_lc">
+                    <field name="lc_info" nolabel="1" colspan="2"/>
+                    <field name="docs_received_date" invisible="not needs_docs_received"/>
+                    <field name="discrepancy_note" invisible="not needs_docs_received" placeholder="None"/>
+                    <field name="acceptance_date"/>
+                </group>
+                <group string="Documents" invisible="not line_ids">
+                    <div class="text-muted" colspan="2">Click a document's line, then Upload your file.</div>
+                    <field name="line_ids" nolabel="1" colspan="2">
+                        <list editable="bottom" create="0" delete="0">
+                            <field name="name" readonly="1"/>
+                            <field name="file" filename="file_name"/>
+                            <field name="file_name" column_invisible="1"/>
+                        </list>
+                    </field>
+                </group>
+                <footer>
+                    <button name="action_validate" type="object" string="Confirm and Validate" class="btn-primary"
+                            invisible="blocking" data-hotkey="q"/>
+                    <button name="action_save" type="object" string="Save Without Validating" class="btn-secondary" data-hotkey="w"/>
+                    <button special="cancel" string="Cancel" class="btn-secondary" data-hotkey="x"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

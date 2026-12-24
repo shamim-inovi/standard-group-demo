@@ -1,8 +1,9 @@
 from datetime import date
 
 
-def lc_documents_received(order):
-    """The order's import LC, its documents received (the Port Discharge needs them)"""
+def lc_accepted(order):
+    """The order's import LC, its documents received and accepted (the Customs Assessment
+    needs it)"""
     env = order.env
     env['purchase.supplier.pi'].sudo()._submit(
         order, {'pi_number': 'PI-%s' % order.name, 'pi_date': date.today(), 'amount': order.amount_total,
@@ -10,4 +11,12 @@ def lc_documents_received(order):
     lc = env['purchase.import.lc'].create({'order_id': order.id})
     lc.write({'state': 'opened'})
     lc._do_docs_received(date.today())
+    lc.state = 'accepted'  # not _do_accept: no bill nor payment here
     return lc
+
+
+def customs_documents(picking):
+    """The mandatory documents of a Customs Assessment uploaded (nothing on another step)"""
+    if picking._sg_is_customs():
+        for document in picking._sg_missing_documents():
+            picking._sg_upload_document(document, 'document.pdf', b'%PDF-1.4 test')

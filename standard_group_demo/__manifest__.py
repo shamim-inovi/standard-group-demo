@@ -8,7 +8,7 @@ Odoo.sh production build.
     """,
     'author': "Shamim Hossen",
     'category': 'Hidden',
-    'version': '20.0.2.83.0',
+    'version': '20.0.2.85.0',
     'license': 'LGPL-3',
     'depends': [
         'contacts',
@@ -81,6 +81,7 @@ Odoo.sh production build.
         # the truck manifest and the gate's check: mismatch report (PDF), the trucks' views
         'report/gate_mismatch_report.xml',
         'views/sg_import_truck_views.xml',
+        'views/sg_customs_views.xml',
         # a receipt's missing lot numbers, made by the system (at Validate, or its button)
         'views/sg_receipt_lot_views.xml',
         # C&F reports (core documents), C&F agents, the gate mismatch email (after the report)
