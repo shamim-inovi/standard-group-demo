@@ -5,6 +5,7 @@ from markupsafe import Markup
 
 from odoo import api, fields, models
 from odoo.exceptions import UserError, ValidationError
+from odoo.fields import Command
 from odoo.tools.binary import BinaryValue
 
 from odoo.addons.VendorBid.utils.mail_utils import get_smtp_server_email
@@ -96,6 +97,7 @@ class PurchaseImportLc(models.Model):
              "journal of the issuing bank's account, else the first bank journal")
     payment_ids = fields.One2many('account.payment', 'import_lc_id', string='LC Payments', readonly=True)
     payment_count = fields.Integer(compute='_compute_paid')
+    payments_unmatched = fields.Boolean(compute='_compute_payments_unmatched')
     paid_amount = fields.Monetary(string='Paid', compute='_compute_paid',
                                   help="The LC's payments (margin included) and the payments of the PO's vendor bills")
     paid_percent = fields.Float(string='Paid (%)', compute='_compute_paid')
@@ -568,9 +570,8 @@ class PurchaseImportLc(models.Model):
         if not date:
             raise UserError(self.env._("The acceptance date is required."))
         self.write({'state': 'accepted', 'acceptance_date': date})
-        if self.lc_type == 'usance':
-            # usance: the bill now, due at the maturity (acceptance + tenor); paid then
-            self._ensure_vendor_bill()
+        # the vendor bill now: paid at once at sight, due at the maturity (acceptance + tenor) for usance
+        self._ensure_vendor_bill()
         self._update_bill_due_dates()
         self.order_id.message_post(body=self.env._("Import LC %(lc)s accepted: matures on %(date)s.",
                                                    lc=self.name, date=self.maturity_date))
@@ -670,6 +671,10 @@ class PurchaseImportLc(models.Model):
             'purchase_order_id': lc.order_id.id,
             'lc_payment_kind': kind,
         }
+        if kind == 'margin':
+            # no partner, but the supplier's payable account: matched with its bill at the payment
+            supplier = lc.order_id.partner_id.commercial_partner_id.with_company(lc.company_id)
+            values['destination_account_id'] = supplier.property_account_payable_id.id
         payment = self.env['account.payment'].sudo().with_company(lc.company_id).create(values)
         payment.action_post()
         link = payment._get_html_link()
@@ -690,21 +695,68 @@ class PurchaseImportLc(models.Model):
 
     def _create_balance_payment(self, date, mark_paid=True):
         """What remains of the LC value (after the margin and any payment made) paid to the
-        supplier through the bank; a fully paid LC is paid"""
+        supplier through the bank, against the PO's vendor bill (no payment without it); a fully
+        paid LC is paid"""
         for lc in self:
+            lc._post_vendor_bills(date)
             lc.invalidate_recordset(['paid_amount', 'paid_percent', 'remaining_amount'])
             remaining = lc.currency_id.round(lc.amount - lc.paid_amount)
             label = self.env._("at sight") if lc.lc_type == 'sight' else self.env._("at maturity")
             lc._create_lc_payment(remaining, 'balance', date, self.env._(
                 "%(lc)s payment %(when)s (LC No. %(number)s)", lc=lc.name, when=label, number=lc.lc_number or '-'))
+            lc._match_payments_with_bills()
             lc.invalidate_recordset(['paid_amount', 'paid_percent', 'remaining_amount'])
             if mark_paid and lc.state == 'accepted' and lc.currency_id.is_zero(lc.remaining_amount):
                 lc._do_paid(date)
                 lc.message_post(body=self.env._("Paid: the LC value is paid in full."))
 
-    def _ensure_vendor_bill(self):
-        """A usance LC accepted: the vendor bill of the PO, made now (draft) when there is none
-        (the imported items are billed on the ordered quantities)"""
+    def _post_vendor_bills(self, date):
+        """The PO's vendor bill, made when missing and posted: what the LC's payment pays"""
+        self.ensure_one()
+        self._ensure_vendor_bill(required=True)
+        for bill in self._vendor_bills().sudo().filtered(lambda b: b.state == 'draft'):
+            if not bill.invoice_date:
+                bill.invoice_date = date or fields.Date.context_today(self)
+            bill.action_post()
+            bill.message_post(body=Markup(self.env._("Posted for the payment of import LC %s.")) % self._get_html_link())
+
+    def _match_payments_with_bills(self):
+        """The LC's payments, the margin included, matched with the PO's posted vendor bills: the
+        bills show paid, the payments show their bill"""
+        self.ensure_one()
+        lc = self.sudo().with_context(import_lc_settling=True)
+        bills = lc._vendor_bills().filtered(lambda b: b.state == 'posted')
+        payments = lc.payment_ids.filtered(lambda p: p.state in ('paid', 'reconciled'))
+        if not bills or not payments:
+            return
+        lines = (bills | payments.move_id).line_ids.filtered(
+            lambda l: l.account_id.account_type == 'liability_payable' and l.parent_state == 'posted'
+            and not l.reconciled)
+        for account in lines.account_id:
+            account_lines = lines.filtered(lambda l: l.account_id == account)
+            if account_lines.filtered('debit') and account_lines.filtered('credit'):
+                account_lines.reconcile()
+        # also without a journal entry (no outstanding account on the journal): the link alone
+        bills.write({'matched_payment_ids': [Command.link(payment.id) for payment in payments]})
+
+    def action_match_vendor_bill(self):
+        """A paid LC whose payments are on no vendor bill (paid before 20.0.1.6.0): the bill made,
+        posted and matched with them"""
+        for lc in self:
+            lc._check_state('paid')
+            lc._post_vendor_bills(lc.payment_date)
+            lc._match_payments_with_bills()
+
+    @api.depends('state', 'payment_ids.invoice_ids')
+    def _compute_payments_unmatched(self):
+        for lc in self:
+            payments = lc.sudo().payment_ids.filtered(lambda p: p.state in ('paid', 'reconciled'))
+            lc.payments_unmatched = lc.state == 'paid' and any(not p.invoice_ids for p in payments)
+
+    def _ensure_vendor_bill(self, required=False):
+        """The vendor bill of the PO, made now (draft) when there is none (the imported items are
+        billed on the ordered quantities). None can be made: noted on the LC, or refused when the
+        bill is required (a payment)"""
         for lc in self:
             if lc._vendor_bills():
                 continue
@@ -712,13 +764,17 @@ class PurchaseImportLc(models.Model):
                 with self.env.cr.savepoint():
                     lc.order_id.sudo().with_company(lc.company_id).action_create_invoice()
             except UserError as error:
+                if required:
+                    raise UserError(self.env._(
+                        "%(lc)s cannot be paid without a vendor bill of %(order)s, and none could be made: %(reason)s",
+                        lc=lc.name, order=lc.order_id.name, reason=error.args[0])) from error
                 lc.message_post(body=self.env._("No vendor bill made at the acceptance: %s", error.args[0]))
                 continue
             bills = lc._vendor_bills()
             for bill in bills:
-                bill.message_post(body=Markup(self.env._("Made at the acceptance of usance LC %s.")) % lc._get_html_link())
+                bill.message_post(body=Markup(self.env._("Made for import LC %s.")) % lc._get_html_link())
             if bills:
-                lc.message_post(body=Markup(self.env._("Vendor bill %s made (draft), due at the maturity.")) %
+                lc.message_post(body=Markup(self.env._("Vendor bill %s made from the purchase order.")) %
                                 Markup(', ').join(b._get_html_link() for b in bills))
 
     def action_view_payments(self):

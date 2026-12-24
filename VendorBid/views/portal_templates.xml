@@ -1521,7 +1521,7 @@
                     </div>
                     <div t-elif="rfq.state == 'purchase'" class="card-footer bg-success-subtle text-success-emphasis">
                         <i class="oi me-1 align-middle" data-icon="check_circle"/>
-                        Your quotation was accepted: it is now purchase order <strong t-out="rfq.name"/>.
+                        Your quotation was accepted: it is now purchase order <a t-att-href="rfq.get_portal_url()" class="fw-bold" t-out="rfq.name"/>.
                     </div>
                     <div t-elif="rfq.state == 'cancel'" class="card-footer text-muted">
                         Another quotation was selected for this requisition. Thank you for your offer.

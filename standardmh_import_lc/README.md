@@ -192,3 +192,15 @@ The tests cover:
   shown in the Bank section.
 - Tests: `test_20_bank_submission_date_managers_only`, `test_21_expiry_from_latest_shipment`,
   `test_22_actual_shipment_by_the_team`.
+
+## 20.0.1.6.0
+
+- **No LC payment without the PO's vendor bill.** When the LC is paid (Accept of an LC at sight, Mark
+  Paid of a usance LC), the PO's bill is made when missing, posted (bill date = the payment's), and the
+  LC's payments, the margin included, are matched with it: the bill shows In Payment / Paid with its
+  payments, each payment shows its bill. When no bill can be made, the payment is refused with the reason.
+- The margin is paid at the opening, before any bill: it is matched with the bill at the LC's payment.
+  It has no partner, but uses the supplier's payable account.
+- **Match with Vendor Bill** on a paid LC whose payments are on no bill (paid before this version).
+- Tests: `test_13`, `test_14`, `test_23_payments_with_entries_reconciled_with_bill`,
+  `test_24_no_payment_without_bill`, `test_25_match_an_lc_paid_without_bill`.

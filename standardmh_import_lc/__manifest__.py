@@ -1,6 +1,6 @@
 {
     'name': 'Import LC',
-    'version': '20.0.1.5.0',
+    'version': '20.0.1.6.0',
     'summary': 'PO approval steps, supplier Proforma Invoice on the portal, import LC up to payment',
     'description': """
 After the purchase order of the Procurement app (VendorBid):

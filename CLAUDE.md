@@ -183,6 +183,9 @@ An Odoo 20 Enterprise demo for **Standard Group**, a Bangladesh corrugated carto
   standardmh_import_lc 20.0.1.3.0: PO top-right badge (`import_status_badge`): PO approval, PI, then the LC's badge.
   standard_group_demo 20.0.2.76.0: sample company papers (IRC, ERC, BIN, TIN, Bond License; `static/demo/company_papers`, marked SAMPLE) set on every update where no file is uploaded (`_sg_setup_company_papers`).
   standardmh_import_lc 20.0.1.4.0: Submit to Bank previews and emails the LC application (`report_lc_application`, `mail_template_lc_bank_submission`, `res.partner.bank.lc_email`); submission date = today.
+  standardmh_import_lc 20.0.1.6.0: no LC payment without the PO's vendor bill (`_post_vendor_bills` makes and posts it, `_match_payments_with_bills` matches the margin and the balance); Match with Vendor Bill button on LCs paid before.
+  VendorBid 20.0.1.71.0: the number in the requisition's quotations list opens the PO (Odoo's `open_move_widget`); the portal's accepted quotation links to its PO.
+  standard_group_demo 20.0.2.79.0 (`models/sg_receipt_lot.py`): Validate on a receipt without lot numbers opens a dialog that creates them (number of lots = reels) instead of Odoo's error; Create Lot Numbers button. A non-storable product's `tracking` is False, not 'none': test `in ('lot', 'serial')`.
   Supplier files in the PO's Documents (order_document_folder 20.0.1.2.0 `_order_documents_models` hook; standard_group_demo 20.0.2.77.0 `models/order_documents.py`): PI, import LC, LC documents (a copy of the field file, uploaded ones only, not the linked ones) and claims; migration files the existing ones.
 - `requirements.txt`: pydantic, email-validator (Odoo.sh installs them).
 
@@ -205,7 +208,13 @@ An Odoo 20 Enterprise demo for **Standard Group**, a Bangladesh corrugated carto
   Then `git push origin 20.0`. `20.0` is the only branch (and GitHub's default) since
   2026-11-22: pushing 20.0, main and staging at once started three Odoo.sh builds, over the
   trial's limit of simultaneous builds, and the production webhook was rejected; main and
-  staging were deleted. The remote must be `git@github-work:shamim-inovi/standard-group-demo.git`.
+  staging were deleted. Two developers (since 2026-12-08), each in its own clone of the same repo:
+  personal (PyCharm, this folder, `git@github-personal:shamim-inovi/standard-group-demo.git`,
+  commits as hsrazu001@gmail.com) and work (VS Code, `../standard-group-demo-work`,
+  `git@github-work:shamim-inovi/standard-group-demo.git`, commits as shamim@inovisolutions.com).
+  The remote decides the identity (`~/.gitconfig` includeIf): never change a clone's remote.
+  Both push 20.0 only, after `git pull --rebase origin 20.0`; never bump a module version the
+  other is changing.
   End commit messages with the Co-Authored-By line. Never commit `VendorBid-18.0.0.1.zip`.
 - **Bump the module version** on every change (`VendorBid/__manifest__.py` 20.0.1.x,
   `standard_group_demo/__manifest__.py` 20.0.2.x), so Odoo.sh updates the module on deploy.

@@ -1,4 +1,5 @@
 import base64
+from unittest.mock import patch
 
 import psycopg2
 from datetime import date, timedelta
@@ -412,6 +413,7 @@ class TestImportLc(TestImportLcCommon):
         self.assertAlmostEqual(order.lc_paid_percent, 100.0)
         self.assertEqual(order.action_view_lc_payments()['domain'], [('id', 'in', lc.payment_ids.ids)])
         self.assertEqual(lc.status_badge, 'Paid')
+        self._check_paid_against_bill(order, lc)
 
     def test_14_usance_bill_at_acceptance_paid_at_maturity(self):
         """Usance: the bill made at the acceptance, due after the tenor; Mark Paid records the rest"""
@@ -436,8 +438,67 @@ class TestImportLc(TestImportLcCommon):
             'lc_id': lc.id, 'step': 'paid', 'date': date.today()}).action_confirm()
         self.assertEqual(lc.state, 'paid')
         self.assertEqual(sorted(lc.payment_ids.mapped('lc_payment_kind')), ['balance', 'margin'])
+        self.assertEqual(lc._vendor_bills(), bill)
+        self._check_paid_against_bill(order, lc)
+        self.assertEqual(bill.invoice_date_due, date.today() + timedelta(days=30), "still due at the maturity")
         lc.invalidate_recordset(['paid_percent'])
         self.assertAlmostEqual(lc.paid_percent, 100.0)
+
+    def _check_paid_against_bill(self, order, lc):
+        """The PO's bill posted and paid by all of the LC's payments, the margin included"""
+        self.env.flush_all()
+        bill = order.invoice_ids
+        self.assertEqual((len(bill), bill.state), (1, 'posted'))
+        self.assertIn(bill.payment_state, ('paid', 'in_payment'))
+        self.assertEqual(bill.matched_payment_ids, lc.payment_ids)
+        for payment in lc.payment_ids:
+            self.assertEqual(payment.reconciled_bill_ids, bill, "the payment shows its bill")
+        self.assertFalse(lc.payments_unmatched)
+
+    def _outstanding_account(self):
+        """Payments with a journal entry (an outstanding account on the bank journal), as in the demo"""
+        account = self.env['account.account'].create({
+            'name': 'Outstanding Payments LC', 'code': 'OUTLC1', 'account_type': 'asset_current', 'reconcile': True})
+        journals = self.env['account.journal'].search([('type', '=', 'bank'), ('company_id', '=', self.company.id)])
+        journals.outbound_payment_method_line_ids.payment_account_id = account
+
+    def test_23_payments_with_entries_reconciled_with_bill(self):
+        self._outstanding_account()
+        order = self._confirmed_with_accepted_pi()
+        order.write({'lc_type': 'sight', 'lc_tenor_days': 0})
+        lc = self.env['purchase.import.lc'].create({'order_id': order.id})
+        lc.write({'state': 'approved'})
+        self._open(lc)
+        self.assertTrue(lc.payment_ids.move_id)
+        lc._do_docs_received(date.today())
+        lc._do_accept(date.today())
+        self.assertEqual(lc.state, 'paid')
+        self._check_paid_against_bill(order, lc)
+        self.assertAlmostEqual(order.invoice_ids.amount_residual, 0.0)
+        self.assertEqual(order.invoice_ids._get_reconciled_payments(), lc.payment_ids)
+
+    def test_24_no_payment_without_bill(self):
+        """No bill can be made (nothing to bill): the payment is refused"""
+        order = self._confirmed_with_accepted_pi()
+        lc = self.env['purchase.import.lc'].create({'order_id': order.id, 'margin_percent': 0})
+        lc.write({'state': 'accepted', 'acceptance_date': date.today()})
+        with patch.object(type(order), 'action_create_invoice', side_effect=UserError('Nothing to bill')), \
+                self.assertRaisesRegex(UserError, 'without a vendor bill.*Nothing to bill'):
+            lc._do_paid(date.today(), record_payment=True)
+        self.assertFalse(lc.payment_ids)
+
+    def test_25_match_an_lc_paid_without_bill(self):
+        """An LC paid before 20.0.1.6.0: its payments on no bill, then matched by the button"""
+        self._outstanding_account()
+        order = self._confirmed_with_accepted_pi()
+        lc = self.env['purchase.import.lc'].create({'order_id': order.id})
+        lc._create_lc_payment(lc.margin_amount, 'margin', date.today(), 'margin')
+        lc._create_lc_payment(lc.amount - lc.margin_amount, 'balance', date.today(), 'balance')
+        lc.write({'state': 'paid', 'payment_date': date.today()})
+        self.assertTrue(lc.payments_unmatched)
+        lc.action_match_vendor_bill()
+        lc.invalidate_recordset(['payments_unmatched'])
+        self._check_paid_against_bill(order, lc)
 
     def test_16_form_maturity_and_bank_fields(self):
         """The form: the maturity date only for a usance LC; the LC number and issue date only from

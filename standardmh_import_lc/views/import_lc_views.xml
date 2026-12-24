@@ -71,6 +71,11 @@
                             invisible="state != 'submitted'" groups="VendorBid.group_supplies_approver"/>
                     <button name="action_documents_received" type="object" string="Documents Received" class="btn-primary"
                             invisible="state != 'opened'" groups="VendorBid.group_supplies_approver"/>
+                    <!-- a paid LC whose payments are on no bill (paid before 20.0.1.6.0) -->
+                    <field name="payments_unmatched" invisible="1"/>
+                    <button name="action_match_vendor_bill" type="object" string="Match with Vendor Bill"
+                            invisible="not payments_unmatched" groups="VendorBid.group_supplies_approver"
+                            confirm="The purchase order's vendor bill is made when missing, posted, and matched with this LC's payments. Continue?"/>
                     <button name="action_accept" type="object" string="Accept" class="btn-primary"
                             invisible="state != 'docs_received'" groups="VendorBid.group_supplies_approver"/>
                     <button name="action_mark_paid" type="object" string="Mark Paid" class="btn-primary"

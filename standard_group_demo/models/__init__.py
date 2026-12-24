@@ -8,3 +8,4 @@ from . import stock_landed_cost
 from . import sg_import_truck
 from . import quality_check
 from . import order_documents
+from . import sg_receipt_lot

@@ -313,7 +313,8 @@
                 <field name="currency_id" column_invisible="1"/>
                 <field name="rfp_state" column_invisible="1"/>
                 <field name="can_score" column_invisible="1"/>
-                <field name="name" string="Quotation" readonly="1"/>
+                <!-- the number opens the quotation / the purchase order it became -->
+                <field name="name" string="Quotation / PO" readonly="1" widget="open_move_widget"/>
                 <field name="partner_id" string="Vendor" readonly="1"/>
                 <field name="vb_is_demo" string="Demo" readonly="1" optional="show" widget="boolean"/>
                 <field name="company_currency_id" column_invisible="1"/>

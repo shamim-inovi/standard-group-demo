@@ -5,3 +5,5 @@ access_sg_import_truck_user,access.sg.import.truck.user,sg.import.truck,stock.gr
 access_sg_import_truck_line_user,access.sg.import.truck.line.user,sg.import.truck.line,stock.group_stock_user,crud,
 access_sg_import_truck_purchase,access.sg.import.truck.purchase,sg.import.truck,purchase.group_purchase_user,r,
 access_sg_import_truck_line_purchase,access.sg.import.truck.line.purchase,sg.import.truck.line,purchase.group_purchase_user,r,
+access_sg_receipt_lot_wizard_user,access.sg.receipt.lot.wizard.user,sg.receipt.lot.wizard,stock.group_stock_user,crud,
+access_sg_receipt_lot_wizard_line_user,access.sg.receipt.lot.wizard.line.user,sg.receipt.lot.wizard.line,stock.group_stock_user,crud,

@@ -4,7 +4,8 @@ from odoo import fields, models
 def _check_import_lcs_paid(env, bills):
     """The accepted import LCs of these vendor bills' POs: paid once every bill of the PO is"""
     bills = bills.filtered(lambda m: m.move_type == 'in_invoice')
-    if not bills:
+    if not bills or bills.env.context.get('import_lc_settling'):
+        # settling: the LC matches its own payments with the bill and closes itself
         return
     env.flush_all()  # the bills' payment state is computed in SQL from the payments just posted
     orders = bills.line_ids.purchase_line_id.order_id

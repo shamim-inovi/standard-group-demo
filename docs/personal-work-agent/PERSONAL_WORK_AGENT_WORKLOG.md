@@ -9,6 +9,51 @@ a few sample records added only for the pictures. They are in `img/<date>/`.
 
 ---
 
+## 2026-12-24: PO link, LC payments on the vendor bill, lot numbers made at the receipt
+
+VendorBid 20.0.1.71.0, standardmh_import_lc 20.0.1.6.0, standard_group_demo 20.0.2.79.0.
+
+### 1. The PO number is a link
+
+**Requisition > Quotations**: click the number (*Quotation / PO*) to open the purchase order.
+
+![Quotation list, number as a link](img/2026-12-24/01_quotation_number_link.png)
+![The purchase order](img/2026-12-24/02_po_opened.png)
+
+The supplier has the same link on its accepted quotation, on the portal.
+
+![Portal link](img/2026-12-24/09_portal_po_link.png)
+
+### 2. The LC is paid against the PO's vendor bill
+
+**Cause.** The import LC recorded its payments without a bill.
+
+**Now.** Accept (LC at sight) or Mark Paid (usance) makes the PO's bill when it is missing, posts it, and
+matches the margin and the balance with it. No bill possible: the payment is refused, with the reason.
+
+![The LC, paid](img/2026-12-24/03_lc_paid.png)
+![The bill: 2 payments, its PO](img/2026-12-24/04_bill_paid_by_lc.png)
+![The payment: its bill](img/2026-12-24/05_payment_shows_bill.png)
+
+An LC paid before this version has a **Match with Vendor Bill** button.
+
+### 3. Lot numbers made by the system at the receipt
+
+1. On a receipt, press **Validate** (or **Create Lot Numbers**).
+
+![The button](img/2026-12-24/06_receipt_create_lots_button.png)
+
+2. Give the number of lots (for paper, the number of reels). The quantity is shared equally between them.
+
+![The dialog](img/2026-12-24/07_lot_dialog.png)
+
+3. **Create Lots and Validate** receives the goods. **Create Lots Only** keeps the receipt open, to enter each
+   reel's real weight in Details.
+
+![Received](img/2026-12-24/08_receipt_done.png)
+
+(The sample order is 10,000 t, so its quantities are larger than real ones.)
+
 ## 2026-12-16 (10): the screen blinked on scroll (VendorBid 20.0.1.49.0)
 
 **Cause.** The header stuck at the top and turned compact (shorter), so the page under it moved up. The

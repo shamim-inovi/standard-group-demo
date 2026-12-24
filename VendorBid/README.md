@@ -570,3 +570,8 @@ After the containers are running, follow these steps to complete the Odoo config
   replaced by "No VAT (import)"; a local vendor's tax %: a purchase tax, price excluded.
 - Labels: requisition Total (tax excl.) with its currency, quotation totals tax incl., no sum on
   the company-currency column; the portal counts the days until the required date.
+
+## 20.0.1.71.0
+
+- The requisition's quotations list: the number (*Quotation / PO*) opens the quotation, or the purchase
+  order it became. On the vendor's portal, an accepted quotation links to its purchase order.
