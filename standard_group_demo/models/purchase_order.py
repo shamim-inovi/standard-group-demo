@@ -110,8 +110,11 @@ class PurchaseOrder(models.Model):
 
         # the delivery: received against ordered, line by line (weighted by value)
         lines = order.order_line.filtered(lambda l: not l.display_type and l.product_id.type == 'consu' and l.product_qty)
+        shipments = order._sg_shipments()
         if lines:
-            weights = [(l.price_subtotal or 1.0, min(l.qty_received / l.product_qty, 1.0)) for l in lines]
+            # an import: received is at the factory's gate, not when shipped (the PO's own quantity)
+            arrived = order._sg_arrived_quantities() if shipments else {l: l.qty_received for l in lines}
+            weights = [(l.price_subtotal or 1.0, min(arrived[l] / l.product_qty, 1.0)) for l in lines]
             received = round(100 * sum(w * r for w, r in weights) / sum(w for w, r in weights))
             if received >= 100:
                 cards.append(card(_("Delivery"), 'local_shipping', _("Received"), _("All goods received"),
@@ -120,10 +123,14 @@ class PurchaseOrder(models.Model):
                 cards.append(card(_("Delivery"), 'local_shipping', _("%s %% received", received),
                                   _("Rest expected by %s", format_date(env, order.date_planned)) if order.date_planned else '',
                                   'info', progress=received))
+            elif shipments and all(p.state == 'done' for p in shipments):
+                shipped = max(p.sg_shipped_date or p.date_done.date() for p in shipments)
+                cards.append(card(_("Delivery"), 'local_shipping', _("Shipped"),
+                                  _("On %s, on its way to us", format_date(env, shipped)), 'info', 'sg_shipment', progress=0))
             else:
                 cards.append(card(_("Delivery"), 'local_shipping', _("To ship"),
                                   _("Expected by %s", format_date(env, order.date_planned)) if order.date_planned else '',
-                                  'info', progress=0))
+                                  'info', 'sg_shipment' if shipments else None, progress=0))
 
         # payment: the posted bills
         bills = order.invoice_ids.filtered(lambda m: m.state == 'posted' and m.move_type == 'in_invoice')

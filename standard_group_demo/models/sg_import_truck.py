@@ -335,14 +335,18 @@ class StockPicking(models.Model):
         self.filtered('sg_is_release')._sg_link_trucks_to_gate()
         return res
 
-    def button_validate(self):
-        for picking in self.filtered(lambda p: p.sg_is_gate and p.sg_gate_truck_ids):
+    def _sg_apply_checked_trucks(self):
+        """A gate entry with trucks: every truck checked, then the quantities they brought"""
+        for picking in self.filtered(lambda p: p.sg_is_gate and p.sg_gate_truck_ids and p.state not in ('done', 'cancel')):
             unchecked = picking.sg_gate_truck_ids.filtered(lambda t: t.state in ('dispatched', 'arrived'))
             if unchecked:
                 raise UserError(self.env._(
                     "Check every truck before validating %(gate)s (Check Truck, or Did Not Arrive): %(trucks)s.",
                     gate=picking.name, trucks=', '.join(unchecked.mapped('name'))))
             picking._sg_apply_truck_quantities()
+
+    def button_validate(self):
+        self._sg_apply_checked_trucks()
         return super().button_validate()
 
     def _sg_apply_truck_quantities(self):

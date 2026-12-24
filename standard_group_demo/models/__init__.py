@@ -10,4 +10,5 @@ from . import sg_customs
 from . import quality_check
 from . import order_documents
 from . import sg_receipt_lot
+from . import sg_shipment
 from . import sg_transport

@@ -9,8 +9,8 @@ class StockMove(models.Model):
 
     def _sg_lines_without_lot(self):
         """The receipt's lines Odoo would refuse at Validate: a product tracked by lot or serial
-        number, a quantity, no number. Only where new numbers are created (a receipt, the import's
-        Shipment on Board): the next steps take the numbers of the step before."""
+        number, a quantity, no number. Only where new numbers are created (a receipt; an
+        import's Gate Entry): the next steps take the numbers of the step before."""
         lines = self.env['stock.move.line']
         for picking in self.picking_id:
             if not picking.picking_type_id.use_create_lots or picking.state in ('done', 'cancel'):
@@ -92,6 +92,8 @@ class StockPicking(models.Model):
 
     def action_sg_assign_lots(self):
         """The dialog that makes the missing lot numbers (header button, and Validate)"""
+        for picking in self:
+            picking._sg_apply_checked_trucks()  # the quantities the trucks brought, before they are shared
         moves = self.move_ids._sg_lines_without_lot().move_id
         if not moves:
             raise UserError(self.env._("Every product tracked by lot has its lot number already."))
@@ -172,7 +174,10 @@ class SgReceiptLotWizardLine(models.TransientModel):
     @api.depends('move_id')
     def _compute_lot_count(self):
         for line in self:
-            line.lot_count = max(1, round(line.quantity)) if line.tracking == 'serial' else 1
+            # an import: the reels counted on the trucks at the gate
+            trucks = line.move_id.picking_id.sg_gate_truck_ids.line_ids.filtered(lambda l: l.product_id == line.product_id)
+            line.lot_count = max(1, round(line.quantity)) if line.tracking == 'serial' \
+                else max(1, sum(trucks.mapped('actual_reels')))
 
     @api.depends('quantity', 'lot_count')
     def _compute_quantity_per_lot(self):

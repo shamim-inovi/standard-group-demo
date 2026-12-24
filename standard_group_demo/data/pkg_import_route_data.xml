@@ -14,7 +14,8 @@
          the goods are valued from the bill of lading. The bond license is deducted at the
          Storage step, into WH/Stock (StandardMH's rule; bond_deduct on the warehouse's Storage
          type, set by res.company._sg_setup_import_data; standardmh_bond_license), not at customs
-         nor at the gate. Each step's documents (Documents to
+         nor at the gate. The goods travel without lot numbers: these are created at the Gate Entry,
+         before the quality control (its checks are per reel). Each step's documents (Documents to
          Upload): an Upload Document activity each on its transfer, the file goes to the PO's
          Documents folder. -->
 
@@ -58,7 +59,7 @@
         <field name="company_id" ref="base.main_company"/>
         <field name="default_location_src_id" ref="stock.stock_location_suppliers"/>
         <field name="default_location_dest_id" ref="pkg_location_import_sea"/>
-        <field name="use_create_lots" eval="True"/>
+        <field name="use_create_lots" eval="False"/>
         <field name="use_existing_lots" eval="False"/>
         <field name="sg_document_names">Bill of Lading (B/L)
 Commercial Invoice
@@ -77,7 +78,7 @@ Certificate of Origin</field>
         <field name="default_location_src_id" ref="pkg_location_import_sea"/>
         <field name="default_location_dest_id" ref="pkg_location_import_port"/>
         <field name="use_create_lots" eval="False"/>
-        <field name="use_existing_lots" eval="True"/>
+        <field name="use_existing_lots" eval="False"/>
         <field name="sg_document_names">Import General Manifest (IGM)
 Arrival Notice
 Delivery Order (Shipping Line)</field>
@@ -92,7 +93,7 @@ Delivery Order (Shipping Line)</field>
         <field name="default_location_src_id" ref="pkg_location_import_port"/>
         <field name="default_location_dest_id" ref="pkg_location_import_customs"/>
         <field name="use_create_lots" eval="False"/>
-        <field name="use_existing_lots" eval="True"/>
+        <field name="use_existing_lots" eval="False"/>
         <field name="sg_document_names">Bill of Entry
 Customs Assessment Notice
 Duty and Tax Payment Challan</field>
@@ -107,7 +108,7 @@ Duty and Tax Payment Challan</field>
         <field name="default_location_src_id" ref="pkg_location_import_customs"/>
         <field name="default_location_dest_id" ref="pkg_location_import_road"/>
         <field name="use_create_lots" eval="False"/>
-        <field name="use_existing_lots" eval="True"/>
+        <field name="use_existing_lots" eval="False"/>
         <!-- the bond license is deducted at Storage (into WH/Stock), not here -->
         <field name="bond_deduct" eval="False"/>
         <field name="sg_document_names">Out of Charge (Release Order)
@@ -124,7 +125,7 @@ Truck Challan</field>
         <field name="default_location_src_id" ref="pkg_location_import_road"/>
         <field name="default_location_dest_id" model="stock.warehouse"
                eval="obj(ref('stock.warehouse0')).wh_input_stock_loc_id.id"/>
-        <field name="use_create_lots" eval="False"/>
+        <field name="use_create_lots" eval="True"/>
         <field name="use_existing_lots" eval="True"/>
         <field name="sg_document_names">Weighbridge Slip
 Security Gate Entry Slip</field>

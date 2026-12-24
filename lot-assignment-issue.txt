@@ -1,0 +1,59 @@
+LOT ASSIGNMENT / MARK AS SHIPPED - STATUS (2026-12-24)
+Module: standard_group_demo 20.0.2.86.0, branch 20.0
+
+KI CHEYECHILE
+1. Supplier portal theke "Shipped" mark korbe, tate prothom receipt (Shipment on Board) validate hobe.
+2. Lot number shipment e na, stock e dhokar shomoy deya hobe.
+3. Valuation quantity diye, standard Odoo er kacha kachi.
+
+KI KORA HOYECHE
+- Portal PO page e "Shipment" section: date + note + "Mark as Shipped".
+  LC er PO hole LC opened howar por e form ashe.
+  Click korle: Shipment on Board puro quantity te validate, LC er Actual Shipment Date boshe,
+  buyer er kache note jay, Delivery card "Shipped" dekhay.
+- Shipment, Port Discharge, Customs, Release: kono lot number lage na.
+- Gate Entry: Validate dile lot er dialog ashe. Truck e jotogulo reel gona hoyeche seta e
+  number of lots hishebe ashe (bodlano jay).
+- Paper reel er "Valuation by Lot" off. Cost ekhon quantity diye, FIFO te.
+- Majhpothe thaka shipment e age theke lot thakle seta i thake, abar chay na.
+- Validated transfer er lot pore bodlanor custom code ta (prothom version) fele deya hoyeche.
+
+LOT KOTHAY: GATE ENTRY NAKI STORAGE?
+Gate Entry better, QC er age. Karon:
+- QC protyek reel alada kore check kore; lot na thakle kon reel fail korlo bola jay na.
+- Fail reel Rejected e jay ar supplier claim / return lot dhore hoy.
+- Reel gate e e prothom hate ashe ar truck theke gona hoy, label o tokhon e lagano jay.
+- Storage e lot dile QC ar claim duitai bhenge jabe.
+Standard Odoo teo lot prothom warehouse receipt e deya hoy, QC/putaway er age.
+
+COST NIYE: age bolechilam quantity te gele average cost hobe, seta BHUL chilo.
+Raw Materials er method FIFO: production e shobcheye purano shipment er dam age jay, reel
+jetai hok. Kon reel kon shipment er, lot number theke dekha jay.
+
+TEST
+- standard_group_demo er 42 ta test pass (throw-away copy te): portal, LC niyom, onno supplier er
+  access bondho, truck e kom reel, backorder, FIFO cost, claim, bond.
+- Portal page ar Gate Entry er lot dialog browser e dekha hoyeche; screenshot:
+  docs/inovi-work-agent/INOVI_WORK_AGENT_WORKLOG.md, section "2026-12-24 (7)".
+- Test kora hoy nai: Odoo.sh er asol data te, ar onno module gulor test abar chalano hoy nai.
+
+JANA THAKA DORKAR
+- Mark as Shipped puro order er jonno. Partial shipment hole supplier message dibe, team
+  Shipment on Board nije validate korbe.
+- Supplier er kache undo nai; bhul hole team ke Odoo te thik korte hobe.
+- Import er 4 ta step er lot setting protibar module update e abar set hoy.
+- Purano lot-wise cost bodle FIFO hobe, tai age theke stock e thaka reel er value ektu bodlate pare.
+
+BASHAR LAPTOP E
+1. git checkout 20.0 && git pull --rebase origin 20.0
+2. Odoo server bondho kore local database upgrade:
+   odoo-bin -c <conf> -d <database> -u standard_group_demo --stop-after-init
+3. Server chalao. Test:
+   a. Bideshi supplier er PO confirm, LC opened.
+   b. Supplier portal login > PO > Shipment > Mark as Shipped.
+   c. Odoo te Port Discharge > Customs > Release > Gate Entry validate; Gate e lot dialog ashbe.
+   d. QC te protyek lot er check, tarpor Storage.
+4. Claude ke bolo: "CLAUDE.md ar lot-assignment-issue.txt poro, tarpor continue koro".
+
+BAKI (tomar decision)
+- Partial shipment portal theke lagbe kina.

@@ -8,7 +8,7 @@ Odoo.sh production build.
     """,
     'author': "Shamim Hossen",
     'category': 'Hidden',
-    'version': '20.0.2.85.0',
+    'version': '20.0.2.86.0',
     'license': 'LGPL-3',
     'depends': [
         'contacts',
@@ -98,6 +98,7 @@ Odoo.sh production build.
         # the vendor's claim tolerance % on its portal quotation (claims setting), copied to the PO
         'views/vendorbid_claim_tolerance_views.xml',
         # the supplier's PO page: status cards (order, PI, LC, delivery, payment, claims)
+        'views/portal_shipment_views.xml',
         'views/portal_purchase_status_views.xml',
     ],
     'assets': {

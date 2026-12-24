@@ -82,8 +82,9 @@ class TestReceiptLots(TransactionCase):
     def test_import_shipment_and_lots_given(self):
         picking = self._receipt((self.reel, 1000), picking_type=self.env.ref(
             'standard_group_demo.pkg_picking_type_import_ship'))
-        self._wizard(picking.button_validate()).action_assign_and_validate()
-        self.assertEqual(picking.state, 'done')
+        picking.button_validate()
+        self.assertEqual(picking.state, 'done', "no dialog: the lots are made at the Gate Entry")
+        self.assertFalse(picking.move_line_ids.lot_id)
         # a number entered by hand: validated as before
         picking = self._receipt((self.reel, 1000))
         picking.move_line_ids.lot_name = 'MILL-REEL-7'

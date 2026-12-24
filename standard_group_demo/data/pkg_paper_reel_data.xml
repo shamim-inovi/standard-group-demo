@@ -89,9 +89,9 @@
         <field name="tracking">lot</field>
         <!-- lot numbers: KPR-L-150-42-00001 (paper type, GSM, deckle), one sequence per variant -->
         <field name="lot_code">KPR</field>
-        <!-- valuation by lot: each reel keeps the cost of the receipt it came in with, and an MO
-             consuming a reel is costed at that reel's price -->
-        <field name="lot_valuated" eval="True"/>
+        <!-- valued by quantity (the category's FIFO), not by lot: an import is valued from the
+             Shipment on Board, its lot numbers are created later, at the Gate Entry -->
+        <field name="lot_valuated" eval="False"/>
         <field name="sale_ok" eval="False"/>
         <field name="purchase_ok" eval="True"/>
         <!-- bill control: ordered quantities (a bill before the receipt) -->

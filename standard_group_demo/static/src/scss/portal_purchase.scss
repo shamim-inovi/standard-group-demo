@@ -113,6 +113,7 @@ $sg-po-pad: 1.25rem;
     #portal_purchase_content section:not([id]) > h3:first-child::before { content: 'schedule'; }
     section#supplier_pi > h3:first-child::before { content: 'description'; }
     section#import_lc > h3:first-child::before { content: 'account_balance'; }
+    section#sg_shipment > h3:first-child::before { content: 'local_shipping'; }
     section#supplier_claims > h3:first-child::before { content: 'flag'; }
 
     // ---- the messages (a card beside the page) --------------------------------------------------

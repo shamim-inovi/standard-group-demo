@@ -95,14 +95,16 @@ Quantities have **4 decimals** (*Product Unit* precision) so the conversions do 
 The mills' reel units (*Reel - Shitalakshya (~500 kg)*, *Reel - Rupsha (~450 kg)*) stay for the
 history.
 
-### Valuation: FIFO, perpetual, by lot
+### Valuation: FIFO, perpetual, by quantity
 
 The *Raw Materials* category is valued in **FIFO** with **Perpetual (at invoicing)**
-valuation, and the reel product is **valued by lot**:
+valuation, by quantity (not by lot since 20.0.2.86.0, Odoo's default: an import is valued from the
+Shipment on Board, its lot numbers are created later, at the Gate Entry):
 
 - the cost is **not maintained by hand**: each receipt values its reels at the purchase price,
   converted to BDT (e.g. 700 USD/t x 122 = 85.4 BDT/kg), and the product cost follows
-- **each reel keeps its own cost**: an MO consuming reel `R-26-0003` is costed at that reel's price
+- **first in, first out**: an MO is costed at the price of the oldest shipment still in stock,
+  whichever reel it takes; the lot number still tells which shipment a reel came with
 - the vendor bill goes to the stock valuation account, the customer invoice posts the cost of
   goods sold
 

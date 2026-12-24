@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- The supplier's PO page: Mark as Shipped, for an import (models/sg_shipment.py) -->
+    <template id="portal_purchase_shipment" name="Purchase Order: Shipment"
+              inherit_id="standardmh_import_lc.portal_my_purchase_order_import_lc">
+        <xpath expr="//t[@t-call='standardmh_import_lc.portal_import_lc_section']" position="after">
+            <t t-set="sg_shipments" t-value="order._sg_shipments() if order.state == 'purchase' else False"/>
+            <section t-if="sg_shipments" id="sg_shipment" class="mt-5">
+                <h3>Shipment</h3>
+                <hr class="mt-0 mb-3"/>
+                <t t-set="sg_to_ship" t-value="order._sg_to_ship()"/>
+                <t t-set="sg_refusal" t-value="order._sg_ship_refusal() if sg_to_ship else False"/>
+                <div t-if="request.params.get('ship_success')" class="alert alert-success">Thank you: the order is marked as shipped.</div>
+                <div t-if="request.params.get('ship_error')" class="alert alert-danger" t-out="request.params.get('ship_error')"/>
+                <div t-foreach="sg_shipments - sg_to_ship" t-as="shipment" class="mb-2">
+                    <span class="badge text-bg-success">Shipped</span>
+                    on <span t-out="shipment.sg_shipped_date or shipment.date_done.date()" t-options="{'widget': 'date'}"/>
+                </div>
+                <div t-if="sg_refusal" class="text-muted" t-out="sg_refusal"/>
+                <form t-elif="sg_to_ship and not request.env.user._is_public()" method="post"
+                      t-attf-action="/my/purchase/#{order.id}/shipped" class="card card-body mb-3"
+                      onsubmit="return confirm('Mark the whole order as shipped?')">
+                    <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                    <input type="hidden" name="access_token" t-att-value="order.access_token"/>
+                    <div class="row g-2 align-items-end">
+                        <div class="col-md-3">
+                            <label class="form-label" for="sg_shipped_date">Shipped on</label>
+                            <input type="date" class="form-control" id="sg_shipped_date" name="shipped_date" required="required"
+                                   t-att-value="datetime.date.today()" t-att-max="datetime.date.today()"/>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="sg_shipped_note">Note</label>
+                            <input type="text" class="form-control" id="sg_shipped_note" name="note"
+                                   placeholder="B/L No., vessel, container"/>
+                        </div>
+                        <div class="col-md-3"><button type="submit" class="btn btn-primary w-100 text-nowrap">Mark as Shipped</button></div>
+                    </div>
+                    <div class="form-text">For the whole order. Shipping only a part of it? Write to us in the messages instead.</div>
+                </form>
+            </section>
+        </xpath>
+    </template>
+</odoo>

@@ -98,6 +98,7 @@
                 <field name="sg_is_release" invisible="1"/>
                 <field name="sg_is_gate" invisible="1"/>
                 <field name="sg_cf_agent_id" invisible="not sg_cf_agent_id"/>
+                <field name="sg_shipped_date" invisible="not sg_shipped_date"/>
             </field>
             <page name="operations" position="after">
                 <page string="Trucks" name="sg_trucks" invisible="not sg_is_release">

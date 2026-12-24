@@ -10,6 +10,32 @@ Odoo's sample). They are in `img/<date>/`.
 
 ---
 
+## 2026-12-24 (7): Mark as Shipped, lot numbers at the Gate Entry (standard_group_demo 20.0.2.86.0)
+
+1. The supplier opens its PO on the portal: section **Shipment**, the date and a note, **Mark as
+   Shipped**. For a PO against an LC the form appears once the LC is opened.
+
+![Mark as Shipped](img/2026-12-24/04_mark_as_shipped.png)
+
+2. The *Import: Shipment on Board* is validated in full, the LC's Actual Shipment Date is set, the
+   buyer gets a note. The Delivery card says **Shipped**.
+
+![Shipped](img/2026-12-24/05_shipped.png)
+
+3. The goods go through port, customs and road without lot numbers. At the **Gate Entry**, Validate
+   asks how many lots (reels): the number counted on the trucks is proposed.
+
+![Lots at the Gate Entry](img/2026-12-24/06_lots_at_gate.png)
+
+- Before the quality control, not at the Storage: the checks, the rejected reels and the claims are
+  per reel.
+- Standard Odoo: only the operation types' *Create New / Use Existing Lots* settings changed.
+- Paper reels are valued by quantity (FIFO), no longer by lot.
+- A shipment already on its way with lot numbers keeps them and is not asked again.
+- A part shipment: the supplier writes in the messages, the team validates the Shipment on Board.
+
+---
+
 ## 2026-12-24 (6): the customs clearance dialog (standard_group_demo 20.0.2.85.0)
 
 Replaces sections (3) and (4): unloading the ship is the shipping line's and the port's work, the
