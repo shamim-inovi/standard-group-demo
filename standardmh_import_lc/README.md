@@ -123,7 +123,7 @@ The tests cover:
   stays. Paid = the LC's payments and the payments of the PO's vendor bills, posted.
 - **LC margin**: LC Margin (%) on the LC (default Settings > Procurement > LC margin, 10 %), the
   margin amount from the LC value. When the bank opens the LC, the margin is recorded as a posted
-  outbound payment to the bank (no partner, not a supplier bill) in the LC's Payment Journal (the
+  outbound payment (on the supplier since 20.0.1.7.0) in the LC's Payment Journal (the
   issuing bank account's journal, else the first bank journal), memo *ILC/... margin 10 %*.
 - **LC payments**, linked to the LC and to its purchase order as soon as they are made
   (`account.payment.import_lc_id`, `purchase_order_id`, `lc_payment_kind` margin / payment):
@@ -200,7 +200,13 @@ The tests cover:
   LC's payments, the margin included, are matched with it: the bill shows In Payment / Paid with its
   payments, each payment shows its bill. When no bill can be made, the payment is refused with the reason.
 - The margin is paid at the opening, before any bill: it is matched with the bill at the LC's payment.
-  It has no partner, but uses the supplier's payable account.
 - **Match with Vendor Bill** on a paid LC whose payments are on no bill (paid before this version).
 - Tests: `test_13`, `test_14`, `test_23_payments_with_entries_reconciled_with_bill`,
   `test_24_no_payment_without_bill`, `test_25_match_an_lc_paid_without_bill`.
+
+## 20.0.1.7.0
+
+- **The margin payment is on the supplier**, like the payment of the rest of the LC (it had no partner).
+  The update sets the supplier on the margins paid before, their journal items included; one in a closed
+  accounting period is left as it is (a warning in the log).
+- Tests: `test_13`, `test_26_old_margin_gets_its_supplier`.

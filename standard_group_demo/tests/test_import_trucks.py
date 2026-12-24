@@ -3,10 +3,8 @@ from odoo.fields import Command
 from odoo.tests import Form, TransactionCase, tagged
 
 
-@tagged('post_install', '-at_install')
-class TestImportTrucks(TransactionCase):
-    """NEW-03: the C&F reports on the import steps, the truck manifest at Customs Release &
-    Dispatch, its check at the Gate Entry and the mismatch report"""
+class ImportTrucksCommon(TransactionCase):
+    """An import order on its route, up to the trucks"""
 
     @classmethod
     def setUpClass(cls):
@@ -63,6 +61,12 @@ class TestImportTrucks(TransactionCase):
         gate = self._next(release)
         self.assertEqual(gate.picking_type_id, self.gate)
         return release, gate, truck1, truck2
+
+
+@tagged('post_install', '-at_install')
+class TestImportTrucks(ImportTrucksCommon):
+    """NEW-03: the C&F reports on the import steps, the truck manifest at Customs Release &
+    Dispatch, its check at the Gate Entry and the mismatch report"""
 
     def test_cf_reports_on_the_steps(self):
         """The five C&F reports are core activities of their steps; no document blocks a step"""

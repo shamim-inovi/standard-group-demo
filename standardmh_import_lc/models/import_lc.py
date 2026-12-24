@@ -1,4 +1,5 @@
 import base64
+import logging
 from datetime import timedelta
 
 from markupsafe import Markup
@@ -9,6 +10,8 @@ from odoo.fields import Command
 from odoo.tools.binary import BinaryValue
 
 from odoo.addons.VendorBid.utils.mail_utils import get_smtp_server_email
+
+_logger = logging.getLogger(__name__)
 
 LC_STATES = [
     ('draft', 'Draft'),
@@ -644,8 +647,8 @@ class PurchaseImportLc(models.Model):
     # ---- the LC's payments (account.payment linked to the LC and its PO) ----------------------
 
     def _create_lc_payment(self, amount, kind, date, memo):
-        """An outbound payment of the LC, posted, linked to the LC and its PO: the margin (to the
-        bank, no partner) or the payment to the supplier (at sight, at maturity). Returns the
+        """An outbound payment of the LC to the supplier, posted, linked to the LC and its PO: the
+        margin the bank takes at the opening, or the rest (at sight, at maturity). Returns the
         payment, or nothing (noted on the LC) without a bank journal or an amount."""
         self.ensure_one()
         lc = self.sudo()
@@ -661,7 +664,7 @@ class PurchaseImportLc(models.Model):
         values = {
             'payment_type': 'outbound',
             'partner_type': 'supplier',
-            'partner_id': lc.order_id.partner_id.commercial_partner_id.id if kind != 'margin' else False,
+            'partner_id': lc.order_id.partner_id.commercial_partner_id.id,
             'amount': amount,
             'currency_id': lc.currency_id.id,
             'date': date or fields.Date.context_today(lc),
@@ -671,10 +674,6 @@ class PurchaseImportLc(models.Model):
             'purchase_order_id': lc.order_id.id,
             'lc_payment_kind': kind,
         }
-        if kind == 'margin':
-            # no partner, but the supplier's payable account: matched with its bill at the payment
-            supplier = lc.order_id.partner_id.commercial_partner_id.with_company(lc.company_id)
-            values['destination_account_id'] = supplier.property_account_payable_id.id
         payment = self.env['account.payment'].sudo().with_company(lc.company_id).create(values)
         payment.action_post()
         link = payment._get_html_link()
@@ -683,6 +682,22 @@ class PurchaseImportLc(models.Model):
         lc.order_id.message_post(body=Markup(self.env._("Payment %(payment)s of import LC %(lc)s: %(memo)s.")) % {
             'payment': link, 'lc': lc._get_html_link(), 'memo': memo})
         return payment
+
+    def _set_margin_supplier(self):
+        """The margins paid without a partner (before 20.0.1.7.0): on the supplier, like the rest of
+        the LC, their journal items too"""
+        for payment in self.sudo().payment_ids.filtered(lambda p: p.lc_payment_kind == 'margin' and not p.partner_id):
+            supplier = payment.import_lc_id.order_id.partner_id.commercial_partner_id
+            try:
+                with self.env.cr.savepoint():
+                    payment.with_company(payment.company_id).partner_id = supplier
+                    move = payment.move_id
+                    if move:
+                        move.with_context(skip_readonly_check=True).partner_id = supplier
+                        move.line_ids.filtered(lambda l: not l.partner_id).partner_id = supplier
+                    self.env.flush_all()
+            except UserError as error:  # a closed period: left as it is
+                _logger.warning("Import LC margin %s: supplier not set: %s", payment.name, error)
 
     def _create_margin_payment(self, date):
         """The LC margin the bank takes when it opens the LC"""

@@ -9,6 +9,44 @@ a few sample records added only for the pictures. They are in `img/<date>/`.
 
 ---
 
+## 2026-12-24 (2): LC margin on the supplier, transport paid from the receipt
+
+standardmh_import_lc 20.0.1.7.0, standard_group_demo 20.0.2.80.0.
+
+### Fix 1. The LC margin has its supplier
+
+**Cause.** The margin (10 % by default) was recorded without a partner, as money kept by the bank. The rest of
+the LC was on the supplier.
+
+**Now.** Both payments are on the supplier. The update also sets it on the margins already paid.
+
+![The margin payment, with its supplier](img/2026-12-24/18_margin_supplier.png)
+
+### 2. The transport agency, billed and paid
+
+1. **Customs Release & Dispatch > Trucks**: on each truck, choose the **Transport Agency** and its **Charge**.
+
+![Agency and charge on the truck](img/2026-12-24/10_truck_agency_charge.png)
+![The Trucks tab, once paid](img/2026-12-24/11_trucks_tab.png)
+
+2. When the goods are in WH/Stock, press **Pay Transport** on that Storage transfer.
+
+![The button](img/2026-12-24/12_pay_transport_button.png)
+
+3. Check the trucks and charges, then **Create Bill and Pay**.
+
+![The dialog](img/2026-12-24/13_pay_transport_dialog.png)
+
+4. Choose the journal and pay.
+
+![The payment](img/2026-12-24/14_payment.png)
+
+5. The bills (one per agency) are behind **Transport Bills**; each has its landed cost.
+
+![Paid](img/2026-12-24/15_transport_paid.png)
+![The bills](img/2026-12-24/16_transport_bills.png)
+![A bill](img/2026-12-24/17_transport_bill.png)
+
 ## 2026-12-24: PO link, LC payments on the vendor bill, lot numbers made at the receipt
 
 VendorBid 20.0.1.71.0, standardmh_import_lc 20.0.1.6.0, standard_group_demo 20.0.2.79.0.

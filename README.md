@@ -460,3 +460,17 @@ Odoo creates the accounts after the module data loads, so set these by hand:
 - Procurement > Supplier Claims menu.
 - `standardmh_bond_license` 20.0.1.4.1: a vendor return gives the bond balance back only for goods
   that were deducted (a reel rejected at QC never reached the Storage step).
+
+## standard_group_demo 20.0.2.80.0 (transport of the import trucks)
+
+- **On the truck** (Customs Release & Dispatch, Trucks tab): *Transport Agency* (partners tagged *Transport
+  Agency*: Meghna, Dhaleshwari) and *Transport Charge* (the agency's price of Inbound Transport when it has
+  one, editable).
+- **Pay Transport**, on the Storage transfer once the goods are in WH/Stock, for users with billing rights: a
+  dialog lists the trucks that brought the goods, with agency and charge (still editable; a truck can be left
+  out). *Create Bill and Pay* makes and posts a vendor bill per agency (a line per truck), validates a landed
+  cost for each, and opens Odoo's payment dialog. *Create Bill Only* stops before the payment.
+- The landed cost goes on the Shipment on Board, the receipt that values the goods. The bill has no tax: the
+  charge is what the agency gets. It is not a bill of the PO's goods, which the import LC pays.
+- A truck that did not arrive is not paid. Once billed, a truck's agency and charge are locked: correct the bill.
+- Tests: `tests/test_transport.py`.

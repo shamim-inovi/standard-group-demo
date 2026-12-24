@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- The import trucks' transport: agency and charge on the truck, paid from the transfer into
+         stock (models/sg_transport.py) -->
+    <record id="view_sg_transport_bill_wizard_form" model="ir.ui.view">
+        <field name="name">sg.transport.bill.wizard.form</field>
+        <field name="model">sg.transport.bill.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Pay Transport">
+                <p>The trucks that brought these goods. Each agency gets a vendor bill, added to the cost of the
+                    goods as a landed cost. Remove a truck to leave it for later.</p>
+                <field name="picking_id" invisible="1"/>
+                <field name="currency_id" invisible="1"/>
+                <group>
+                    <field name="bill_date"/>
+                </group>
+                <field name="line_ids">
+                    <list editable="bottom" create="0">
+                        <field name="currency_id" column_invisible="1"/>
+                        <field name="truck_id" readonly="1" force_save="1" options="{'no_open': True}"/>
+                        <field name="challan_no"/>
+                        <field name="qty_total"/>
+                        <field name="partner_id" required="1" options="{'no_create': True}"/>
+                        <field name="charge" string="Charge" width="140px" sum="Total"/>
+                    </list>
+                </field>
+                <footer>
+                    <button name="action_bill_and_pay" type="object" string="Create Bill and Pay" class="btn-primary" data-hotkey="q"/>
+                    <button name="action_bill" type="object" string="Create Bill Only" class="btn-secondary" data-hotkey="w"/>
+                    <button special="cancel" string="Cancel" class="btn-secondary" data-hotkey="x"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_sg_import_truck_dispatch_form_transport" model="ir.ui.view">
+        <field name="name">sg.import.truck.dispatch.form.transport</field>
+        <field name="model">sg.import.truck</field>
+        <field name="inherit_id" ref="view_sg_import_truck_dispatch_form"/>
+        <field name="arch" type="xml">
+            <field name="driver_name" position="before">
+                <field name="currency_id" invisible="1"/>
+                <field name="transport_partner_id" options="{'no_create': True}" readonly="transport_state != 'to_bill'"/>
+                <field name="transport_charge" readonly="transport_state != 'to_bill'"/>
+                <field name="transport_state" invisible="transport_state == 'to_bill'"/>
+                <field name="transport_bill_id" invisible="not transport_bill_id" groups="account.group_account_invoice"/>
+            </field>
+        </field>
+    </record>
+
+    <record id="view_picking_form_sg_transport" model="ir.ui.view">
+        <field name="name">stock.picking.form.sg.transport</field>
+        <field name="model">stock.picking</field>
+        <field name="inherit_id" ref="view_picking_form_sg_trucks"/>
+        <field name="arch" type="xml">
+            <xpath expr="(//header/button[@name='button_validate'])[last()]" position="after">
+                <field name="sg_transport_state" invisible="1"/>
+                <button name="action_sg_pay_transport" type="object" string="Pay Transport" class="btn-primary"
+                        invisible="sg_transport_state not in ('to_bill', 'to_pay')" groups="account.group_account_invoice"/>
+            </xpath>
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_sg_view_transport_bills" type="object" class="oe_stat_button" icon="local_shipping"
+                        invisible="not sg_transport_bill_count" groups="account.group_account_invoice">
+                    <field name="sg_transport_bill_count" string="Transport Bills" widget="statinfo"/>
+                </button>
+            </xpath>
+            <xpath expr="//page[@name='sg_trucks']//field[@name='driver_name']" position="before">
+                <field name="currency_id" column_invisible="1"/>
+                <field name="transport_partner_id"/>
+                <field name="transport_charge" string="Charge" sum="Total"/>
+                <field name="transport_state" string="Transport" optional="show" widget="badge" decoration-success="transport_state == 'paid'"
+                       decoration-warning="transport_state == 'to_pay'"/>
+            </xpath>
+            <!-- room for them: still there, in the list's optional columns and on the truck -->
+            <xpath expr="//page[@name='sg_trucks']//field[@name='driver_mobile']" position="attributes">
+                <attribute name="optional">hide</attribute>
+            </xpath>
+            <xpath expr="//page[@name='sg_trucks']//field[@name='dispatch_date']" position="attributes">
+                <attribute name="optional">hide</attribute>
+            </xpath>
+            <xpath expr="//page[@name='sg_trucks']//field[@name='gate_picking_id']" position="attributes">
+                <attribute name="optional">hide</attribute>
+            </xpath>
+        </field>
+    </record>
+</odoo>

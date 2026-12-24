@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- The transport agencies tagged: the agency of an import truck is chosen among them -->
+    <record id="pkg_partner_category_transport" model="res.partner.category">
+        <field name="name">Transport Agency</field>
+    </record>
+    <function model="res.partner" name="write">
+        <value eval="[ref('pkg_vendor_meghna_transport'), ref('pkg_vendor_dhaleshwari_trucks')]"/>
+        <value eval="{'category_id': [Command.link(ref('pkg_partner_category_transport'))]}"/>
+    </function>
+</odoo>

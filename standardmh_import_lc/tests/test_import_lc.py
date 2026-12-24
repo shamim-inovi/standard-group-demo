@@ -394,7 +394,7 @@ class TestImportLc(TestImportLcCommon):
         margin = lc.payment_ids
         self.assertEqual(len(margin), 1)
         self.assertEqual((margin.lc_payment_kind, margin.state, margin.purchase_order_id), ('margin', 'paid', order))
-        self.assertFalse(margin.partner_id, "the margin goes to the bank, not the supplier")
+        self.assertEqual(margin.partner_id, self.vendor_a, "on the supplier, like the balance")
         self.assertAlmostEqual(margin.amount, lc.margin_amount)
         self.assertAlmostEqual(lc.paid_percent, 10.0)
         self.assertEqual(order.lc_payment_ids, margin, "linked to the PO as soon as it is made")
@@ -530,6 +530,23 @@ class TestImportLc(TestImportLcCommon):
         form.lc_number = 'LC-0002-A'  # correctable once opened
         form.save()
         self.assertEqual(lc.lc_number, 'LC-0002-A')
+
+    def test_26_old_margin_gets_its_supplier(self):
+        """The margins paid without a partner (before 20.0.1.7.0), with and without a journal entry"""
+        order = self._confirmed_with_accepted_pi()
+        lc = self.env['purchase.import.lc'].create({'order_id': order.id})
+        margin = lc._create_lc_payment(lc.margin_amount, 'margin', date.today(), 'margin')
+        self.env.flush_all()
+        self.env.cr.execute("UPDATE account_payment SET partner_id = NULL WHERE id = %s", [margin.id])
+        if margin.move_id:
+            self.env.cr.execute("UPDATE account_move_line SET partner_id = NULL WHERE move_id = %s", [margin.move_id.id])
+        self.env.invalidate_all()
+        self.assertFalse(margin.partner_id)
+        lc._set_margin_supplier()
+        self.env.invalidate_all()
+        self.assertEqual(margin.partner_id, self.vendor_a)
+        self.assertEqual(margin.state, 'paid')
+        self.assertTrue(all(line.partner_id == self.vendor_a for line in margin.move_id.line_ids))
 
     def test_15_no_margin(self):
         order = self._confirmed_with_accepted_pi()

@@ -8,7 +8,7 @@ Odoo.sh production build.
     """,
     'author': "Shamim Hossen",
     'category': 'Hidden',
-    'version': '20.0.2.79.0',
+    'version': '20.0.2.80.0',
     'license': 'LGPL-3',
     'depends': [
         'contacts',
@@ -85,6 +85,9 @@ Odoo.sh production build.
         'views/sg_receipt_lot_views.xml',
         # C&F reports (core documents), C&F agents, the gate mismatch email (after the report)
         'data/pkg_cf_data.xml',
+        # the trucks' transport agency and charge: Pay Transport (bill, landed cost, payment)
+        'data/pkg_transport_data.xml',
+        'views/sg_transport_views.xml',
         # claims (NEW-05): rejected location for failed checks, the claims in the Procurement menu
         'data/pkg_claim_data.xml',
         # operation types: the documents to upload (an activity for each, on every transfer)

@@ -9,3 +9,4 @@ from . import sg_import_truck
 from . import quality_check
 from . import order_documents
 from . import sg_receipt_lot
+from . import sg_transport
