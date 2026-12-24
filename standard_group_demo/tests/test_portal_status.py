@@ -60,6 +60,9 @@ class TestPortalPoStatus(HttpCase):
         self.assertEqual(page.status_code, 200)
         self.assertIn('o_sg_po_status', page.text)
         self.assertIn('Action needed', page.text)
+        # each status is a tag in its card's colour
+        for tone in ('success', 'warning', 'secondary', 'info'):
+            self.assertIn('badge text-bg-%s o_sg_po_tag' % tone, page.text)
         self.assertIn('upload your Proforma Invoice', page.text)
 
     def test_local_order_without_lc(self):

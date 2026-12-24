@@ -10,6 +10,29 @@ Odoo's sample). They are in `img/<date>/`.
 
 ---
 
+## 2026-12-24: colour tags for the statuses of the supplier's PO page (standard_group_demo 20.0.2.81.0)
+
+**My Account > Our Orders > an order**: the status in each card (order, Proforma Invoice, import
+LC, delivery, payment, claims) is a colour tag, no longer plain black text. The card's icon and
+left edge have the same colour.
+
+| Colour | Meaning | Statuses |
+|---|---|---|
+| Green | Done, nothing wrong | Confirmed, Accepted, Received, Paid, no claims |
+| Blue | In progress | Request for Quotation, Being approved, Under review, At our bank, Opened, Documents received, To ship, % received, Billed, Partly paid |
+| Amber | The supplier has to act | Not uploaded, Amendment requested, LC opened without shipping documents, claim to answer |
+| Red | Cancelled | Cancelled |
+| Grey | Not started, or closed | Not opened yet, Not billed yet, claims closed, PI not uploaded when there is no LC |
+
+![The status tags](img/2026-12-24/01_portal_po_status_tags.png)
+
+The last row (Demo ...) was added for the picture only, to show the other colours.
+
+Tests: the 3 portal status tests pass on a throw-away copy of the work database. The work
+database was upgraded.
+
+---
+
 ## 2026-12-17 (18): why an accepted PO had no approval (standardmh_import_lc 20.0.1.0.7, VendorBid 20.0.1.67.0)
 
 **Why:** the PO approval follows **Settings > Procurement > Purchase Orders > PO approval**. The

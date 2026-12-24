@@ -33,8 +33,9 @@ class PurchaseOrder(models.Model):
 
     def _sg_portal_status_cards(self):
         """The cards above the supplier's PO page: order, Proforma Invoice, import LC, delivery,
-        payment, claims. Each: title, icon, value, detail, tone (a Bootstrap colour; 'warning' =
-        the supplier has to act, with `action`), anchor (its section below), progress (0-100)."""
+        payment, claims. Each: title, icon, value, detail, tone (a Bootstrap colour, of the
+        status tag too: 'success' done, 'info' in progress, 'warning' the supplier
+        has to act, with `action`, 'danger' cancelled, 'secondary' not started), anchor (its section below), progress (0-100)."""
         self.ensure_one()
         order = self.sudo()
         env = self.env
@@ -99,7 +100,7 @@ class PurchaseOrder(models.Model):
                 elif lc.state in ('opened', 'docs_received'):
                     cards.append(card(_("Import LC"), 'payments',
                                       _("Opened") if lc.state == 'opened' else _("Documents received"),
-                                      detail, 'primary', 'import_lc'))
+                                      detail, 'info', 'import_lc'))
                 elif lc.state == 'accepted':
                     cards.append(card(_("Import LC"), 'payments', _("Accepted"),
                                       _("Matures on %s", format_date(env, lc.maturity_date)) if lc.maturity_date else detail,
@@ -118,11 +119,11 @@ class PurchaseOrder(models.Model):
             elif received:
                 cards.append(card(_("Delivery"), 'local_shipping', _("%s %% received", received),
                                   _("Rest expected by %s", format_date(env, order.date_planned)) if order.date_planned else '',
-                                  'primary', progress=received))
+                                  'info', progress=received))
             else:
                 cards.append(card(_("Delivery"), 'local_shipping', _("To ship"),
                                   _("Expected by %s", format_date(env, order.date_planned)) if order.date_planned else '',
-                                  'secondary', progress=0))
+                                  'info', progress=0))
 
         # payment: the posted bills
         bills = order.invoice_ids.filtered(lambda m: m.state == 'posted' and m.move_type == 'in_invoice')
@@ -140,7 +141,7 @@ class PurchaseOrder(models.Model):
                            date=format_date(env, min(dates))) if dates else amount(due, bills[0].currency_id)
                 paid = round(100 * (total - due) / total) if total else 0
                 cards.append(card(_("Payment"), 'attach_money', _("Partly paid") if paid else _("Billed"),
-                                  detail, 'primary', progress=paid))
+                                  detail, 'info', progress=paid))
 
         # claims sent to the supplier
         claims = order.claim_ids.filtered(lambda c: c.state not in ('draft', 'cancelled'))

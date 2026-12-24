@@ -114,7 +114,9 @@
                 <i t-attf-class="oi fs-5 text-#{card['tone']}" t-att-data-icon="card['icon']"/>
                 <span t-out="card['title']"/>
             </div>
-            <div class="fw-bold fs-6 lh-sm" t-out="card['value']"/>
+            <!-- the status as a tag in the card's colour: green done, blue in progress, amber the
+                 supplier has to act, red cancelled, grey not started -->
+            <span t-attf-class="badge text-bg-#{card['tone']} o_sg_po_tag" t-out="card['value']"/>
             <div class="small text-muted mt-1" t-if="card['detail']" t-out="card['detail']"/>
             <div t-if="card['progress'] is not None" class="progress mt-2" style="height: 4px;"
                  role="progressbar" t-att-aria-valuenow="card['progress']" aria-valuemin="0" aria-valuemax="100">
