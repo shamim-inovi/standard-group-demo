@@ -30,6 +30,7 @@ class TestImportClaim(TransactionCase):
 
     def _order(self, product, qty):
         order = self.env['purchase.order'].create({
+            'sg_cf_agent_id': self.env.ref('standard_group_demo.pkg_vendor_halishahar_cnf').id,
             'partner_id': self.env.ref('standard_group_demo.pkg_vendor_cn_huaxin').id, 'lc_type': 'sight',
             'order_line': [Command.create({'product_id': product.id, 'product_qty': qty, 'price_unit': 0.7})],
         })

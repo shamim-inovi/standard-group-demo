@@ -54,6 +54,13 @@
         <field name="supplier_upload" eval="True"/>
         <field name="match_keywords">Certificate of Origin</field>
     </record>
+    <!-- the supplier's whole set in one PDF: completes all the activities it matches -->
+    <record id="lc_document_type_shipping_set" model="purchase.import.lc.document.type">
+        <field name="sequence">85</field>
+        <field name="name">Shipping Documents (all in one file)</field>
+        <field name="supplier_upload" eval="True"/>
+        <field name="match_keywords">Commercial Invoice,Bill of Lading,B/L,Packing List,Certificate of Origin</field>
+    </record>
     <record id="lc_document_type_bank_document_set" model="purchase.import.lc.document.type">
         <field name="sequence">90</field>
         <field name="name">Bank Document Set</field>

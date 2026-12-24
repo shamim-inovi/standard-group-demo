@@ -91,6 +91,26 @@ class TestImportTrucks(ImportTrucksCommon):
         self.assertEqual(self._done(release).state, 'done', "open document activities do not block")
         self.assertEqual(release.sg_cf_agent_id, self.cf_agent)
 
+    def test_port_discharge_needs_cf_agent(self):
+        """No C&F Agent on the PO: the Port Discharge is refused, whatever way it is validated"""
+        self.order.sg_cf_agent_id = False
+        discharge = self._next(self._done(self.order.picking_ids))
+        self.assertEqual(discharge.picking_type_id,
+                         self.env.ref('standard_group_demo.pkg_picking_type_import_discharge'))
+        stock_user = self.env['res.users'].create({
+            'name': 'Port Clerk', 'login': 'port_clerk',
+            'group_ids': [Command.set([self.env.ref('stock.group_stock_user').id])]})
+        with self.assertRaisesRegex(UserError, 'no C&F Agent on %s' % self.order.name):
+            discharge.with_user(stock_user).button_validate()
+        with self.assertRaisesRegex(UserError, 'no C&F Agent'):
+            self._done(discharge)
+        self.assertNotEqual(discharge.state, 'done')
+        self.order.sg_cf_agent_id = self.cf_agent
+        discharge.invalidate_recordset(['sg_cf_agent_id'])
+        self.assertEqual(discharge.sg_cf_agent_id, self.cf_agent)
+        discharge.with_user(stock_user).button_validate()
+        self.assertEqual(discharge.state, 'done')
+
     def test_manifest_not_above_the_transfer(self):
         release = self._to_release()
         self._truck(release, 'T1', 12000, 24)

@@ -26,6 +26,7 @@ class TestImportBond(TransactionCase):
         item.product_ids = [Command.link(liner.id)]
         vendor = self.env.ref('standard_group_demo.pkg_vendor_cn_huaxin')
         order = self.env['purchase.order'].create({
+            'sg_cf_agent_id': self.env.ref('standard_group_demo.pkg_vendor_halishahar_cnf').id,
             'partner_id': vendor.id, 'lc_type': 'sight',
             'order_line': [Command.create({'product_id': liner.id, 'product_qty': 20000, 'price_unit': 0.7})],
         })

@@ -91,6 +91,23 @@ class TestImportLcPortal(HttpCase):
         self.assertEqual((document.type_id, document.by_supplier, document.uploaded_by_id),
                          (bl, True, self.users['a'].partner_id))
         self.assertEqual(self.url_open(f'{page}/lc_file/lc/{document.id}').content, PDF)
+        # the whole set in one file: offered, and it completes each document asked on the transfer
+        shipping_set = self.env.ref('standardmh_import_lc.lc_document_type_shipping_set')
+        self.assertIn('Shipping Documents (all in one file)', self.url_open(page).text)
+        picking = self.order.picking_ids[:1]
+        ship_type = self.env.ref('standard_group_demo.pkg_picking_type_import_ship', raise_if_not_found=False)
+        if ship_type:
+            picking.picking_type_id = ship_type
+        picking.activity_ids.unlink()
+        for summary in ('Bill of Lading (B/L)', 'Commercial Invoice', 'Packing List', 'Certificate of Origin', 'LC Copy'):
+            picking.activity_schedule('mail.mail_activity_data_upload_document', summary=summary,
+                                      user_id=self.env.uid)
+        lc.actual_shipment_date = False
+        response = self._post(f'{page}/lc_document', {'type_id': str(shipping_set.id)},
+                              {'document_file': ('set.pdf', PDF, 'application/pdf')})
+        self.assertIn('your document was uploaded', response.text)
+        self.assertEqual(picking.activity_ids.mapped('summary'), ['LC Copy'])
+        self.assertEqual(lc.actual_shipment_date, date.today())
         # the documents linked from the PO and the company are not the supplier's to download
         linked = lc.document_ids.filtered('source')
         self.assertTrue(linked)

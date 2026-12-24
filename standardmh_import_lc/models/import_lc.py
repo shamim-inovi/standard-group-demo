@@ -830,8 +830,9 @@ class PurchaseImportLc(models.Model):
             'document_type': doc_type.name, 'file_name': file_name, 'note': note})
         document._complete_shipment_activity(file_name, data)
         bill_of_lading = self.env.ref('standardmh_import_lc.lc_document_type_bill_of_lading', raise_if_not_found=False)
-        if doc_type == bill_of_lading and not lc.actual_shipment_date:
-            # the Bill of Lading: the goods are on board
+        shipping_set = self.env.ref('standardmh_import_lc.lc_document_type_shipping_set', raise_if_not_found=False)
+        if doc_type and doc_type in (bill_of_lading, shipping_set) and not lc.actual_shipment_date:
+            # the Bill of Lading (alone or in the whole set): the goods are on board
             lc.actual_shipment_date = fields.Date.context_today(lc)
         return document
 
@@ -921,7 +922,9 @@ class PurchaseImportLcDocument(models.Model):
     def _complete_shipment_activity(self, file_name, data):
         """The PO's import Shipment on Board transfer asks for this document (an open Upload
         Document activity whose summary matches the type): the file attached there, the activity
-        done. Nothing when no activity matches."""
+        done; the whole set in one file: all the activities it matches. Nothing when no activity
+        matches."""
+        shipping_set = self.env.ref('standardmh_import_lc.lc_document_type_shipping_set', raise_if_not_found=False)
         upload_type = self.env.ref('mail.mail_activity_data_upload_document', raise_if_not_found=False)
         ship_type = self.env.ref('standard_group_demo.pkg_picking_type_import_ship', raise_if_not_found=False)
         for document in self.sudo():
@@ -930,7 +933,7 @@ class PurchaseImportLcDocument(models.Model):
                 pickings = pickings.filtered(lambda p: p.picking_type_id == ship_type)
             activities = pickings.activity_ids.filtered(
                 lambda a: a.activity_type_id == upload_type and document.type_id._matches(a.summary))
-            for activity in activities[:1]:
+            for activity in activities if document.type_id == shipping_set else activities[:1]:
                 attachment = self.env['ir.attachment'].sudo().create({
                     'name': file_name, 'raw': data, 'res_model': 'stock.picking', 'res_id': activity.res_id,
                 })

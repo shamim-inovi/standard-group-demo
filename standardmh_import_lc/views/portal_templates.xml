@@ -169,7 +169,7 @@
                     </div>
                     <div class="col-md-2"><button type="submit" class="btn btn-primary w-100 text-nowrap">Upload</button></div>
                 </div>
-                <div class="form-text">All documents are optional for now: commercial invoice, B/L, packing list, certificate of origin, other.</div>
+                <div class="form-text">All documents are optional for now: commercial invoice, B/L, packing list, certificate of origin, other. One PDF with all of them: choose "Shipping Documents (all in one file)".</div>
             </form>
             <t t-set="supplier_docs" t-value="lc.document_ids.filtered('by_supplier')"/>
             <table t-if="supplier_docs" class="table table-sm">

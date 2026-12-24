@@ -10,6 +10,40 @@ Odoo's sample). They are in `img/<date>/`.
 
 ---
 
+## 2026-12-24 (3): no Port Discharge without a C&F agent (standard_group_demo 20.0.2.82.0)
+
+The **Import: Port Discharge** transfer cannot be validated while its purchase order has no C&F
+Agent. The message names the order and where to set it.
+
+1. Open the purchase order > **LC & Import** tab > **C&F Agent**, choose the agent, save.
+2. Go back to the Port Discharge (it now shows the agent) and press **Validate**.
+
+It holds for every way to validate (the button, several transfers at once, a backorder). The other
+steps are unchanged.
+
+Tests: the standard_group_demo tests pass on throw-away copies of the work database, with a new
+one for this rule. The work database was upgraded.
+
+---
+
+## 2026-12-24 (2): all the shipping documents in one file (standardmh_import_lc 20.0.1.8.0)
+
+**The supplier's order page > Import LC > Shipping Documents > Document** has a new choice,
+**Shipping Documents (all in one file)**, for a supplier who sends one PDF with the commercial
+invoice, B/L, packing list and certificate of origin. The separate documents are still there.
+
+1. Choose *Shipping Documents (all in one file)*, attach the PDF, press **Upload**.
+2. On the Shipment on Board transfer, the Upload Document activities of these four documents are
+   done, with the file. The LC Copy and the insurance stay open.
+3. The LC's Actual Shipment Date is set to today when empty, as with a B/L.
+
+The list is in Procurement > Configuration > LC Document Types (*Supplier Uploads* = on the portal).
+
+Tests: standardmh_import_lc and the portal status tests pass on a throw-away copy of the work
+database. The work database was upgraded.
+
+---
+
 ## 2026-12-24: colour tags for the statuses of the supplier's PO page (standard_group_demo 20.0.2.81.0)
 
 **My Account > Our Orders > an order**: the status in each card (order, Proforma Invoice, import
