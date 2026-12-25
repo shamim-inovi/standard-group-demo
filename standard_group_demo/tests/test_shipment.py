@@ -59,6 +59,7 @@ class TestShipment(ShipmentCommon):
     """The supplier's Mark as Shipped and the lot numbers made at the Gate Entry"""
 
     def _lots(self, gate):
+        gate.sg_gate_truck_ids.action_check()
         action = gate.button_validate()
         self.assertEqual(action['res_model'], 'sg.receipt.lot.wizard')
         return self.env['sg.receipt.lot.wizard'].browse(action['res_id'])
@@ -150,6 +151,7 @@ class TestShipment(ShipmentCommon):
         ship_type.use_create_lots = False
         gate = self._to(self._next(order.picking_ids), self.gate)
         self.assertEqual(gate.move_line_ids.lot_id, lot)
+        gate.sg_gate_truck_ids.action_check()
         gate.button_validate()
         self.assertEqual(gate.state, 'done')
         self.assertEqual((self._quants().lot_id, self._quants().quantity), (lot, 20000))

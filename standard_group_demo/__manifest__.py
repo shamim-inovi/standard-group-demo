@@ -82,6 +82,8 @@ Odoo.sh production build.
         'report/gate_mismatch_report.xml',
         'views/sg_import_truck_views.xml',
         'views/sg_customs_views.xml',
+        # Validate on a Customs Release & Dispatch: the truck number; shown on the Gate Entry
+        'views/sg_release_truck_views.xml',
         # a receipt's missing lot numbers, made by the system (at Validate, or its button)
         'views/sg_receipt_lot_views.xml',
         # C&F reports (core documents), C&F agents, the gate mismatch email (after the report)

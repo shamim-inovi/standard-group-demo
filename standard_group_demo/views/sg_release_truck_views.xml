@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Validate on a Customs Release & Dispatch without a truck (models/sg_release_truck.py) -->
+    <record id="view_sg_release_truck_wizard_form" model="ir.ui.view">
+        <field name="name">sg.release.truck.wizard.form</field>
+        <field name="model">sg.release.truck.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Truck">
+                <group>
+                    <field name="truck_number" required="1" placeholder="e.g. CTG-TA-11-0001"/>
+                    <field name="driver_name" placeholder="Optional"/>
+                    <field name="driver_phone" widget="phone" placeholder="Optional"/>
+                </group>
+                <footer>
+                    <button name="action_validate" type="object" string="Confirm and Validate" class="btn-primary" data-hotkey="q"/>
+                    <button name="action_save" type="object" string="Save Without Validating" class="btn-secondary" data-hotkey="w"/>
+                    <button special="cancel" string="Cancel" class="btn-secondary" data-hotkey="x"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <!-- the truck number on the Gate Entry (the trucks of the dispatch, read-only) -->
+    <record id="view_picking_form_sg_gate_truck_number" model="ir.ui.view">
+        <field name="name">stock.picking.form.sg.gate.truck.number</field>
+        <field name="model">stock.picking</field>
+        <field name="inherit_id" ref="view_picking_form_sg_trucks"/>
+        <field name="arch" type="xml">
+            <field name="sg_cf_agent_id" position="after">
+                <field name="sg_gate_truck_ids" string="Truck Number" widget="many2many_tags" readonly="1"
+                       invisible="not sg_is_gate or not sg_gate_truck_ids"/>
+            </field>
+        </field>
+    </record>
+</odoo>

@@ -11,3 +11,4 @@ from . import test_receipt_lots
 from . import test_transport
 from . import test_approval_steps_kept
 from . import test_shipment
+from . import test_release_truck
