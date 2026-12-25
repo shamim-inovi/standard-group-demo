@@ -146,7 +146,8 @@ An Odoo 20 Enterprise demo for **Standard Group**, a Bangladesh corrugated carto
   Procurement > Demo mode (`res.company.vb_demo_mode`, on in standard_group_demo 20.0.2.71.0:
   install data + migration); open requisitions get Demo Quotations = 5 vendors' quotations sent
   as from the portal (category vendors not yet quoted, else demo vendors made from
-  `utils/demo_data.py`), `vb_is_demo`, no reviewer email. Settings > Procurement is VendorBid's
+  `utils/demo_data.py`), `vb_is_demo`, no reviewer email. Prices within 4 % of the real quotation on
+  the requisition, else the cost, else 1,200 USD/t; one below it (VendorBid 20.0.1.72.0). Settings > Procurement is VendorBid's
   view now; standardmh_import_lc 20.0.1.0.6 adds its blocks to it.
 - Supplier's portal PO page in the requisition page's look (standard_group_demo 20.0.2.72.0,
   `portal_purchase_vb_layout`, priority 99, after the other modules' changes): `#quote_content`

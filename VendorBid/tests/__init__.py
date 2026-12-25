@@ -18,3 +18,4 @@ from . import test_vendor_notifications
 from . import test_quotation_incoterm
 from . import test_cs_approval
 from . import test_procurement_rules
+from . import test_demo_quotations

@@ -194,6 +194,19 @@ After the containers are running, follow these steps to complete the Odoo config
 - Established core dependencies including wkhtml2pdf, Pydantic 2, and Pydantic email validator.
 - Licensed under GNU LGPL-3.0.
 
+## Changes 20.0.1.72.0 (Demo Quotations: prices close to the real one)
+
+- **Demo Quotations** prices are random within 4 % of a reference price, for each product:
+  1. the unit price a vendor quoted itself on the requisition (sent, not cancelled, not a demo
+     quotation; the lowest of several);
+  2. else the product's cost;
+  3. else 1,200 USD, per ton for a product bought by weight, else per the requisition's unit.
+  The vendors' price lists are no longer used.
+- The reference is converted to the requisition's unit and to each vendor's currency, at today's rate.
+- Every demo quotation has its own price, also after several clicks. One is at least 1.5 % below the
+  reference, in CFR, CIF or DAP (never FOB or EXW, where the freight comes on top), so the vendor's own
+  quotation is not the lowest offer (L1) and accepting it asks why.
+
 ## Changes 20.0.1.70.0 (CS approved: the managers told to accept)
 
 - A CS approved by every step (or with no step) emails the Procurement Managers who decide (not

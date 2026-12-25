@@ -1,3 +1,4 @@
+import math
 import random
 from datetime import timedelta
 
@@ -6,12 +7,17 @@ from markupsafe import Markup
 from odoo import api, fields, models
 from odoo.exceptions import UserError
 from odoo.fields import Command
+from odoo.tools import float_round
 
 from ..utils.demo_data import DEMO_PORTS, DEMO_SUPPLIERS
 
 DEMO_QUOTATION_COUNT = 5
-# a spread of offers around the reference price: one cheapest (L1), one dearest
-DEMO_PRICE_FACTORS = (0.93, 0.97, 1.0, 1.04, 1.09)
+# the offers around the reference price, in thousandths of it: within 4 % above or below, never the
+# reference itself; one vendor at least 1.5 % below, so still below with the insurance estimated on a CFR
+DEMO_PRICE_OFFSETS = [offset for offset in range(-40, 41) if offset]
+DEMO_LOW_OFFSETS = [offset for offset in DEMO_PRICE_OFFSETS if offset <= -15]
+# the reference price without a vendor's quotation nor a cost: per ton for a product bought by weight
+DEMO_FALLBACK_PRICE_USD = 1200.0
 DEMO_VENDOR_COUNTRIES = ('CN', 'MY', 'BD', 'CN', 'MY')
 DEMO_SPECS = (
     '',
@@ -56,7 +62,8 @@ class SuppliesRfp(models.Model):
     def action_vb_demo_quotations(self):
         """Demo mode: five vendors' quotations, sent for review as from the portal (vendors of the
         requisition's category who have not quoted yet, else demo vendors made for it), each with
-        its own prices, Incoterm, LC, lead time and port; then the requisition's quotations"""
+        its own prices, Incoterm, LC, lead time and port; then the requisition's quotations.
+        One of them is cheaper than the vendors' own quotations, landed too (the lowest offer)"""
         self.ensure_one()
         if not self.env.company.vb_demo_mode:
             raise UserError(self.env._("Demo Quotations needs the demo mode (Settings > Procurement)."))
@@ -65,11 +72,16 @@ class SuppliesRfp(models.Model):
         if not self.product_line_ids:
             raise UserError(self.env._("The requisition has no products to quote for."))
         vendors = self._vb_demo_vendors(DEMO_QUOTATION_COUNT)
-        factors = list(DEMO_PRICE_FACTORS)
-        random.shuffle(factors)
+        # the cheaper one from abroad when there is one: no VAT on top of its price
+        country = self.env.company.country_id
+        abroad = [i for i, v in enumerate(vendors) if v.country_id and v.country_id != country]
+        low_index = random.choice(abroad or range(len(vendors)))
+        prices = {line: self._vb_demo_prices(line, len(vendors), low_index) for line in self.product_line_ids}
         orders = self.env['purchase.order']
         for index, vendor in enumerate(vendors):
-            orders |= self._vb_make_demo_quotation(vendor, factors[index % len(factors)], index)
+            orders |= self._vb_make_demo_quotation(
+                vendor, {line: line_prices[index] for line, line_prices in prices.items()}, index,
+                low=index == low_index)
         self.message_post(body=Markup('%s<ul>%s</ul>') % (
             self.env._("%s demo quotations made (demo mode):", len(orders)),
             Markup().join(Markup('<li>%s, %s</li>') % (o.name, o.partner_id.name) for o in orders)))
@@ -123,24 +135,62 @@ class SuppliesRfp(models.Model):
                 vendor.with_company(self.env.company).property_purchase_currency_id = usd
         return vendor
 
-    def _vb_demo_reference_price(self, product, uom, vendor, currency):
-        """The unit price (per that unit) a quotation starts from, in the quotation's currency:
-        the vendor's own price list, else any vendor's, else the product's cost or price, else 100"""
+    def _vb_demo_quoted_prices(self, line, demo):
+        """The unit prices quoted on the requisition for that line's product, by the demo quotations
+        or by the vendors themselves (sent, not cancelled): per the line's unit, in the company's
+        currency at today's rate"""
         company = self.env.company
         today = fields.Date.context_today(self)
-        sellers = product.seller_ids.filtered(lambda s: s.price)
-        seller = sellers.filtered(lambda s: s.partner_id.commercial_partner_id == vendor)[:1] or sellers[:1]
-        if seller:
-            seller_uom = seller.uom_id or product.uom_id
-            amount = seller_uom._compute_price(seller.price, uom) if seller_uom != uom else seller.price
-            return seller.currency_id._convert(amount, currency, company, today)
-        amount = product.standard_price or product.lst_price or 100.0
-        if product.uom_id != uom:
-            amount = product.uom_id._compute_price(amount, uom)
-        return company.currency_id._convert(amount, currency, company, today)
+        uom = line.product_uom or line.product_id.uom_id
+        orders = self.env['purchase.order'].sudo().search([
+            ('rfp_id', '=', self.id), ('state', '!=', 'cancel'),
+            ('vb_vendor_confirmed', '=', True), ('vb_is_demo', '=', demo)])
+        return [
+            quoted.currency_id._convert(
+                quoted.uom_id._compute_price(quoted.price_unit_discounted, uom),
+                company.currency_id, company, today, round=False)
+            for quoted in orders.order_line
+            if quoted.product_id == line.product_id and not quoted.vb_charge_type
+            and quoted.price_unit_discounted > 0 and quoted.uom_id._has_common_reference(uom)
+        ]
 
-    def _vb_make_demo_quotation(self, vendor, factor, index):
-        """One vendor's quotation, as the portal makes it (lines, charges, version, sent)"""
+    def _vb_demo_reference_price(self, line):
+        """The unit price the demo quotations stay close to, per the line's unit, in the company's
+        currency: the vendors' own quotation on the requisition (the lowest of several), else the
+        product's cost, else 1,200 USD (per ton for a product bought by weight)"""
+        quoted = self._vb_demo_quoted_prices(line, demo=False)
+        if quoted:
+            return min(quoted)
+        company = self.env.company
+        product = line.product_id.with_company(company)
+        uom = line.product_uom or product.uom_id
+        if product.standard_price > 0 and product.uom_id._has_common_reference(uom):
+            return product.uom_id._compute_price(product.standard_price, uom)
+        amount = DEMO_FALLBACK_PRICE_USD
+        ton = self.env.ref('uom.product_uom_ton')
+        if ton._has_common_reference(uom):
+            amount = ton._compute_price(amount, uom)
+        return self.env.ref('base.USD')._convert(
+            amount, company.currency_id, company, fields.Date.context_today(self), round=False)
+
+    def _vb_demo_prices(self, line, count, low_index):
+        """That many different unit prices for the line, random within 4 % of its reference price (per
+        the line's unit, in the company's currency), other than those of the demo quotations made
+        before; the one at low_index is below the reference"""
+        reference = self._vb_demo_reference_price(line)
+        taken = {round((price / reference - 1) * 1000) for price in self._vb_demo_quoted_prices(line, demo=True)}
+        # after many clicks every step is taken: start again
+        low = random.choice([o for o in DEMO_LOW_OFFSETS if o not in taken] or DEMO_LOW_OFFSETS)
+        others = [o for o in DEMO_PRICE_OFFSETS if o not in taken and o != low]
+        if len(others) < count - 1:
+            others = [o for o in DEMO_PRICE_OFFSETS if o != low]
+        offsets = random.sample(others, count - 1)
+        offsets.insert(low_index, low)
+        return [reference * (1 + offset / 1000) for offset in offsets]
+
+    def _vb_make_demo_quotation(self, vendor, prices, index, low=False):
+        """One vendor's quotation, as the portal makes it (lines, charges, version, sent), at these
+        prices per requisition line (in the company's currency); low: the cheaper one, delivered"""
         Order = self.env['purchase.order'].sudo()
         company = self.env.company
         today = fields.Date.context_today(self)
@@ -153,12 +203,13 @@ class SuppliesRfp(models.Model):
             date_planned = max(self.required_date, today)
             lead_time = (date_planned - today).days
         if abroad:
-            incoterm = random.choice(('CFR', 'CIF', 'FOB', 'CFR'))
+            # the cheaper one with the freight in its price, else it would not be the lowest landed
+            incoterm = random.choice(('CFR', 'CIF', 'CFR') if low else ('CFR', 'CIF', 'FOB', 'CFR'))
             lc_type = random.choice(('sight', 'usance', 'usance'))
             terms = {'lc_type': lc_type, 'lc_tenor_days': random.choice((90, 120, 180)) if lc_type == 'usance' else 0}
             port = random.choice(DEMO_PORTS.get(vendor.country_id.code) or ['Port of origin'])
         else:
-            incoterm = random.choice(('EXW', 'DAP'))
+            incoterm = 'DAP' if low else random.choice(('EXW', 'DAP'))
             term = self.env['account.payment.term'].search(
                 [('company_id', 'in', (False, company.id))], order='sequence, id')
             terms = {'payment_term_id': random.choice(term.ids)} if term else {}
@@ -186,8 +237,10 @@ class SuppliesRfp(models.Model):
         lines = []
         for line in self.product_line_ids:
             uom = line.product_uom or line.product_id.uom_id
-            reference = self._vb_demo_reference_price(line.product_id, uom, vendor, currency)
-            price = currency.round(reference * factor * random.uniform(0.985, 1.015)) or 1.0
+            price = company.currency_id._convert(prices[line], currency, company, today, round=False)
+            # more decimals for a small price (USD per kg): rounding never makes two prices the same
+            digits = max(currency.decimal_places, math.ceil(-math.log10(price * 0.0005)))
+            price = float_round(price, precision_digits=digits)
             lines.append(Command.create({
                 'product_id': line.product_id.id,
                 'product_qty': line.product_qty,
