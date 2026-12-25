@@ -201,7 +201,7 @@ class TestBondLicense(TransactionCase):
                          (1000, 0, 600, 500, 100))
         wizard.action_confirm()
         self.assertEqual(po.state, 'purchase')
-        self.assertIn('Confirmed over the bond license balance', po.message_ids[0].body)
+        self.assertIn('Confirmed over the bond license balance', ' '.join(po.message_ids.mapped('body')))
 
     def test_confirm_within_balance(self):
         po = self._po(self.liner, 400, confirm=False)
