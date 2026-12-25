@@ -6,6 +6,9 @@
         <field name="model">sg.receipt.lot.wizard</field>
         <field name="arch" type="xml">
             <form string="Create and Assign Lot Numbers">
+                <div class="alert alert-warning" role="alert" invisible="not context.get('sg_gate_lots')">
+                    <strong>Create the lot number before validating Gate Entry.</strong>
+                </div>
                 <p>These products need a lot number before they are received. The system creates the numbers;
                     for paper reels, give the number of reels (one lot per reel).</p>
                 <field name="picking_ids" invisible="1"/>

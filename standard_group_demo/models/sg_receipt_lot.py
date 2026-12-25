@@ -4,6 +4,25 @@ from odoo.fields import Command
 from odoo.tools import float_round
 
 
+class StockMoveLine(models.Model):
+    _inherit = 'stock.move.line'
+
+    def _sg_without_lot(self):
+        """The lines of products tracked by lot or serial number, with a quantity and no number"""
+        return self.filtered(lambda l: l.product_id.tracking in ('lot', 'serial') and not l.lot_id
+                             and not l.lot_name and l.uom_id.compare(l.quantity, 0) > 0)
+
+    def _action_done(self):
+        """Every way to validate a Gate Entry (button, batch, barcode, code) needs the lot numbers,
+        whatever the lot options of its operation type"""
+        lines = self._sg_without_lot().filtered('picking_id.sg_is_gate')
+        if lines:
+            raise UserError(self.env._(
+                "Create the lot number before validating Gate Entry.\n%(products)s",
+                products='\n'.join('- %s' % name for name in lines.product_id.mapped('display_name'))))
+        return super()._action_done()
+
+
 class StockMove(models.Model):
     _inherit = 'stock.move'
 
@@ -13,14 +32,12 @@ class StockMove(models.Model):
         import's Gate Entry): the next steps take the numbers of the step before."""
         lines = self.env['stock.move.line']
         for picking in self.picking_id:
-            if not picking.picking_type_id.use_create_lots or picking.state in ('done', 'cancel'):
+            if not picking._sg_creates_lots() or picking.state in ('done', 'cancel'):
                 continue
             moves = picking.move_ids.filtered(lambda m: m.state not in ('done', 'cancel'))
             if any(moves.mapped('picked')):  # Odoo then validates the picked moves only
                 moves = moves.filtered('picked')
-            lines |= (moves & self).move_line_ids.filtered(
-                lambda l: l.product_id.tracking in ('lot', 'serial') and not l.lot_id and not l.lot_name
-                and l.uom_id.compare(l.quantity, 0) > 0)
+            lines |= (moves & self).move_line_ids._sg_without_lot()
         return lines
 
     def _sg_assign_new_lots(self, count):
@@ -43,14 +60,15 @@ class StockMove(models.Model):
                 raise UserError(self.env._("%(product)s: %(count)s lots are too many for %(qty)s %(unit)s.",
                                            product=product.display_name, count=count, qty=total, unit=unit.name))
         names = product._sg_next_lot_names(count, self.company_id)
+        create_lots = self._can_create_lot() or self.picking_id.sg_is_gate
         if product.tracking == 'lot' and count == 1:
             numbers = {'lot_name': names[0]}
-            if self._can_create_lot():
+            if create_lots:
                 self._create_lot_ids_from_move_line_vals([numbers], product.id, self.company_id.id)
             lines.write(numbers)
             return
         numbers = [{'lot_name': name, 'quantity': quantity} for name, quantity in zip(names, quantities)]
-        if self._can_create_lot():
+        if create_lots:
             self._create_lot_ids_from_move_line_vals(numbers, product.id, self.company_id.id)
         values = {**self._prepare_move_line_vals(), 'uom_id': unit.id, 'location_dest_id': lines[0].location_dest_id.id,
                   'picked': self.picked}
@@ -84,6 +102,11 @@ class StockPicking(models.Model):
 
     sg_lots_missing = fields.Boolean(compute='_compute_sg_lots_missing')
 
+    def _sg_creates_lots(self):
+        """New lot numbers are made here: a receipt, or an import's Gate Entry"""
+        self.ensure_one()
+        return self.picking_type_id.use_create_lots or self.sg_is_gate
+
     @api.depends('state', 'picking_type_id.use_create_lots', 'move_ids.picked', 'move_line_ids.lot_id',
                  'move_line_ids.lot_name', 'move_line_ids.quantity')
     def _compute_sg_lots_missing(self):
@@ -108,12 +131,13 @@ class StockPicking(models.Model):
             'res_id': wizard.id,
             'view_mode': 'form',
             'target': 'new',
+            'context': {'sg_gate_lots': any(moves.picking_id.mapped('sg_is_gate'))},  # the dialog's message
         }
 
     def button_validate(self):
         """Lot numbers missing on a receipt: the dialog that makes them, instead of Odoo's error
         (You need to supply a Lot/Serial number)"""
-        drafts = self.filtered(lambda p: p.state == 'draft' and p.picking_type_id.use_create_lots
+        drafts = self.filtered(lambda p: p.state == 'draft' and p._sg_creates_lots()
                                and any(m.product_id.tracking in ('lot', 'serial') for m in p.move_ids))
         if drafts:
             # as Odoo's Validate does on a draft, to have its lines
