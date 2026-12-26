@@ -166,6 +166,50 @@ class TestGateLots(ShipmentCommon):
         self.assertEqual(gate.state, 'done')
         self.assertEqual(sorted(gate.move_line_ids.filtered(lambda l: l.product_id == other).mapped('quantity')), [200, 300, 400])
 
+    def _truck_at_gate(self, order):
+        """The order's goods on one truck with their quantities, at the gate"""
+        release = self._to(order.picking_ids, self.release)
+        wizard = self.env['sg.release.truck.wizard'].browse(release.button_validate()['res_id'])
+        wizard.truck_number = 'CTG-TA-11-0050'
+        wizard.action_validate()
+        gate = self._next(release)
+        return gate, gate.sg_gate_truck_ids
+
+    def test_nothing_arrived(self):
+        """The truck did not come, or brought nothing: said so, by both buttons; then corrected"""
+        message = r'Nothing arrived on the truck \(CTG-TA-11-0050\)'
+        gate, truck = self._truck_at_gate(self._order())
+        for values in ({'not_arrived': True}, {'not_arrived': False}):
+            truck.write(values)
+            truck.line_ids.actual_qty = 0
+            truck.action_check()
+            for button in (gate.button_validate, gate.action_sg_assign_lots):
+                with self.assertRaisesRegex(UserError, message), self.cr.savepoint():
+                    button()
+            self.assertNotEqual(gate.state, 'done')
+            truck.action_reset()
+        truck.line_ids.actual_qty = 20000
+        self._wizard(gate).action_assign_and_validate()
+        self.assertEqual((gate.state, gate.move_ids.quantity), ('done', 20000))
+        with self.assertRaisesRegex(UserError, 'has its lot number already'):
+            gate.action_sg_assign_lots()
+
+    def test_one_product_did_not_arrive(self):
+        """None of the product with lots, but another product: received, no lot asked"""
+        rope = self.env['product.product'].create({'name': 'Rope (gate test)', 'is_storable': True})
+        order = self._order().copy({'order_line': [
+            Command.create({'product_id': product.id, 'product_qty': qty, 'price_unit': 70})
+            for product, qty in ((self.reel, 20000), (rope, 30))]})
+        order.with_context(bond_limit_no_wizard=True).button_confirm()
+        gate, truck = self._truck_at_gate(order)
+        truck.line_ids.filtered(lambda l: l.product_id == self.reel).actual_qty = 0
+        truck.action_check()
+        action = gate.button_validate()
+        self.assertEqual(action['res_model'], 'stock.backorder.confirmation')
+        Form.from_action(self.env, action).save().process()
+        self.assertEqual(gate.state, 'done')
+        self.assertEqual(gate.move_ids.filtered(lambda m: m.state == 'done').product_id, rope)
+
     def test_not_tracked(self):
         """A product without lots passes the gate as before"""
         rope = self.env['product.product'].create({'name': 'Rope (gate test)', 'is_storable': True})

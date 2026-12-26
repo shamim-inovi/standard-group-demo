@@ -126,12 +126,24 @@ class StockPicking(models.Model):
         for picking in self:
             picking.sg_lots_missing = bool(picking.move_ids._sg_lines_without_lot())
 
+    def _sg_check_goods_arrived(self):
+        """A Gate Entry whose trucks, all checked, brought nothing: there is nothing to number nor to
+        receive, whatever else Validate would say"""
+        for picking in self.filtered(lambda p: p.sg_is_gate and p.state not in ('done', 'cancel') and p.sg_gate_truck_ids.line_ids):
+            if all(move.uom_id.is_zero(move.quantity) for move in picking.move_ids if move.state != 'cancel'):
+                raise UserError(self.env._(
+                    "Nothing arrived on the truck (%(trucks)s), so there is nothing to receive on %(gate)s.\n"
+                    "If the goods did arrive, open the Trucks tab, click Check Again and enter the received quantity. "
+                    "Otherwise leave the Gate Entry open until they come.",
+                    trucks=', '.join(picking.sg_gate_truck_ids.mapped('name')), gate=picking.name))
+
     def action_sg_assign_lots(self):
         """The dialog that makes the missing lot numbers (header button, and Validate)"""
         for picking in self:
             picking._sg_apply_checked_trucks()  # the quantities the trucks brought, before they are shared
         moves = self.move_ids._sg_lines_without_lot().move_id
         if not moves:
+            self._sg_check_goods_arrived()
             raise UserError(self.env._("Every product tracked by lot has its lot number already."))
         wizard = self.env['sg.receipt.lot.wizard'].create({
             'picking_ids': [Command.set(self.ids)],
@@ -160,7 +172,11 @@ class StockPicking(models.Model):
             for move in drafts.move_ids.filtered(lambda m: m.uom_id.is_zero(m.quantity)):
                 move.quantity = move.product_uom_qty
         if self.move_ids._sg_lines_without_lot():
-            return self.action_sg_assign_lots()
+            for picking in self:
+                picking._sg_apply_checked_trucks()
+            self._sg_check_goods_arrived()
+            if self.move_ids._sg_lines_without_lot():  # none left when the trucks brought none of the product
+                return self.action_sg_assign_lots()
         return super().button_validate()
 
 
