@@ -11,6 +11,14 @@ class CrmLead(models.Model):
         for lead in self:
             lead.carton_estimation_count = len(lead.carton_estimation_ids)
 
+    def message_post(self, **kwargs):
+        """The estimation emailed to the customer (Send to Customer): logged on the estimation too"""
+        message = super().message_post(**kwargs)
+        estimation = self.env['carton.estimation'].browse(self.env.context.get('carton_estimation_sent_id')).exists()
+        if estimation and estimation.lead_id == self and not message.subtype_id.internal:
+            estimation._log_sent_email(message)
+        return message
+
     def action_open_carton_estimation(self):
         self.ensure_one()
         return {

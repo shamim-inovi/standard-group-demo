@@ -1,3 +1,6 @@
+from datetime import timedelta
+
+from odoo import fields
 from odoo.exceptions import UserError
 from odoo.fields import Command
 from odoo.tests import Form, TransactionCase, tagged
@@ -307,6 +310,79 @@ class TestCartonEstimation(TransactionCase):
         other.action_insert_product()
         self.assertEqual(lead.carton_estimation_count, 2)
         self.assertEqual(other.estimation_id.variant_id, other._find_variant())
+
+    def _sent_estimation(self):
+        """An estimation of a lead, its email composer opened by Send to Customer"""
+        lead = self.env['crm.lead'].create({'name': 'Boxes', 'type': 'opportunity', 'contact_name': 'Rahim Uddin',
+                                            'partner_name': 'Apex Foods', 'email_from': 'rahim@apexfoods.example.com'})
+        wizard = self._wizard((300, 200, 200), '3 Ply', '150', '100', quantity=2000, record=lead).save()
+        action = wizard.action_send_to_customer()
+        composer = self.env['mail.compose.message'].with_context(action['context']).browse(action['res_id'])
+        return lead, wizard.estimation_id, composer
+
+    def test_chatter_email_and_reply(self):
+        """Send to Customer: one email, from the lead, logged on the estimation too; the customer's
+        reply reaches the lead, not the estimation"""
+        lead, estimation, composer = self._sent_estimation()
+        before = estimation.message_ids
+        self.assertNotIn('emailed', str(before.mapped('body')), "nothing logged until the email is sent")
+        composer._action_send_mail()
+        message = lead.message_ids[:1]
+        log = estimation.message_ids - before
+        self.assertEqual(len(log), 1)
+        self.assertIn('rahim@apexfoods.example.com', log.body)
+        self.assertIn('Price per piece', log.body)
+        self.assertEqual(log.subject, message.subject)
+        self.assertTrue(log.subtype_id.internal, "a note")
+        self.assertFalse(log.notification_ids, "nobody emailed a second time")
+        self.assertEqual(message.notified_partner_ids, lead.partner_id)
+        self.assertEqual(log.attachment_ids.mapped('name'), message.attachment_ids.mapped('name'))
+        self.assertEqual(log.attachment_ids.res_model, 'carton.estimation')
+        self.assertEqual(message.attachment_ids.res_model, 'crm.lead', "the lead keeps its own")
+
+        # the customer replies to the email, as the mail server hands it over
+        logged = estimation.message_ids
+        self.env['mail.thread'].with_context(mail_channel_nolog=True).message_process(False, (
+            'From: Rahim Uddin <rahim@apexfoods.example.com>\r\n'
+            'To: %s\r\n'
+            'Subject: Re: %s\r\n'
+            'Message-ID: <reply-1@apexfoods.example.com>\r\n'
+            'In-Reply-To: %s\r\n'
+            'References: %s\r\n'
+            'Content-Type: text/plain; charset="utf-8"\r\n\r\n'
+            'We can pay 0.80 per carton\r\n') % (
+                message.reply_to or 'catchall@example.com', message.subject, message.message_id, message.message_id))
+        self.assertIn('We can pay 0.80', lead.message_ids[:1].body)
+        self.assertEqual(lead.message_ids[:1].author_id, lead.partner_id)
+        self.assertEqual(estimation.message_ids, logged, "the reply is on the lead only")
+
+        # another message of the lead is not logged on the estimation
+        lead.message_post(body='Thank you', subtype_xmlid='mail.mt_comment')
+        self.assertEqual(estimation.message_ids, logged)
+
+    def test_chatter_email_scheduled(self):
+        """Send Later: logged when the email leaves, not before"""
+        lead, estimation, composer = self._sent_estimation()
+        before = estimation.message_ids
+        composer.scheduled_date = fields.Datetime.now() + timedelta(days=1)
+        scheduled = composer._action_schedule_message()
+        self.assertEqual(estimation.message_ids, before)
+        scheduled._post_message()
+        self.assertIn('Price per piece', lead.message_ids[:1].body)
+        self.assertIn('Price per piece', (estimation.message_ids - before).body)
+
+    def test_chatter_offers(self):
+        """Each customer's offer saved is logged on the estimation, and on its lead as before"""
+        lead, estimation, _composer = self._sent_estimation()
+        cost = estimation.unit_cost
+        for factor, note in ((1.1, 'By email'), (1.2, 'On the phone')):
+            before, lead_before = estimation.message_ids, lead.message_ids
+            self.env['carton.estimation.offer.wizard'].create({
+                'estimation_id': estimation.id, 'offer_price': round(cost * factor, 2), 'note': note}).action_apply()
+            self.assertIn(note, (estimation.message_ids - before).body)
+            self.assertIn('%.2f' % round(cost * factor, 2), (estimation.message_ids - before).body)
+            self.assertIn(note, (lead.message_ids - lead_before).body)
+        self.assertIn('<chatter', self.env['carton.estimation'].get_view(view_type='form')['arch'])
 
     def test_lead_stage(self):
         """A saved estimation moves its lead to the estimation stage, never back"""

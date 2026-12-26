@@ -118,6 +118,7 @@
                     <separator string="Reel Widths: the least scrap first" invisible="not deckle_comparison"/>
                     <field name="deckle_comparison" nolabel="1" invisible="not deckle_comparison"/>
                 </sheet>
+                <chatter/>
             </form>
         </field>
     </record>

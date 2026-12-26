@@ -1,3 +1,5 @@
+from markupsafe import Markup
+
 from odoo import api, fields, models
 from odoo.exceptions import UserError
 from odoo.tools import format_amount
@@ -16,6 +18,7 @@ class CartonEstimation(models.Model):
     """A carton estimation kept for the sales team (the Estimation's inputs and results); the
     customer gets only its summary (price, weight, drawing) by email from the lead"""
     _name = 'carton.estimation'
+    _inherit = ['mail.thread', 'mail.activity.mixin']
     _description = "Carton Estimation"
     _order = 'id desc'
 
@@ -265,7 +268,25 @@ class CartonEstimation(models.Model):
             'views': [(False, 'form')],
             'res_id': composer.id,
             'target': 'new',
+            # once sent from the lead (now or scheduled), logged here (crm.lead message_post)
+            'context': {'carton_estimation_sent_id': self.id},
         }
+
+    def _log_sent_email(self, message):
+        """Keep the email sent from the lead in this estimation's chatter too: a note, so nobody is
+        emailed again and the customer's reply (to the lead's message) goes to the lead"""
+        self.ensure_one()
+        recipients = ', '.join(message.partner_ids.mapped(lambda p: p.email_formatted or p.name))
+        title = (self.env._("Estimation emailed to %s", recipients) if recipients
+                 else self.env._("Estimation emailed from the lead"))
+        self.message_post(
+            body=Markup('<p>%s</p>%s') % (title, message.body or ''),
+            subject=message.subject,
+            author_id=message.author_id.id,
+            subtype_xmlid='mail.mt_note',
+            attachment_ids=[attachment.copy({'res_model': self._name, 'res_id': self.id}).id
+                            for attachment in message.sudo().attachment_ids],
+        )
 
     # the quotation, from the saved estimation
 

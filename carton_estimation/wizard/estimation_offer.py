@@ -2,7 +2,7 @@ from markupsafe import Markup
 
 from odoo import api, fields, models
 from odoo.exceptions import UserError
-from odoo.tools import format_amount
+from odoo.tools import format_amount, format_date
 
 
 class CartonEstimationOfferWizard(models.TransientModel):
@@ -56,7 +56,19 @@ class CartonEstimationOfferWizard(models.TransientModel):
             if self.note:
                 body += ' ' + self.note
             estimation.lead_id.message_post(body=Markup('%s') % body)
+        self._log_offer()
         return {'type': 'ir.actions.act_window_close'}
+
+    def _log_offer(self):
+        """The offer in the estimation's chatter"""
+        self.ensure_one()
+        body = self.env._(
+            "Customer's offer of %(date)s: %(offer)s per carton (our price %(ours)s, markup %(markup)s %%).",
+            date=format_date(self.env, self.offer_date), offer=format_amount(self.env, self.offer_price, self.currency_id),
+            ours=format_amount(self.env, self.our_price, self.currency_id), markup='%.1f' % self.offer_markup)
+        if self.note:
+            body += ' ' + self.note
+        self.estimation_id.message_post(body=body)
 
 
 class CartonEstimationQuoteWizard(models.TransientModel):

@@ -59,6 +59,9 @@ The **Estimation** button on a quotation (draft or sent) or a lead / opportunity
   weight and the drawing (in the body and attached). Never the cost, the markup or the breakdown.
   The prices in the sale currency (USD for deemed export). Body:
   `views/carton_estimation_mail.xml`, editable in the composer before sending.
+- **Chatter** on the saved estimation: the email of Send to Customer, once it is sent, and each
+  customer's offer are logged there as notes. The email itself stays the lead's, so the customer's
+  reply reaches the lead.
 
 ## The formula (as Odoo's "Compute Price from BoM")
 
