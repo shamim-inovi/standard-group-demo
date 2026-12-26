@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- The result of a shortage claim: the lost stock value, the settled amount, the net loss (BDT),
+         with the stock move and the credit note (models/sg_claim_result.py) -->
+    <record id="view_supplier_claim_form_result" model="ir.ui.view">
+        <field name="name">purchase.supplier.claim.form.result</field>
+        <field name="model">purchase.supplier.claim</field>
+        <field name="inherit_id" ref="standardmh_purchase_claim.view_supplier_claim_form"/>
+        <field name="arch" type="xml">
+            <div name="button_box" position="inside">
+                <field name="sg_loss_move_ids" invisible="1"/>
+                <button name="action_sg_view_loss_moves" type="object" class="oe_stat_button" icon="inventory_2"
+                        invisible="not sg_loss_move_ids" groups="stock.group_stock_user">
+                    <div class="o_stat_info"><span class="o_stat_text">Missing Goods</span></div>
+                </button>
+                <button name="action_sg_view_credit_note" type="object" class="oe_stat_button" icon="article"
+                        invisible="not credit_note_id" groups="purchase.group_purchase_user,account.group_account_readonly">
+                    <div class="o_stat_info"><span class="o_stat_text">Credit Note</span></div>
+                </button>
+            </div>
+            <notebook position="before">
+                <group name="sg_result" string="Loss and Recovery" invisible="claim_type != 'shortage' or not sg_loss_move_ids">
+                    <group>
+                        <field name="company_currency_id" invisible="1"/>
+                        <field name="sg_loss_value"/>
+                        <field name="sg_settled_value"/>
+                        <field name="sg_net_loss" class="fw-bold"/>
+                    </group>
+                    <group>
+                        <field name="sg_credit_note_state" invisible="1"/>
+                        <div colspan="2" class="text-warning" invisible="sg_credit_note_state != 'draft'">
+                            The credit note is a draft: confirm it to book the settled amount.
+                        </div>
+                    </group>
+                </group>
+            </notebook>
+        </field>
+    </record>
+</odoo>

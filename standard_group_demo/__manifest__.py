@@ -8,7 +8,7 @@ Odoo.sh production build.
     """,
     'author': "Shamim Hossen",
     'category': 'Hidden',
-    'version': '20.0.2.90.0',
+    'version': '20.0.2.91.0',
     'license': 'LGPL-3',
     'depends': [
         'contacts',
@@ -53,6 +53,8 @@ Odoo.sh production build.
         # one account for those goods and the supplier's credit note for them (a setting)
         'data/pkg_shortage_account_data.xml',
         'views/sg_shortage_account_views.xml',
+        # the shortage claim's result: lost stock value, settled amount, net loss (BDT), links
+        'views/sg_claim_result_views.xml',
         # quality checks at WH/Quality Control: reels (condition, moisture, GSM, deckle, strength), consumables
         'data/pkg_quality_data.xml',
         # quality checks list: Actions > Pass, several checks at once
