@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Settings > Purchase > Supplier Claims: the account of the missing goods and their credit notes -->
+    <record id="res_config_settings_view_form_shortage_account" model="ir.ui.view">
+        <field name="name">res.config.settings.form.shortage.account</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="standardmh_purchase_claim.res_config_settings_view_form_claim"/>
+        <field name="arch" type="xml">
+            <setting id="supplier_claim_tolerance" position="after">
+                <setting id="sg_shortage_account" string="Import Shortage and Claims Account" company_dependent="1"
+                         help="The value of goods missing on an import (debit) and the supplier's credit note for them (credit). Entries already booked stay on their account">
+                    <field name="sg_shortage_account_id" options="{'no_create': True}"/>
+                </setting>
+            </setting>
+        </field>
+    </record>
+</odoo>

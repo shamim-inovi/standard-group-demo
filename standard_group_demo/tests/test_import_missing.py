@@ -5,10 +5,7 @@ from .common import customs_documents
 from .test_shipment import ShipmentCommon
 
 
-@tagged('post_install', '-at_install')
-class TestImportMissing(ShipmentCommon):
-    """Goods that did not come, on an import step closed without backorder: off the road, out of
-    the stock value"""
+class ImportMissingCommon(ShipmentCommon):
 
     @classmethod
     def setUpClass(cls):
@@ -53,6 +50,12 @@ class TestImportMissing(ShipmentCommon):
     def _scraps(self, picking):
         return self.env['stock.move'].search([('picking_id', '=', picking.id), ('is_scrap', '=', True)])
 
+
+@tagged('post_install', '-at_install')
+class TestImportMissing(ImportMissingCommon):
+    """Goods that did not come, on an import step closed without backorder: off the road, out of
+    the stock value"""
+
     def test_gate_without_backorder(self):
         """200 short: out of the road and of the stock value, the claim as before"""
         gate = self._at_gate()
@@ -65,7 +68,7 @@ class TestImportMissing(ShipmentCommon):
         scrap = self._scraps(gate)
         self.assertRecordValues(scrap, [{'state': 'done', 'quantity': 200, 'location_id': self.road.id,
                                          'location_dest_id': self.missing.id, 'origin': gate.name}])
-        self.assertFalse(scrap.account_move_id, "no Loss Account: booked by the closing entry")
+        self.assertFalse(scrap.account_move_id, "valued at the closing: no entry before it")
         self.assertNotIn(scrap, gate.move_ids, "apart from what the gate received")
         self.assertIn('did not arrive', ' '.join(gate.message_ids.mapped('body')))
         self.assertTrue(gate.claim_shortage_offered)

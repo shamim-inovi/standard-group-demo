@@ -14,3 +14,4 @@ from . import sg_shipment
 from . import sg_transport
 from . import sg_release_truck
 from . import sg_import_missing
+from . import sg_shortage_account

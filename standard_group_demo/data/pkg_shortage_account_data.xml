@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- The goods missing on an import (debit) and the supplier's credit note for them (credit) on
+         one account, "Import Shortage and Claims" (models/sg_shortage_account.py): the Loss Account of
+         Import / Missing Goods and this product's expense account. noupdate: the accountant's choice,
+         and the product is on posted credit notes -->
+    <data noupdate="1">
+        <record id="pkg_product_shortage_claim" model="product.template">
+            <field name="name">Import Shortage Claim</field>
+            <field name="default_code">CLAIM-SHORTAGE</field>
+            <field name="type">service</field>
+            <field name="sale_ok" eval="False"/>
+            <field name="purchase_ok" eval="False"/>
+            <field name="taxes_id" eval="[Command.clear()]"/>
+            <field name="supplier_taxes_id" eval="[Command.clear()]"/>
+            <field name="description">The supplier's credit note for goods missing on an import. Its expense account is the Loss Account of Import / Missing Goods (Settings > Purchase > Supplier Claims).</field>
+        </record>
+        <!-- install only; migration 20.0.2.90.0 for the existing databases -->
+        <function model="res.company" name="_sg_setup_shortage_account" eval="[[ref('base.main_company')]]"/>
+    </data>
+</odoo>

@@ -59,3 +59,9 @@ managers settle, stock users read; a portal user sees its own company's claims o
   move of its receipt chain into an internal location (an import's port yard or customs, the gate
   into WH/Input, a local receipt). Before (an import still on the ship), it is hidden and refused
   on the server. Test: `test_create_claim_after_receipt_only`.
+
+## 20.0.1.3.0
+
+- `purchase.supplier.claim._credit_note_line_vals(line)`: the hook that gives a credit note line its
+  account (by default the claimed product's expense account), or a product with its own account.
+  `standard_group_demo` gives the account of the goods missing on an import there.

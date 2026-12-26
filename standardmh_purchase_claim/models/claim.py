@@ -237,9 +237,16 @@ class PurchaseSupplierClaim(models.Model):
     def action_draft(self):
         self.filtered(lambda c: c.state == 'cancelled').state = 'draft'
 
+    def _credit_note_line_vals(self, line):
+        """The account a claim line is credited to: the one its product is expensed to. The hook to
+        give another account (or a product and its account) per type of claim"""
+        self.ensure_one()
+        accounts = line.product_id.product_tmpl_id.with_company(self.company_id)._get_product_accounts()
+        return {'account_id': (accounts.get('expense') or accounts.get('stock_input')).id}
+
     def _settle_credit_note(self, amount):
-        """A vendor credit note for the settled amount, on the account the PO line's product is
-        expensed to, linked to the PO's bill"""
+        """A vendor credit note for the settled amount, on the accounts of `_credit_note_line_vals`,
+        linked to the PO's bill"""
         self.ensure_one()
         order = self.purchase_id
         bill = order.invoice_ids.filtered(lambda m: m.move_type == 'in_invoice' and m.state == 'posted')[:1]
@@ -247,13 +254,12 @@ class PurchaseSupplierClaim(models.Model):
         total = sum(lines.mapped('net_amount')) or 0.0
         invoice_lines = []
         for line in lines:
-            accounts = line.product_id.product_tmpl_id.with_company(self.company_id)._get_product_accounts()
             share = line.net_amount / total if total else 1.0 / len(lines)
             invoice_lines.append(Command.create({
+                **self._credit_note_line_vals(line),
                 'name': self.env._("Claim %(claim)s: %(product)s%(lot)s", claim=self.name,
                                    product=line.product_id.display_name,
                                    lot=' (%s)' % line.lot_id.name if line.lot_id else ''),
-                'account_id': (accounts.get('expense') or accounts.get('stock_input')).id,
                 'quantity': 1,
                 'price_unit': self.currency_id.round(amount * share),
                 'tax_ids': [Command.clear()],
