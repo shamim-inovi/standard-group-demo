@@ -111,6 +111,20 @@ customer's. For a deemed export:
    last invoice; the documents wait until it is posted, then go again with it. The **maturity date** comes from the payment term: the acceptance date for an LC
    at sight, else its tenor from the acceptance date or the last delivery date.
 
+### Export LC (Sales > Orders > Export LCs, `sale.export.lc`)
+
+One record per LC, for one order (its own PI) or several (a Master PI); an order has one LC
+(`sale.order.export_lc_id`). It is **opened before the LC arrives**, without a number, with the PI,
+the Master PI or the confirmation of a deemed export order, and deleted when no order needs it any
+more and nothing is in it. *Record Back-to-Back LC* fills it: number, date, type and tenor, value,
+banks, expiry, tolerance, the LC copy and its amendments.
+
+- The orders of a Master PI share one LC: their waiting records are merged (files and chatter
+  kept); two different LC numbers are refused. The same number recorded for another order of the
+  buyer adds that order to the LC.
+- Filters: *Delivered, LC Not Received*, *LC Not Received*, expiry (30 days, expired, by month);
+  search by buyer, order, Master PI, bank. No LC never blocks a delivery.
+
 ### Delivery Challan and Packing List
 
 Print menu of a delivery (`stock.picking`): **Delivery Challan (BD)** and **Packing List (BD)**,

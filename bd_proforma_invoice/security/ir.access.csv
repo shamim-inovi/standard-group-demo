@@ -10,3 +10,9 @@ sale_order_pi_version_company_rule,sale.order.pi.version multi-company,sale.orde
 access_sale_pi_send_wizard_user,sale.pi.send.wizard user,sale.pi.send.wizard,sales_team.group_sale_salesman,crud,
 access_sale_export_stage_wizard_user,sale.export.stage.wizard user,sale.export.stage.wizard,sales_team.group_sale_salesman,crud,
 access_sale_export_stage_wizard_line_user,sale.export.stage.wizard.line user,sale.export.stage.wizard.line,sales_team.group_sale_salesman,crud,
+access_sale_export_lc_user,sale.export.lc user,sale.export.lc,sales_team.group_sale_salesman,cru,
+access_sale_export_lc_manager,sale.export.lc manager,sale.export.lc,sales_team.group_sale_manager,crud,
+access_sale_export_lc_account,sale.export.lc accounting,sale.export.lc,account.group_account_readonly,r,
+access_sale_export_lc_invoice,sale.export.lc invoicing,sale.export.lc,account.group_account_invoice,r,
+access_sale_export_lc_stock,sale.export.lc stock,sale.export.lc,stock.group_stock_user,r,
+sale_export_lc_company_rule,sale.export.lc multi-company,sale.export.lc,,crud,"[('company_id', 'in', company_ids + [False])]"

@@ -15,7 +15,7 @@ buyer's acceptance (or an amendment), its maturity date from the LC tenor, until
     """,
     'author': "Shamim Hossen",
     'category': 'Sales/Sales',
-    'version': '20.0.1.15.0',
+    'version': '20.0.1.16.0',
     'license': 'LGPL-3',
     'depends': [
         'sale',
@@ -42,6 +42,7 @@ buyer's acceptance (or an amendment), its maturity date from the LC tenor, until
         'wizard/btb_lc_wizard_views.xml',
         'wizard/export_stage_wizard_views.xml',
         'views/master_pi_views.xml',
+        'views/export_lc_views.xml',
         'views/pi_version_views.xml',
     ],
     'assets': {

@@ -1,0 +1,155 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="sale_export_lc_view_list" model="ir.ui.view">
+        <field name="name">sale.export.lc.list</field>
+        <field name="model">sale.export.lc</field>
+        <field name="arch" type="xml">
+            <!-- not created here: opened with the PI or the confirmation of its orders -->
+            <list string="Export LCs" create="0">
+                <field name="lc_received" column_invisible="1"/>
+                <field name="goods_delivered" column_invisible="1"/>
+                <field name="display_name" string="LC Number" decoration-muted="not lc_received"
+                       decoration-danger="not lc_received and goods_delivered"/>
+                <field name="partner_id"/>
+                <field name="master_pi_id" optional="show"/>
+                <field name="order_names" optional="show"/>
+                <field name="lc_type" optional="show"/>
+                <field name="lc_date" optional="show"/>
+                <field name="expiry_date" optional="show"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="amount" optional="show"/>
+                <field name="amount_total" optional="hide"/>
+                <field name="opening_bank_id" optional="hide"/>
+                <field name="advising_bank_id" optional="hide"/>
+                <field name="tolerance" optional="hide"/>
+                <field name="user_id" optional="hide" widget="many2one_avatar_user"/>
+                <field name="activity_ids" widget="list_activity" optional="show"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="sale_export_lc_view_form" model="ir.ui.view">
+        <field name="name">sale.export.lc.form</field>
+        <field name="model">sale.export.lc</field>
+        <field name="arch" type="xml">
+            <form string="Export LC" create="0">
+                <header>
+                    <button name="action_record_lc" type="object" string="Record Back-to-Back LC" class="btn-primary"
+                            invisible="lc_received or not order_ids"
+                            help="The LC arrived: its number, date, value, bank, expiry and copy"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_orders" type="object" class="oe_stat_button" icon="shopping_cart">
+                            <field name="order_count" widget="statinfo" string="Sales Orders"/>
+                        </button>
+                    </div>
+                    <div class="oe_title">
+                        <span class="text-muted">Export LC</span>
+                        <h1><field name="display_name" readonly="1"/></h1>
+                    </div>
+                    <div class="alert alert-warning" role="alert" name="lc_not_received"
+                         invisible="lc_received or not goods_delivered">
+                        Goods are delivered, but the LC is not received yet.
+                    </div>
+                    <group>
+                        <group string="Letter of Credit" name="lc">
+                            <field name="lc_received" invisible="1"/>
+                            <field name="goods_delivered" invisible="1"/>
+                            <field name="company_partner_id" invisible="1"/>
+                            <field name="currency_id" invisible="1"/>
+                            <field name="lc_number"/>
+                            <field name="lc_date"/>
+                            <field name="lc_type"/>
+                            <field name="tenor_days" invisible="lc_type != 'usance'"/>
+                            <field name="tenor_basis" invisible="lc_type != 'usance'"/>
+                            <field name="amount"/>
+                            <field name="amount_total"/>
+                            <field name="expiry_date"/>
+                            <field name="tolerance"/>
+                            <field name="lc_file" filename="lc_filename"/>
+                            <field name="lc_filename" invisible="1"/>
+                        </group>
+                        <group string="Buyer and Banks" name="parties">
+                            <field name="partner_id"/>
+                            <field name="master_pi_id" invisible="not master_pi_id"/>
+                            <field name="opening_bank_id" context="{'default_partner_id': partner_id}"/>
+                            <field name="advising_bank_id" context="{'default_partner_id': company_partner_id}"/>
+                            <field name="user_id" widget="many2one_avatar_user"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Sales Orders" name="orders">
+                            <field name="order_ids">
+                                <list create="0" delete="0" editable="bottom">
+                                    <field name="name" readonly="1"/>
+                                    <field name="client_order_ref" string="Customer PO No" readonly="1" optional="show"/>
+                                    <field name="customer_po_file" filename="customer_po_filename" widget="binary"/>
+                                    <field name="customer_po_filename" column_invisible="1"/>
+                                    <field name="delivery_progress" readonly="1" optional="show"/>
+                                    <field name="invoice_progress" readonly="1" optional="show"/>
+                                    <field name="currency_id" column_invisible="1"/>
+                                    <field name="amount_total" readonly="1" optional="show"/>
+                                    <field name="state" widget="badge" readonly="1"/>
+                                    <button name="action_leave_export_lc" type="object" icon="link_off"
+                                            title="Take the order out of this LC" column_invisible="parent.order_count &lt; 2 or parent.master_pi_id"
+                                            confirm="Take this order out of the LC? It then waits for its own LC."/>
+                                </list>
+                            </field>
+                            <div class="text-muted">
+                                To add an order: select it with one of these in the orders list, then
+                                Actions &gt; Record Back-to-Back LC (or Create Master PI).
+                            </div>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="sale_export_lc_view_search" model="ir.ui.view">
+        <field name="name">sale.export.lc.search</field>
+        <field name="model">sale.export.lc</field>
+        <field name="arch" type="xml">
+            <search string="Export LCs">
+                <field name="lc_number"/>
+                <field name="partner_id" string="Buyer" operator="child_of"/>
+                <field name="order_ids" string="Sales Order"/>
+                <field name="master_pi_id"/>
+                <field name="opening_bank_id"/>
+                <filter name="delivered_no_lc" string="Delivered, LC Not Received"
+                        domain="[('lc_received', '=', False), ('goods_delivered', '=', True)]"/>
+                <filter name="not_received" string="LC Not Received" domain="[('lc_received', '=', False)]"/>
+                <separator/>
+                <filter name="expires_soon" string="Expires in 30 Days"
+                        domain="[('expiry_date', '&gt;=', 'today'), ('expiry_date', '&lt;=', 'today +30d')]"/>
+                <filter name="expired" string="Expired" domain="[('expiry_date', '&lt;', 'today')]"/>
+                <filter name="expiry_date" string="Expiry Date" date="expiry_date"/>
+                <separator/>
+                <filter name="activities_overdue" string="Late Activities" invisible="1"
+                        domain="[('my_activity_date_deadline', '&lt;', 'today')]"/>
+                <group>
+                    <filter name="group_partner" string="Buyer" context="{'group_by': 'partner_id'}"/>
+                    <filter name="group_expiry" string="Expiry Date" context="{'group_by': 'expiry_date:month'}"/>
+                    <filter name="group_bank" string="Opening Bank" context="{'group_by': 'opening_bank_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_sale_export_lc" model="ir.actions.act_window">
+        <field name="name">Export LCs</field>
+        <field name="res_model">sale.export.lc</field>
+        <field name="view_mode">list,form,activity</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No export LC yet</p>
+            <p>One is opened with the PI, the Master PI or the confirmation of a deemed export order, and waits for the LC.</p>
+        </field>
+    </record>
+
+    <menuitem id="menu_sale_export_lc" name="Export LCs" parent="sale.sale_order_menu"
+              action="action_sale_export_lc" sequence="26"/>
+</odoo>
