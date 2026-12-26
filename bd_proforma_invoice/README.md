@@ -17,8 +17,9 @@ Depends on `sale` and `stock_delivery`. `stock_delivery` provides the product's 
 
 - **Generate PI** gives the number and issues **version 1**: the PDF is kept
   (`sale.order.pi.version`, its attachment) and downloaded. **Generate PI** again
-  issues v2, v3... (same PI number, "Version: v2" printed) only when what the PI shows changed
-  (lines, amounts, terms, references, banks: a fingerprint kept on the version); nothing changed,
+  issues v2, v3... (same PI number, "Version: v2" printed) only when anything printed on the PI
+  changed (20.0.1.15.0: a fingerprint of the printed texts and logo, kept on the version, so the
+  company's, banks', customer's and products' details count too); nothing changed,
   the latest version is printed again. The **PI Versions** smart button lists
   them, with their total, who issued them, a "What Changed" note and their PDF.
 - **Send PI**: choose the version (the latest by default, a warning for an older one), then the

@@ -351,3 +351,99 @@ class TestProformaInvoice(ProformaCommon):
         message = order.message_ids.filtered(lambda m: m.attachment_ids)[:1]
         self.assertEqual(message.attachment_ids.raw.content, first.attachment_id.raw.content)
         self.assertEqual(first.attachment_id.res_model, 'sale.order.pi.version', "the version keeps its PDF")
+
+    def test_pi_version_printed_details(self):
+        """A new version for a change of anything the PI prints, also outside the order (company,
+        banks, customer, product, terms); none for what it does not print"""
+        contact = self.env['res.partner'].create({'name': 'Unit 2', 'parent_id': self.customer.id, 'type': 'delivery',
+                                                  'street': 'Plot 1', 'country_id': self.bd.id})
+        buyer = self.env['res.partner'].create({'name': 'H&M Hennes'})
+        order = self._order(partner_shipping_id=contact.id, end_buyer_id=buyer.id, note='<p>Pack in bundles</p>',
+                            commitment_date='2027-01-15 06:00:00')
+        self.company.partner_id.write({'street': 'Road 1', 'city': 'Dhaka', 'phone': '+880 2 111'})
+        order.action_generate_pi()
+        logo = ('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==')
+        printed = [
+            (self.company, {'name': 'Standard Cartons PLC'}),
+            (self.company, {'vat': '000123456-0199'}),
+            (self.company, {'bd_bond_license': '999/CUS/SBW/2026'}),
+            (self.company, {'bd_erc': 'RA-7777777'}),
+            (self.company, {'factory_address': 'Plot 9, Gazipur'}),
+            (self.company, {'street': 'Road 2'}),
+            (self.company, {'phone': '+880 2 222'}),
+            (self.company, {'logo': logo}),
+            (self.company_bank, {'bank_bic': 'BRAKBDDHXXX'}),
+            (self.company_bank, {'bank_name': 'BRAC Bank Limited'}),
+            (self.company_bank, {'branch_name': 'Banani Branch'}),
+            (self.company_bank, {'routing_number': '060261999'}),
+            (self.company_bank, {'account_number': '1501202345678999'}),
+            (self.company_bank, {'city': 'Chattogram'}),
+            (self.customer_bank, {'bank_bic': 'DBBLBDDHXXX'}),
+            (self.customer_bank, {'branch_name': 'Uttara Branch'}),
+            (self.customer, {'name': 'Apex Garments PLC'}),
+            (self.customer, {'street': 'House 5'}),
+            (self.customer, {'vat': '000987654-0299'}),
+            (self.customer, {'bd_bond_license': '777/CUS/SBW/2026'}),
+            (contact, {'street': 'Plot 2'}),
+            (buyer, {'name': 'H&M Group'}),
+            (self.carton, {'hs_code': '4819.10.00'}),
+            (self.carton.product_tmpl_id, {'name': 'Export Carton 5 Ply'}),
+            (self.carton.uom_id, {'name': 'Pcs'}),
+            (self.term, {'lc_tenor_days': 90}),
+            (self.docs[0], {'name': 'Signed Delivery Challan'}),
+            (order.order_line, {'price_unit': 0.86}),
+            (order.order_line, {'name': 'Printed two colours'}),
+            (order, {'note': '<p>Pack in bundles of 25</p>'}),
+            (order, {'lc_tolerance': 5}),
+        ]
+        for record, vals in printed:
+            version = order._latest_pi_version()
+            record.write(vals)
+            self.env.invalidate_all()  # as another click: Odoo caches the address in a transaction
+            order.action_generate_pi()
+            latest = order._latest_pi_version()
+            self.assertEqual(latest.version, version.version + 1, "%s: %s" % (record, list(vals)))
+            order.action_generate_pi()
+            self.assertEqual(order._latest_pi_version(), latest, "again, nothing changed since")
+        # not printed: no new version
+        latest = order._latest_pi_version()
+        for record, vals in [
+            (self.carton, {'standard_price': 0.5}),
+            (self.carton, {'weight': 0.4}),
+            (self.company_bank, {'note': 'Ask for Mr Karim'} if 'note' in self.company_bank._fields else {'sequence': 7}),
+            (self.customer, {'comment': 'Pays on time'}),
+            (order, {'btb_lc_number': 'BTB-1'}),
+        ]:
+            record.write(vals)
+            order.action_generate_pi()
+            self.assertEqual(order._latest_pi_version(), latest, "%s: %s" % (record, list(vals)))
+
+    def test_pi_old_versions_kept(self):
+        """The versions issued stay as they were: values and PDF, whatever changes later"""
+        order = self._order()
+        order.action_generate_pi()
+        first = order.pi_version_ids
+        report = self.env.ref('bd_proforma_invoice.action_report_pi_version')
+        stored = ['pi_number', 'version', 'pi_date', 'currency_id', 'amount_total', 'note', 'content_hash', 'attachment_id',
+                  'create_uid', 'create_date']
+        values, content = first.read(stored), first.attachment_id.raw.content
+        self.assertIn(b'BRAKBDDH', content)
+        self.company.name = 'Standard Cartons PLC'
+        self.company_bank.bank_bic = 'NEWSWIFT'
+        self.carton.hs_code = '4819.10.00'
+        order.order_line.product_uom_qty = 5
+        self.assertEqual(report.retrieve_attachment(first).raw.content, content)
+        order.action_generate_pi()
+        second = order._latest_pi_version()
+        self.assertEqual(second.version, 2)
+        for text in (b'Standard Cartons PLC', b'NEWSWIFT', b'4819.10.00'):
+            self.assertIn(text, second.attachment_id.raw.content)
+            self.assertNotIn(text, first.attachment_id.raw.content)
+        first.invalidate_recordset()
+        self.assertEqual(first.read(stored), values)
+        self.assertEqual(first.attachment_id.raw.content, content)
+        self.assertEqual(report.retrieve_attachment(first), first.attachment_id, "downloaded as issued")
+        wizard = self.env['sale.pi.send.wizard'].with_context(order.action_send_pi()['context']).create({})
+        wizard.version_id = first
+        composer = self.env['mail.compose.message'].browse(wizard.action_continue()['res_id'])
+        self.assertEqual(composer.attachment_ids.raw.content, content, "emailed as issued")

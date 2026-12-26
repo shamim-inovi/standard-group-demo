@@ -1,6 +1,8 @@
 import hashlib
 import json
 
+from lxml import html
+
 from odoo import api, fields, models
 from odoo.exceptions import UserError
 from odoo.tools import format_date
@@ -109,24 +111,16 @@ class SaleOrder(models.Model):
         return self._pi_download_action()
 
     def _pi_fingerprint(self):
-        """A hash of what the PI shows: header, lines, terms, amounts, banks, buyer, date"""
+        """A hash of what the PI prints: every text and picture of the report as it is now (company,
+        customer, banks, lines, HS codes, amounts, terms...), without the version number and the
+        layout"""
         self.ensure_one()
-        lines = [(
-            line.display_type or '', line.name or '', line.product_id.id, line.hs_code or '',
-            line.product_uom_id.id, line.product_uom_qty, line.price_reduce_taxexcl, line.price_subtotal,
-        ) for group in self._get_pi_line_groups() for line in group[1]]
-        data = {
-            'header': self._get_pi_header(),
-            'lines': lines,
-            'terms': self._get_pi_terms(),
-            'amounts': [self.amount_untaxed, self.amount_tax, self.amount_total],
-            'currency': self.currency_id.id,
-            'partner': [self.partner_id.id, self.partner_id.commercial_partner_id.id],
-            'banks': [self.lc_advising_bank_id.id, self.lc_opening_bank_id.id],
-            'pi': [self.pi_number, str(self.pi_date)],
-            'note': str(self.note or ''),
-        }
-        return hashlib.sha256(json.dumps(data, sort_keys=True, default=str).encode()).hexdigest()
+        content = self.env['ir.actions.report'].with_context(pi_version=False)._render_qweb_html(
+            'bd_proforma_invoice.action_report_proforma_invoice_bd', self.ids)[0]
+        body = html.fromstring(content, parser=html.HTMLParser(encoding='utf-8')).find('body')
+        printed = [text for node in body.xpath('.//text()[not(ancestor::style or ancestor::script)] | .//img/@src')
+                   if (text := ' '.join(node.split()))]
+        return hashlib.sha256(json.dumps(printed).encode()).hexdigest()
 
     def _pi_changed(self):
         """No PI issued yet, or the PI now differs from its latest version"""
