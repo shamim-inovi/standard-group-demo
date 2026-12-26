@@ -10,4 +10,29 @@
         <field name="state">code</field>
         <field name="code">action = records.action_sg_pass_selected()</field>
     </record>
+
+    <!-- the measure of several selected checks at once (the other columns read-only:
+         models/quality_check.py), then Pass Selected -->
+    <record id="quality_check_view_tree_sg_measure" model="ir.ui.view">
+        <field name="name">quality.check.view.list.sg.measure</field>
+        <field name="model">quality.check</field>
+        <field name="inherit_id" ref="quality_control.quality_check_view_tree"/>
+        <field name="arch" type="xml">
+            <xpath expr="//list" position="attributes">
+                <attribute name="multi_edit">1</attribute>
+            </xpath>
+            <xpath expr="//list/field[1]" position="before">
+                <header>
+                    <button name="action_sg_pass_selected" type="object" string="Pass Selected" class="btn-primary"
+                            groups="quality.group_quality_user"
+                            confirm="Pass the selected checks? A measure outside its limits fails its check, and the whole reel goes to WH/Rejected. A check without its measured value stays to do."/>
+                </header>
+            </xpath>
+            <field name="quality_state" position="before">
+                <field name="test_type" column_invisible="1"/>
+                <field name="measure" optional="show" invisible="test_type != 'measure'"
+                       readonly="test_type != 'measure' or quality_state != 'none'"/>
+            </field>
+        </field>
+    </record>
 </odoo>
