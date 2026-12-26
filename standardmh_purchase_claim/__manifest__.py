@@ -1,6 +1,6 @@
 {
     'name': 'Supplier Claims (Shortage, Damage, Quality)',
-    'version': '20.0.1.3.0',
+    'version': '20.0.1.4.0',
     'summary': 'Claims to suppliers above a tolerance: from a receipt shortage, a failed quality check or by hand',
     'description': """
 Supplier claims (CLM/YYYY/####) for a deemed exporter's purchases:
@@ -10,7 +10,7 @@ Supplier claims (CLM/YYYY/####) for a deemed exporter's purchases:
 - claims from a receipt closed short (no backorder), a failed quality check on a lot (its failure
   location), or by hand from the PO; one open claim per lot;
 - submitted to the supplier (PDF by email, the PO's portal page), the supplier accepts, rejects or
-  proposes an amount on the portal (or the buyer records the reply);
+  proposes an amount on the portal, once (or the buyer records the reply);
 - settled by a vendor credit note, a replacement RFQ, or rejected; rejected goods returned to the
   supplier as a real vendor return;
 - claim count and claim % of purchases per supplier.

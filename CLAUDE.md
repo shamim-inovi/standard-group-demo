@@ -110,6 +110,9 @@ An Odoo 20 Enterprise demo for **Standard Group**, a Bangladesh corrugated carto
   `views/portal_purchase_status_views.xml`): order, PI, import LC, delivery, payment, claims;
   amber = Action needed. Its sections as cards (20.0.2.68.0, `static/src/scss/portal_purchase.scss`,
   this page only, not a website theme). Bond 20.0.1.4.1: a return gives back only what was deducted.
+  Claim 20.0.1.4.0: on the portal the supplier replies once, with buttons (Accept in one click, Reject
+  with a reason, Propose with an amount); then its reply is the status and the server refuses another.
+  The buyer corrects it with Record Reply, or gets a new reply by Cancel, Reset to Draft, Submit.
 - Lot numbers per variant (standard_group_demo 20.0.2.46.0, `models/product.py`): `lot_code` on
   products (KPR, STA, INK, WIR) and attribute values (Liner L, Fluting F); `product.product.
   lot_sequence_id` stored per variant (prefix KPR-L-150-42-, padding 5), so Generate Lots fills it.

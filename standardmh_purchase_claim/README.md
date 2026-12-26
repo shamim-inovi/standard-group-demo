@@ -38,8 +38,9 @@ quotation list, so the managers see it before they accept.
 ## Flow
 
 Draft > **Submit to Supplier** (PDF by email, the claim on the PO's portal page and its own page
-`/my/claims/<id>`) > the supplier **Accepts, Rejects or Proposes** an amount there, with a comment
-and files (or the buyer **Records the Reply**); the buyer is emailed > **Settle** (purchase
+`/my/claims/<id>`) > the supplier **Accepts** (one click), **Rejects** (with a reason) or **Proposes**
+an amount there, once: the page then shows the reply as the status, and the server refuses a second
+one (or the buyer **Records the Reply**, also to correct it); the buyer is emailed > **Settle** (purchase
 managers): credit note (`in_refund` of the settled amount, on the products' expense account, the
 PO's bill as reversed entry), partial, replacement (an RFQ for the net quantity, free or at the PO
 price) or rejected (a reason) > the supplier is emailed. **Return to Supplier** (damage, quality)

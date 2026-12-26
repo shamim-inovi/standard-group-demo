@@ -188,6 +188,9 @@ class PurchaseSupplierClaim(models.Model):
         self.ensure_one()
         if self.state not in ('submitted', 'supplier_replied'):
             raise UserError(self.env._("%s is not waiting for the supplier's reply.", self.name))
+        if by_portal and self.state != 'submitted':
+            # two replies at the same time write the same claim: the later one is run again, and stops here
+            raise UserError(self.env._("%s is already answered: a claim is answered once.", self.name))
         if response == 'propose' and amount <= 0:
             raise UserError(self.env._("Give the amount proposed."))
         if response == 'reject' and not comment:

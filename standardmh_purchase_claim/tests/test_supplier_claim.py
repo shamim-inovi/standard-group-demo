@@ -1,6 +1,6 @@
 from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.fields import Command
-from odoo.tests import TransactionCase, tagged
+from odoo.tests import HttpCase, TransactionCase, tagged
 
 
 @tagged('post_install', '-at_install')
@@ -186,3 +186,118 @@ class TestSupplierClaim(TransactionCase):
         order.invalidate_recordset(['claim_goods_received'])
         self.assertTrue(order.claim_goods_received)
         self.assertTrue(order.action_create_claim()['res_id'])
+
+
+@tagged('post_install', '-at_install')
+class TestClaimPortalReply(HttpCase):
+    """The supplier's claim page: buttons, one reply, then its status"""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.vendor = cls.env['res.partner'].create({'name': 'Portal Mill', 'email': 'portal.mill@example.com'})
+        cls.env['res.users'].with_context(no_reset_password=True).create({
+            'name': 'Portal Mill', 'login': 'portal_mill', 'password': 'portal_mill', 'partner_id': cls.vendor.id,
+            'group_ids': [Command.set(cls.env.ref('base.group_portal').ids)]})
+        product = cls.env['product.product'].create({'name': 'Portal liner', 'type': 'consu'})
+        buyer = cls.env['res.users'].with_context(no_reset_password=True).create({
+            'name': 'Portal Buyer', 'login': 'portal_buyer', 'email': 'portal.buyer@example.com',
+            'group_ids': [Command.set(cls.env.ref('purchase.group_purchase_user').ids)]})
+        cls.order = cls.env['purchase.order'].create({
+            'partner_id': cls.vendor.id, 'user_id': buyer.id,
+            'order_line': [Command.create({'product_id': product.id, 'product_qty': 100, 'price_unit': 2})]})
+        cls.order.button_confirm()
+        cls.claim = cls.env['purchase.supplier.claim'].create({
+            'purchase_id': cls.order.id, 'claim_type': 'damage', 'user_id': buyer.id,
+            'line_ids': [Command.create({'product_id': product.id, 'qty_claimed': 10, 'price_unit': 2})]})
+        cls.claim.action_submit()
+        cls.url = '/my/claims/%s' % cls.claim.id
+
+    def setUp(self):
+        super().setUp()
+        self.authenticate('portal_mill', 'portal_mill')
+
+    def _page(self):
+        page = self.url_open(self.url)
+        self.assertEqual(page.status_code, 200)
+        return page.text
+
+    def _reply(self, response, **data):
+        page = self.url_open(self.url + '/reply', data={
+            'csrf_token': self.csrf_token(), 'access_token': self.claim.access_token,
+            'response': response, **data})
+        self.assertEqual(page.status_code, 200)
+        self.claim.invalidate_recordset()
+        return page.text
+
+    def _replies(self):
+        """The replies noted in the chatter and the emails to the buyer"""
+        notes = self.claim.message_ids.filtered(lambda m: "Supplier's reply" in (m.body or ''))
+        template = self.env.ref('standardmh_purchase_claim.mail_template_claim_replied')
+        mails = self.claim.message_ids.filtered(lambda m: 'Email <b>%s</b>' % template.name in (m.body or ''))
+        return len(notes), len(mails)
+
+    def test_accept_once(self):
+        """One click accepts. The page shows it, without the buttons; nothing changes it any more"""
+        page = self._page()
+        self.assertIn('id="claim_reply"', page)
+        self.assertIn('Waiting for your reply', page)
+        self.assertNotIn('type="radio"', page)
+        page = self._reply('accept')
+        self.assertRecordValues(self.claim, [{
+            'state': 'supplier_replied', 'supplier_response': 'accept', 'supplier_amount': 20}])
+        date, replies = self.claim.supplier_reply_date, self._replies()
+        self.assertEqual(replies, (1, 1))
+        self.assertIn('your reply was sent', page)
+        for page in (page, self._page()):
+            self.assertIn('id="claim_replied"', page)
+            self.assertIn('badge text-bg-success', page)
+            self.assertNotIn('id="claim_reply"', page)
+            self.assertNotIn('/reply"', page, "no form left")
+        # the order's page: the status in its list of claims
+        self.assertIn('>Accepted</span>', self.url_open('/my/purchase/%s' % self.order.id).text)
+        # the same click again, and pages opened before
+        for response, data in (('accept', {}), ('reject', {'comment': 'Changed my mind'}), ('propose', {'amount': '5'})):
+            page = self._reply(response, **data)
+            self.assertIn('id="claim_replied"', page)
+            self.assertRecordValues(self.claim, [{
+                'state': 'supplier_replied', 'supplier_response': 'accept', 'supplier_amount': 20,
+                'supplier_comment': False, 'supplier_reply_date': date}])
+            self.assertEqual(self._replies(), replies)
+        with self.assertRaises(UserError):
+            self.claim._register_reply('reject', comment='Changed my mind', by_portal=True)
+
+    def test_reject_needs_a_reason(self):
+        page = self._reply('reject')
+        self.assertIn('Give the reason of the rejection.', page)
+        self.assertEqual(self.claim.state, 'submitted')
+        page = self._reply('reject', comment='Weighed in full at the port')
+        self.assertRecordValues(self.claim, [{'state': 'supplier_replied', 'supplier_response': 'reject', 'supplier_amount': 0}])
+        self.assertIn('badge text-bg-danger', page)
+        self.assertIn('Weighed in full at the port', page)
+        self.assertNotIn('id="claim_reply"', page)
+
+    def test_propose_then_the_buyer(self):
+        """A proposal is final for the supplier too. The buyer records what is agreed after it, or sends
+        the claim again for a new reply"""
+        self._reply('propose')
+        self.assertEqual(self.claim.state, 'submitted', "no amount")
+        page = self._reply('propose', amount='12.5', comment='Half of it')
+        self.assertRecordValues(self.claim, [{'supplier_response': 'propose', 'supplier_amount': 12.5}])
+        self.assertIn('12.50', page)
+        self.assertNotIn('id="claim_reply"', page)
+        self.env['purchase.supplier.claim.reply'].create({
+            'claim_id': self.claim.id, 'response': 'propose', 'amount': 15}).action_confirm()
+        self.assertEqual(self.claim.supplier_amount, 15)
+        self.assertIn('15.00', self._page())
+        # sent again: one new reply
+        self.claim.action_cancel()
+        self.assertNotIn('id="claim_reply"', self._page())
+        self.claim.action_draft()
+        self.claim.action_submit()
+        page = self._page()
+        self.assertIn('id="claim_reply"', page)
+        self.assertNotIn('id="claim_replied"', page, "the reply to the claim before")
+        self._reply('accept')
+        self.assertRecordValues(self.claim, [{'supplier_response': 'accept', 'supplier_amount': 20}])
+        self.assertNotIn('id="claim_reply"', self._page())

@@ -27,7 +27,7 @@ class SupplierClaimPortal(CustomerPortal):
             'page_name': 'supplier_claim',
             'reply_error': kw.get('reply_error'),
             'reply_success': kw.get('reply_success'),
-            'can_reply': claim.state in ('submitted', 'supplier_replied') and not request.env.user._is_public(),
+            'can_reply': claim.state == 'submitted' and not request.env.user._is_public(),
         }, 'my_claims_history', False)
         return request.render('standardmh_purchase_claim.portal_supplier_claim_page', values)
 
@@ -41,6 +41,9 @@ class SupplierClaimPortal(CustomerPortal):
         except (AccessError, MissingError):
             return request.redirect('/my')
         url = '/my/claims/%s?access_token=%s' % (claim.id, claim.access_token or '')
+        if claim.state != 'submitted':
+            # a second click or a page opened before the reply: the page shows the reply already given
+            return request.redirect(url)
         try:
             files = []
             for upload in request.httprequest.files.getlist('reply_files'):
