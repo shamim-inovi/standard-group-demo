@@ -1,6 +1,6 @@
 from odoo.exceptions import UserError
 from odoo.fields import Command
-from odoo.tests import Form, tagged
+from odoo.tests import Form, new_test_user, tagged
 
 from .common import customs_documents, lc_accepted
 from .test_shipment import ShipmentCommon
@@ -12,6 +12,11 @@ MESSAGE = 'Create the lot number before validating Gate Entry.'
 class TestGateLots(ShipmentCommon):
     """The Gate Entry waits for the lot numbers of what it receives; no step before it does"""
 
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.keeper = new_test_user(cls.env, 'gate_keeper', groups='stock.group_stock_user')
+
     def _at_gate(self, **vals):
         return self._to(self._order(**vals).picking_ids, self.gate)
 
@@ -22,7 +27,7 @@ class TestGateLots(ShipmentCommon):
         self.assertEqual(action['res_model'], 'sg.receipt.lot.wizard')
         self.assertTrue(action['context']['sg_gate_lots'])
         self.assertNotEqual(gate.state, 'done')
-        return self.env['sg.receipt.lot.wizard'].browse(action['res_id'])
+        return self.env['sg.receipt.lot.wizard'].with_user(gate.env.user).browse(action['res_id'])
 
     def _assert_refused(self, gate):
         with self.assertRaisesRegex(UserError, MESSAGE):
@@ -81,6 +86,85 @@ class TestGateLots(ShipmentCommon):
         self._assert_refused(backorder)
         self._wizard(backorder).action_assign_and_validate()
         self.assertEqual(backorder.state, 'done')
+
+    def test_weight_of_each_reel(self):
+        """The dialog: a line per reel with the equal split, the weights entered kept by the lots"""
+        gate = self._at_gate().with_user(self.keeper)
+        wizard = self._wizard(gate)
+        self.assertRecordValues(wizard.reel_ids, [{'number': 1, 'weight': 20000}])
+        with Form(wizard) as form:
+            with form.line_ids.edit(0) as line:
+                line.lot_count = 3
+            self.assertEqual([form.reel_ids.edit(i).weight for i in range(len(form.reel_ids))], [6666.6667, 6666.6667, 6666.6666])
+            self.assertFalse(form.weight_warning)
+            with form.reel_ids.edit(0) as reel:
+                reel.weight = 7000.5
+            self.assertIn('+333.8333 kg', form.weight_warning)
+            with form.reel_ids.edit(2) as reel:
+                reel.weight = 6332.8333
+            self.assertFalse(form.weight_warning)
+        self.assertEqual(wizard.reel_ids.mapped('weight'), [7000.5, 6666.6667, 6332.8333])
+        wizard.action_assign_and_validate()
+        self.assertEqual((gate.state, gate.move_ids.quantity), ('done', 20000))
+        lines = gate.move_line_ids.sorted(lambda l: l.lot_id.name)
+        self.assertEqual(lines.mapped('quantity'), [7000.5, 6666.6667, 6332.8333], "reel 1 is the first lot")
+        self.assertEqual(len(lines.lot_id), 3)
+        qc = self._next(gate)
+        self.assertEqual(sorted(qc.move_line_ids.mapped('quantity')), [6332.8333, 6666.6667, 7000.5])
+
+    def test_weights_must_match(self):
+        """The server refuses another total, or a reel without weight, with both buttons"""
+        gate = self._at_gate().with_user(self.keeper)
+        wizard = self._wizard(gate)
+        wizard.line_ids.lot_count = 2
+        for weights in ((10000, 9900), (10000, 10100), (20000, 0), (21000, -1000)):
+            for reel, weight in zip(wizard.reel_ids, weights):
+                reel.weight = weight
+            for button in (wizard.action_assign_and_validate, wizard.action_assign):
+                with self.assertRaisesRegex(UserError, 'must match the received quantity'):
+                    button()
+        self.assertFalse(gate.move_line_ids.lot_id)
+        self.assertNotEqual(gate.state, 'done')
+        wizard.reel_ids[0].weight, wizard.reel_ids[1].weight = 10100, 9900
+        wizard.action_assign()
+        self.assertEqual(sorted(gate.move_line_ids.mapped('quantity')), [9900, 10100])
+        gate.button_validate()
+        self.assertEqual(gate.state, 'done')
+
+    def test_weights_split_again(self):
+        """Another number of lots: the equal split again. A reel line removed: refused"""
+        wizard = self._wizard(self._at_gate())
+        wizard.line_ids.lot_count = 4
+        wizard.reel_ids[0].weight = 1
+        wizard.line_ids.lot_count = 5
+        self.assertEqual(wizard.reel_ids.mapped('weight'), [4000] * 5)
+        self.assertEqual(wizard.reel_ids.mapped('number'), [1, 2, 3, 4, 5])
+        wizard.reel_ids[4].unlink()
+        with self.assertRaisesRegex(UserError, 'must match the received quantity'):
+            wizard.action_assign()
+
+    def test_weights_of_two_products(self):
+        """Each product's reels against its own quantity; no weights on another receipt"""
+        order = self._order()
+        other = self.reel.copy({'name': 'Other reel (gate test)'})
+        order = order.copy({'order_line': [
+            Command.create({'product_id': product.id, 'product_qty': qty, 'price_unit': 70})
+            for product, qty in ((self.reel, 20000), (other, 900))]})
+        order.with_context(bond_limit_no_wizard=True).button_confirm()
+        gate = self._to(order.picking_ids, self.gate)
+        wizard = self._wizard(gate)
+        for line, count in zip(wizard.line_ids, (2, 3)):
+            line.lot_count = count
+        self.assertEqual(len(wizard.reel_ids), 5)
+        reels = wizard.reel_ids.filtered(lambda r: r.product_id == other)
+        self.assertEqual(reels.mapped('weight'), [300] * 3)
+        reels[0].weight = 400
+        with self.assertRaisesRegex(UserError, r'Other reel \(gate test\): the reels weigh 1,000'):
+            wizard.action_assign_and_validate()
+        reels[1].weight = 200
+        wizard.action_assign_and_validate()
+        self.assertEqual(gate.state, 'done')
+        self.assertEqual(sorted(gate.move_line_ids.filtered(lambda l: l.product_id == other).mapped('quantity')), [200, 300, 400])
 
     def test_not_tracked(self):
         """A product without lots passes the gate as before"""

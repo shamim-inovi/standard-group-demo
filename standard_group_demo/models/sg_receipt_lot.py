@@ -3,6 +3,13 @@ from odoo.exceptions import UserError
 from odoo.fields import Command
 from odoo.tools import float_round
 
+MAX_LOTS = 5000
+
+
+def _qty(value):
+    """500.0 -> '500', 1234.5 -> '1,234.5'"""
+    return '{:,.4f}'.format(value).rstrip('0').rstrip('.')
+
 
 class StockMoveLine(models.Model):
     _inherit = 'stock.move.line'
@@ -40,9 +47,16 @@ class StockMove(models.Model):
             lines |= (moves & self).move_line_ids._sg_without_lot()
         return lines
 
-    def _sg_assign_new_lots(self, count):
+    def _sg_split_equally(self, total, count):
+        """`total` of the product between `count` lots, the rounding on the last one"""
+        unit = self.product_id.uom_id
+        each = unit.round(total / count)
+        return [each] * (count - 1) + [unit.round(total - each * (count - 1))]
+
+    def _sg_assign_new_lots(self, count, quantities=None):
         """New lot / serial numbers of the product's sequence (KPR-L-150-42-00001) on the move's lines
-        without one: one number for all, or the quantity shared equally between `count` numbers"""
+        without one: one number for all, or the quantity shared between `count` numbers, equally
+        or as the `quantities` given (the weight of each reel)"""
         self.ensure_one()
         lines = self._sg_lines_without_lot()
         if not lines:
@@ -54,8 +68,7 @@ class StockMove(models.Model):
             count = int(float_round(total, precision_digits=0, rounding_method='UP'))
             quantities = [1.0] * count
         else:
-            each = unit.round(total / count)
-            quantities = [each] * (count - 1) + [unit.round(total - each * (count - 1))]
+            quantities = quantities or self._sg_split_equally(total, count)
             if any(unit.compare(quantity, 0) <= 0 for quantity in quantities):
                 raise UserError(self.env._("%(product)s: %(count)s lots are too many for %(qty)s %(unit)s.",
                                            product=product.display_name, count=count, qty=total, unit=unit.name))
@@ -157,11 +170,61 @@ class SgReceiptLotWizard(models.TransientModel):
 
     picking_ids = fields.Many2many('stock.picking', string='Transfers', required=True)
     line_ids = fields.One2many('sg.receipt.lot.wizard.line', 'wizard_id')
+    reel_ids = fields.One2many(
+        'sg.receipt.lot.wizard.reel', 'wizard_id', string='Weight of Each Reel',
+        compute='_compute_reel_ids', store=True, readonly=False)
+    weight_warning = fields.Text(compute='_compute_weight_warning')
+
+    @api.depends('line_ids.lot_count', 'line_ids.move_id')
+    def _compute_reel_ids(self):
+        """At a Gate Entry, a line per lot to give its weight: the equal split, made again when the
+        number of lots changes (the weights entered stay otherwise)"""
+        for wizard in self:
+            commands = []
+            for line in wizard.line_ids:
+                reels = wizard.reel_ids.filtered(lambda r, move=line.move_id: r.move_id == move)
+                count = line.lot_count if line._weighed() and 1 <= line.lot_count <= MAX_LOTS else 0
+                if len(reels) == count:
+                    continue
+                commands += [Command.delete(reel.id) for reel in reels]
+                commands += [Command.create({'move_id': line.move_id.id, 'number': number, 'weight': weight})
+                             for number, weight in enumerate(
+                                 line.move_id._sg_split_equally(line.quantity, count) if count else [], start=1)]
+            wizard.reel_ids = commands
+
+    @api.depends('reel_ids.weight', 'line_ids.quantity')
+    def _compute_weight_warning(self):
+        for wizard in self:
+            wizard.weight_warning = '\n'.join(wizard._weight_problems()) or False
+
+    def _weight_problems(self):
+        """The products whose reels do not weigh what the transfer received, or a reel nothing"""
+        self.ensure_one()
+        problems = []
+        for line in self.line_ids.filtered(lambda l: l._weighed()):
+            unit, product = line.uom_id, line.product_id.display_name
+            weights = self.reel_ids.filtered(lambda r, move=line.move_id: r.move_id == move).mapped('weight')
+            if any(unit.compare(weight, 0) <= 0 for weight in weights):
+                problems.append(self.env._("%s: every reel needs its weight.", product))
+            difference = unit.round(sum(weights) - line.quantity)
+            if unit.compare(difference, 0):
+                problems.append(self.env._(
+                    "%(product)s: the reels weigh %(total)s %(unit)s in total, %(quantity)s %(unit)s received "
+                    "(%(difference)s %(unit)s).", product=product, total=_qty(sum(weights)), unit=unit.name,
+                    quantity=_qty(line.quantity), difference='%s%s' % ('+' if difference > 0 else '', _qty(difference))))
+        return problems
 
     def _assign(self):
         self.ensure_one()
+        if problems := self._weight_problems():
+            raise UserError(self.env._("The weight of the reels must match the received quantity.\n%s",
+                                       '\n'.join(problems)))
         for line in self.line_ids:
-            line.move_id._sg_assign_new_lots(line.lot_count)
+            if line._weighed():
+                reels = self.reel_ids.filtered(lambda r, move=line.move_id: r.move_id == move).sorted('number')
+                line.move_id._sg_assign_new_lots(len(reels), [line.uom_id.round(reel.weight) for reel in reels])
+            else:
+                line.move_id._sg_assign_new_lots(line.lot_count)
 
     def action_assign(self):
         """The numbers only: the transfer stays open, to check them or enter the real weights"""
@@ -188,6 +251,11 @@ class SgReceiptLotWizardLine(models.TransientModel):
         help="The quantity is shared equally between the lots: for paper, the number of reels (one lot per reel)")
     quantity_per_lot = fields.Float(string='Quantity per Lot', compute='_compute_quantity_per_lot', digits='Product Unit')
     first_lot = fields.Char(string='First Lot Number', compute='_compute_first_lot')
+
+    def _weighed(self):
+        """The lots of a Gate Entry are given their weight one by one"""
+        self.ensure_one()
+        return self.tracking == 'lot' and self.move_id.picking_id.sg_is_gate
 
     @api.depends('move_id')
     def _compute_quantity(self):
@@ -217,6 +285,19 @@ class SgReceiptLotWizardLine(models.TransientModel):
     @api.constrains('lot_count')
     def _check_lot_count(self):
         for line in self:
-            if not 1 <= line.lot_count <= 5000:
+            if not 1 <= line.lot_count <= MAX_LOTS:
                 raise UserError(self.env._("%s: the number of lots is between 1 and 5,000.",
                                            line.product_id.display_name))
+
+
+class SgReceiptLotWizardReel(models.TransientModel):
+    _name = 'sg.receipt.lot.wizard.reel'
+    _description = 'Weight of a Reel'
+    _order = 'move_id, number'
+
+    wizard_id = fields.Many2one('sg.receipt.lot.wizard', required=True, ondelete='cascade')
+    move_id = fields.Many2one('stock.move', required=True, ondelete='cascade')
+    product_id = fields.Many2one(related='move_id.product_id')
+    number = fields.Integer(string='Reel')
+    weight = fields.Float(digits='Product Unit')
+    uom_id = fields.Many2one(related='product_id.uom_id', string='Unit')

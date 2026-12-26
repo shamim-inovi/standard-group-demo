@@ -44,6 +44,7 @@ class TestReceiptLots(TransactionCase):
         wizard = self._wizard(picking.button_validate())
         self.assertNotEqual(picking.state, 'done')
         self.assertEqual(wizard.line_ids.mapped('lot_count'), [1, 1])
+        self.assertFalse(wizard.reel_ids, "the weights are asked at a Gate Entry only")
         first_lot = wizard.line_ids[0].first_lot
         self.assertTrue(first_lot.startswith('KPR-L-150-42-'))
         with Form(wizard) as form, form.line_ids.edit(0) as line:
