@@ -3,7 +3,7 @@ from datetime import timedelta
 from odoo import fields
 from odoo.exceptions import UserError, ValidationError
 from odoo.fields import Command
-from odoo.tests import tagged
+from odoo.tests import Form, tagged
 
 from .test_deemed_export_flow import _file
 from .test_proforma_invoice import ProformaCommon
@@ -211,3 +211,66 @@ class TestExportLc(ExportLcCommon):
         self.assertEqual(lc.lc_number, 'BTB-0080')
         with self.assertRaises(Exception):
             lc.unlink()
+
+    def test_links(self):
+        """The Export LC smart button on the order and the Master PI; from the LC, its orders,
+        PI, deliveries and invoices"""
+        first, second = self._order(), self._order()
+        orders = first | second
+        orders.action_generate_pi()
+        lc = first.export_lc_id
+        self.assertEqual(lc.pi_count, 1)
+        self.assertEqual(lc.action_view_pi()['res_id'], first.pi_version_ids.id, "one order: its own PI")
+        orders.action_create_master_pi()
+        orders.action_confirm()
+        pi = orders.master_pi_id
+        for record in (first, second, pi):
+            self.assertFalse(record.export_lc_received)
+            action = record.action_view_export_lc()
+            self.assertEqual((action['res_model'], action['res_id']), ('sale.export.lc', lc.id))
+        self.assertEqual(lc.action_view_pi()['res_id'], pi.id)
+        self._record(pi.order_ids, 'BTB-0090')
+        self.assertTrue(first.export_lc_received and second.export_lc_received and pi.export_lc_received)
+        self._deliver(first, 4000)
+        self._deliver(second, 10000)
+        invoice = orders._create_invoices()
+        self.assertEqual(len(invoice), 1, "consolidated")
+        self.assertEqual((lc.order_count, lc.delivery_count, lc.invoice_count), (2, 3, 1))
+        self.assertEqual(self.env['sale.order'].search(lc.action_view_orders()['domain']), orders)
+        pickings = self.env['stock.picking'].search(lc.action_view_deliveries()['domain'])
+        self.assertEqual(pickings, orders.picking_ids, "the backorder too")
+        self.assertEqual(lc.action_view_invoices()['res_id'], invoice.id)
+
+    def test_buttons_on_forms(self):
+        """The LC's own fields are off the order's tab: the smart button, and Record Back-to-Back LC"""
+        arch = self.env['sale.order'].get_views([(False, 'form')])['views']['form']['arch']
+        self.assertIn('name="action_view_export_lc"', arch)
+        self.assertIn('string="Record Back-to-Back LC"', arch)
+        self.assertNotIn('Export / LC', arch)
+        self.assertNotIn('btb_lc_number', arch)
+        arch = self.env['sale.master.pi'].get_views([(False, 'form')])['views']['form']['arch']
+        self.assertIn('name="action_view_export_lc"', arch)
+        self.assertNotIn('btb_lc_number', arch)
+
+    def test_master_pi_opens_the_lc(self):
+        """Create Master PI opens the form of its LC: left as it is, or filled there"""
+        orders = self._order(lc_expiry_date='2027-03-31', lc_tolerance=5) | self._order()
+        action = orders.action_create_master_pi()
+        lc = orders.export_lc_id
+        self.assertEqual((action['res_model'], action['res_id'], action['view_mode']), ('sale.export.lc', lc.id, 'form'))
+        self.assertEqual(lc.master_pi_id, orders.master_pi_id)
+        Form(lc).save()  # no detail yet: nothing required
+        self.assertFalse(lc.lc_received)
+        # later, the same record by the smart button of the Master PI
+        self.assertEqual(orders.master_pi_id.action_view_export_lc()['res_id'], lc.id)
+        with Form(lc) as form:
+            form.lc_number = 'BTB-0095'
+            form.lc_date = fields.Date.today()
+        self.assertTrue(lc.lc_received)
+        self.assertEqual((lc.lc_type, lc.tenor_days, lc.tenor_basis), ('usance', 120, 'challan'), "from the payment term")
+        self.assertEqual((lc.opening_bank_id, lc.advising_bank_id), (self.customer_bank, self.company_bank))
+        self.assertEqual((str(lc.expiry_date), lc.tolerance), ('2027-03-31', 5))
+        # local orders have no LC: the Master PI, as before
+        shop = self.env['res.partner'].create({'name': 'Local Shop'})
+        local = self._order(partner_id=shop.id) | self._order(partner_id=shop.id)
+        self.assertEqual(local.action_create_master_pi()['res_model'], 'sale.master.pi')

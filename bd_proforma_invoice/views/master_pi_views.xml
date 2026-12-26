@@ -9,7 +9,7 @@
                 <field name="pi_date"/>
                 <field name="partner_id"/>
                 <field name="order_count" string="Orders"/>
-                <field name="btb_lc_number" optional="show"/>
+                <field name="export_lc_id" optional="show"/>
                 <field name="currency_id" column_invisible="1"/>
                 <field name="amount_total" sum="Total"/>
                 <field name="company_id" groups="base.group_multi_company" optional="hide"/>
@@ -27,12 +27,21 @@
                             invisible="not order_ids" help="Email the customer this Master PI (its PDF attached)"/>
                     <button name="action_print" type="object" string="Print PI" icon="print"/>
                     <button name="action_record_lc" type="object" string="Record Back-to-Back LC"
-                            invisible="not order_ids"/>
+                            invisible="not order_ids or export_lc_received"/>
+                    <field name="export_lc_received" invisible="1"/>
                 </header>
                 <sheet>
                     <div class="oe_button_box" name="button_box">
                         <button name="action_view_orders" type="object" class="oe_stat_button" icon="shopping_cart">
                             <field name="order_count" widget="statinfo" string="Sales Orders"/>
+                        </button>
+                        <button name="action_view_export_lc" type="object" class="oe_stat_button" icon="account_balance"
+                                invisible="not export_lc_id" help="The LC: its details, documents and status">
+                            <div class="o_field_widget o_stat_info">
+                                <span class="o_stat_value" invisible="not export_lc_received"><field name="export_lc_id" readonly="1" options="{'no_open': True}"/></span>
+                                <span class="o_stat_value" invisible="export_lc_received">Not received</span>
+                                <span class="o_stat_text">Export LC</span>
+                            </div>
                         </button>
                     </div>
                     <div class="oe_title">
@@ -51,12 +60,9 @@
                         </group>
                     </group>
                     <group>
-                        <group string="Letter of Credit" name="bd_lc">
+                        <group string="LC Terms Asked on the PI" name="bd_lc">
                             <field name="partner_commercial_id" invisible="1"/>
                             <field name="company_partner_id" invisible="1"/>
-                            <field name="btb_lc_number"/>
-                            <field name="btb_lc_date" invisible="not btb_lc_number"/>
-                            <field name="btb_lc_amount" invisible="not btb_lc_number"/>
                             <field name="lc_opening_bank_id" context="{'default_partner_id': partner_commercial_id}"/>
                             <field name="lc_advising_bank_id" context="{'default_partner_id': company_partner_id}"/>
                             <field name="lc_open_days"/>
@@ -69,7 +75,7 @@
                             <field name="lc_document_ids" widget="many2many_tags"/>
                             <div colspan="2" class="text-muted">
                                 The terms of the first order, printed on the Master PI: set here, they
-                                are set on all its orders. The LC: Record Back-to-Back LC.
+                                are set on all its orders. The LC received: the Export LC button.
                             </div>
                         </group>
                     </group>
@@ -81,7 +87,7 @@
                                     <field name="client_order_ref" optional="show"/>
                                     <field name="date_order"/>
                                     <field name="buyer_order_ref" optional="show"/>
-                                    <field name="btb_lc_number" optional="show"/>
+                                    <field name="export_lc_id" optional="show"/>
                                     <field name="currency_id" column_invisible="1"/>
                                     <field name="amount_total" sum="Total"/>
                                     <field name="state" widget="badge"/>

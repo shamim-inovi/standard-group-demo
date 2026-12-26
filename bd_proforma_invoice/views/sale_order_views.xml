@@ -12,6 +12,10 @@
                 <button name="action_send_pi" type="object" string="Send PI"
                         invisible="not pi_version_count or state == 'cancel'"
                         help="Email the customer a PI version (the latest by default)"/>
+                <field name="export_lc_received" invisible="1"/>
+                <button name="action_record_btb_lc" type="object" string="Record Back-to-Back LC"
+                        invisible="sale_type != 'deemed_export' or export_lc_received or state == 'cancel'"
+                        help="The LC arrived: its number, date, value, bank, expiry and copy"/>
                 <button name="action_send_export_documents" type="object" string="Send Documents" class="btn-primary"
                         invisible="export_status not in ('ready', 'amendment')"
                         help="Email the buyer one PDF: PI (or Master PI), customer PO, LC, UD, UP, delivery challans, invoices and Mushok 6.3"/>
@@ -34,6 +38,14 @@
                         <span class="o_stat_text">Master PI</span>
                     </div>
                 </button>
+                <button name="action_view_export_lc" type="object" class="oe_stat_button" icon="account_balance"
+                        invisible="not export_lc_id" help="The LC: its details, documents and status">
+                    <div class="o_field_widget o_stat_info">
+                        <span class="o_stat_value" invisible="not export_lc_received"><field name="export_lc_id" readonly="1" options="{'no_open': True}"/></span>
+                        <span class="o_stat_value" invisible="export_lc_received">Not received</span>
+                        <span class="o_stat_text">Export LC</span>
+                    </div>
+                </button>
             </div>
             <xpath expr="//field[@name='payment_term_id']" position="after">
                 <field name="sale_type"/>
@@ -47,7 +59,8 @@
                        decoration-danger="buyer_short_qty &gt; 0"/>
             </xpath>
             <xpath expr="//page[@name='other_information']" position="before">
-                <page string="Export / LC" name="bd_export_lc">
+                <!-- what the PI prints; the LC itself: the Export LC smart button -->
+                <page string="Proforma Invoice" name="bd_proforma_invoice">
                     <div invisible="sale_type != 'deemed_export' or not export_status" class="mb-3">
                         <field name="export_status" widget="statusbar" class="o_field_statusbar"
                                statusbar_visible="pending,ready,sent,accepted,paid"/>
@@ -66,8 +79,6 @@
                             <field name="customer_po_date"/>
                             <field name="customer_po_file" filename="customer_po_filename"/>
                             <field name="customer_po_filename" invisible="1"/>
-                            <field name="btb_lc_file" filename="btb_lc_filename"/>
-                            <field name="btb_lc_filename" invisible="1"/>
                             <field name="ud_file" filename="ud_filename"/>
                             <field name="ud_filename" invisible="1"/>
                             <field name="up_number"/>
@@ -102,12 +113,9 @@
                             <field name="ud_date" invisible="not ud_number"/>
                             <field name="country_of_origin_id" options="{'no_create': True}"/>
                         </group>
-                        <group string="Letter of Credit" name="bd_lc">
+                        <group string="LC Terms Asked on the PI" name="bd_lc">
                             <field name="partner_commercial_id" invisible="1"/>
                             <field name="company_partner_id" invisible="1"/>
-                            <field name="btb_lc_number"/>
-                            <field name="btb_lc_date" invisible="not btb_lc_number"/>
-                            <field name="btb_lc_amount" invisible="not btb_lc_number"/>
                             <field name="lc_opening_bank_id" context="{'default_partner_id': partner_commercial_id}"/>
                             <field name="lc_advising_bank_id" context="{'default_partner_id': company_partner_id}"/>
                             <field name="lc_open_days"/>
@@ -131,7 +139,7 @@
             <field name="name" position="after">
                 <field name="pi_number" optional="show"/>
                 <field name="master_pi_id" optional="show"/>
-                <field name="btb_lc_number" optional="show"/>
+                <field name="export_lc_id" optional="show"/>
             </field>
             <field name="amount_total" position="after">
                 <field name="delivered_percent" column_invisible="1"/>
@@ -163,7 +171,7 @@
                 <field name="pi_number"/>
                 <field name="export_lc_number"/>
                 <field name="master_pi_id"/>
-                <field name="btb_lc_number"/>
+                <field name="export_lc_id"/>
                 <field name="up_number"/>
             </field>
             <filter name="my_sale_orders_filter" position="after">

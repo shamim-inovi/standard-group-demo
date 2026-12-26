@@ -124,6 +124,12 @@ banks, expiry, tolerance, the LC copy and its amendments.
   buyer adds that order to the LC.
 - Filters: *Delivered, LC Not Received*, *LC Not Received*, expiry (30 days, expired, by month);
   search by buyer, order, Master PI, bank. No LC never blocks a delivery.
+- *Create Master PI* opens the form of the LC, to fill it at once or leave it empty (nothing is
+  required); a number typed there fills the empty terms as the PI asks for them.
+- Smart buttons: *Export LC* on the order and the Master PI (*Record Back-to-Back LC* in their
+  header until it is received); on the LC, its orders, PI (the Master PI or the PI versions),
+  deliveries and invoices. The order's tab is *Proforma Invoice*: what the PI prints (the LC terms
+  asked there stay as they are when the LC arrives).
 
 ### Delivery Challan and Packing List
 

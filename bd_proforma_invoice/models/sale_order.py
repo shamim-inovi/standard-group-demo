@@ -224,6 +224,9 @@ class SaleOrder(models.Model):
         pi.message_post(body=self.env._("Created from %s.", ', '.join(self.mapped('name'))))
         for order in self:
             order.message_post(body=self.env._("Merged into Master PI %s.", pi.pi_number))
+        if pi.export_lc_id:
+            # the LC's form, to fill now or later (the Export LC smart button)
+            return pi.export_lc_id._form_action()
         return {
             'type': 'ir.actions.act_window',
             'res_model': 'sale.master.pi',

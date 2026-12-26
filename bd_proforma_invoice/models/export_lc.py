@@ -41,6 +41,9 @@ class SaleExportLc(models.Model):
     order_count = fields.Integer(compute='_compute_order_values')
     order_names = fields.Char(string="Orders", compute='_compute_order_values')
     amount_total = fields.Monetary(string="Orders Total", compute='_compute_order_values')
+    pi_count = fields.Integer(compute='_compute_linked_counts')
+    delivery_count = fields.Integer(compute='_compute_linked_counts')
+    invoice_count = fields.Integer(compute='_compute_linked_counts')
     # what the orders share: taken from them, kept when none is left
     partner_id = fields.Many2one('res.partner', string="Buyer", compute='_compute_from_orders', store=True,
                                  readonly=True, index=True)
@@ -63,6 +66,13 @@ class SaleExportLc(models.Model):
             lc.order_count = len(orders)
             lc.order_names = ', '.join(orders.sorted('id').mapped('name'))
             lc.amount_total = sum(lc._active_orders().mapped('amount_total'))
+
+    @api.depends('order_ids.picking_ids', 'order_ids.invoice_ids', 'order_ids.pi_version_ids', 'master_pi_id')
+    def _compute_linked_counts(self):
+        for lc in self:
+            lc.pi_count = len(lc.sudo().order_ids.master_pi_id) or len(lc.sudo().order_ids.pi_version_ids)
+            lc.delivery_count = len(lc._deliveries())
+            lc.invoice_count = len(lc._invoices())
 
     @api.depends('order_ids.partner_id.commercial_partner_id', 'order_ids.company_id', 'order_ids.currency_id',
                  'order_ids.master_pi_id')
@@ -90,6 +100,22 @@ class SaleExportLc(models.Model):
         for lc in self:
             lc.display_name = lc.lc_number or self.env._(
                 "LC not received (%s)", lc.master_pi_id.pi_number or lc.sudo().order_names or self.env._("no order"))
+
+    @api.onchange('lc_number')
+    def _onchange_lc_number(self):
+        """The LC typed on its form: what is still empty as the PI of the first order asks for it,
+        as in Record Back-to-Back LC"""
+        orders = self._origin._active_orders()
+        if not self.lc_number or self._origin.lc_number or not orders:
+            return
+        defaults = self.env['sale.btb.lc.wizard']._lc_defaults(orders)
+        for name, default in {'lc_type': 'lc_type', 'opening_bank_id': 'lc_opening_bank_id',
+                              'advising_bank_id': 'lc_advising_bank_id', 'expiry_date': 'lc_expiry_date',
+                              'tolerance': 'lc_tolerance'}.items():
+            if not self[name] and defaults[default]:
+                self[name] = defaults[default]
+                if name == 'lc_type':
+                    self.tenor_days, self.tenor_basis = defaults['tenor_days'], defaults['tenor_basis']
 
     @api.constrains('lc_number', 'partner_id', 'company_id')
     def _check_lc_number(self):
@@ -242,15 +268,47 @@ class SaleExportLc(models.Model):
 
     def action_view_orders(self):
         self.ensure_one()
+        return self._records_action(self.env._("Sales Orders"), self.order_ids)
+
+    def _deliveries(self):
+        """The deliveries to the buyer, done or to do"""
+        return self.sudo().order_ids.picking_ids.filtered(
+            lambda p: p.picking_type_code == 'outgoing' and p.state != 'cancel')
+
+    def _invoices(self):
+        """The invoices and credit notes of the orders, the shortage credit notes too"""
+        orders = self.sudo().order_ids
+        return orders.invoice_ids | orders.shortage_credit_note_ids
+
+    def _records_action(self, name, records, views='list,form'):
         action = {
             'type': 'ir.actions.act_window',
-            'name': self.env._("Sales Orders"),
-            'res_model': 'sale.order',
-            'view_mode': 'list,form',
-            'domain': [('export_lc_id', '=', self.id)],
+            'name': name,
+            'res_model': records._name,
+            'view_mode': views,
+            'domain': [('id', 'in', records.ids)],
+            'context': {'create': False},
         }
-        if len(self.order_ids) == 1:
-            action.update({'view_mode': 'form', 'res_id': self.order_ids.id})
+        if len(records) == 1:
+            action.update({'view_mode': 'form', 'views': [(False, 'form')], 'res_id': records.id})
+        return action
+
+    def action_view_pi(self):
+        """The PI the LC is opened against: the Master PI, else the PI versions of its orders"""
+        self.ensure_one()
+        orders = self.sudo().order_ids
+        if orders.master_pi_id:
+            return self._records_action(self.env._("Master PI"), orders.master_pi_id)
+        return self._records_action(self.env._("PI Versions"), orders.pi_version_ids)
+
+    def action_view_deliveries(self):
+        self.ensure_one()
+        return self._records_action(self.env._("Deliveries"), self._deliveries())
+
+    def action_view_invoices(self):
+        self.ensure_one()
+        action = self._records_action(self.env._("Invoices"), self._invoices())
+        action['context'] = {'create': False, 'default_move_type': 'out_invoice'}
         return action
 
     def action_record_lc(self):

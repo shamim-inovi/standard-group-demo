@@ -10,6 +10,7 @@ class SaleOrder(models.Model):
     export_lc_id = fields.Many2one('sale.export.lc', string="Export LC", copy=False, readonly=True,
                                    index='btree_not_null', ondelete='set null',
                                    help="The back-to-back LC of the order: its details, documents and status")
+    export_lc_received = fields.Boolean(related='export_lc_id.lc_received', string="LC Received")
 
     _EXPORT_LC_TRIGGERS = {'sale_type', 'partner_id', 'state', 'pi_number', 'master_pi_id'}
 
@@ -77,7 +78,9 @@ class SaleOrder(models.Model):
 class SaleMasterPi(models.Model):
     _inherit = 'sale.master.pi'
 
-    export_lc_id = fields.Many2one('sale.export.lc', string="Export LC", compute='_compute_export_lc_id')
+    export_lc_id = fields.Many2one('sale.export.lc', string="Export LC", compute='_compute_export_lc_id', store=True,
+                                   index='btree_not_null')
+    export_lc_received = fields.Boolean(related='export_lc_id.lc_received', string="LC Received")
 
     @api.depends('order_ids.export_lc_id')
     def _compute_export_lc_id(self):

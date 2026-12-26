@@ -34,7 +34,7 @@
                         <field name="name"/>
                         <field name="client_order_ref" optional="show"/>
                         <field name="master_pi_id" optional="show"/>
-                        <field name="btb_lc_number" string="Current LC No" optional="show"/>
+                        <field name="export_lc_id" string="Current LC" optional="show"/>
                         <field name="currency_id" column_invisible="1"/>
                         <field name="amount_total"/>
                     </list>
