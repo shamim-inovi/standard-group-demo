@@ -65,7 +65,7 @@ An Odoo 20 Enterprise demo for **Standard Group**, a Bangladesh corrugated carto
   vendor quotation PDF, the accepted PI's files, the company's papers (`res.company.lc.document`,
   Company Papers smart button on the company form: IRC, ERC, BIN, TIN, Bond License types marked
   `company_document`); synced at LC creation, Submit to Bank and paper changes, frozen once submitted
-  (missing papers still added); never on the supplier's portal. Submit to Bank sends no email.
+  (missing papers still added); never on the supplier's portal.
   standardmh_import_lc 20.0.1.2.1: LC form hides the maturity date on a sight LC (still computed
   for the bills / reminder); LC number and issue date read-only until Opened (set by the Opened step).
 - `sale_price_margin/`: Action > Update Sales Price on products / variants: Sales Price
@@ -187,6 +187,7 @@ An Odoo 20 Enterprise demo for **Standard Group**, a Bangladesh corrugated carto
   standardmh_import_lc 20.0.1.3.0: PO top-right badge (`import_status_badge`): PO approval, PI, then the LC's badge.
   standard_group_demo 20.0.2.76.0: sample company papers (IRC, ERC, BIN, TIN, Bond License; `static/demo/company_papers`, marked SAMPLE) set on every update where no file is uploaded (`_sg_setup_company_papers`).
   standardmh_import_lc 20.0.1.4.0: Submit to Bank previews and emails the LC application (`report_lc_application`, `mail_template_lc_bank_submission`, `res.partner.bank.lc_email`); submission date = today.
+  standardmh_import_lc 20.0.1.9.0: no vendor quotation PDF -> the PO printed once by Odoo is the LC's Vendor Quotation (`purchase.order.lc_quotation_print_id`); bank email attachments in a fixed order (`bank_position`: application, quotation, PI, company papers, others).
   standardmh_import_lc 20.0.1.6.0: no LC payment without the PO's vendor bill (`_post_vendor_bills` makes and posts it, `_match_payments_with_bills` matches the margin and the balance); Match with Vendor Bill button on LCs paid before.
   standardmh_import_lc 20.0.1.7.0: the LC margin payment is on the supplier (it had no partner); post-migrate sets it on the old ones.
   standard_group_demo 20.0.2.80.0 (`models/sg_transport.py`): transport agency (tag Transport Agency) and charge on the import truck; Pay Transport on the done transfer into WH/Stock (billing users): a posted bill per agency, no tax, not linked to the PO lines (the LC pays those bills), a validated landed cost on the Shipment on Board (the valued receipt), then Odoo's payment dialog.

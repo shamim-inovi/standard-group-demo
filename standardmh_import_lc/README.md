@@ -63,7 +63,8 @@ depends on it.
     Document" activity whose summary matches the type. Matching uses the type's "Matches" words,
     else its name. The file is attached to that activity, and nothing happens without a match.
   - Linked without an upload (column "Linked From"): the PO's latest vendor quotation PDF (the
-    quotation the PO was accepted from, `vb_quotation_pdf_ids`), the files of the accepted supplier
+    quotation the PO was accepted from, `vb_quotation_pdf_ids`; without one, the PO printed once by
+    Odoo, `purchase.order.lc_quotation_print_id`), the files of the accepted supplier
     PI, and the company's papers. Made when the LC is created, refreshed at Submit to Bank and
     whenever a company paper changes. Once submitted, what went to the bank stays: a missing paper
     is added, none is replaced or removed. The supplier's portal never shows them.
@@ -71,7 +72,6 @@ depends on it.
   per type marked "Company Paper" (IRC, ERC, BIN Certificate, TIN Certificate, Bond License, in
   that order) to upload each PDF once. The numbers themselves stay where they are (the company's
   Export / LC tab, `bd_proforma_invoice`).
-- Submit to Bank sends no email: the bank gets the documents outside Odoo.
 
 ## Security
 
@@ -210,3 +210,14 @@ The tests cover:
   The update sets the supplier on the margins paid before, their journal items included; one in a closed
   accounting period is left as it is (a warning in the log).
 - Tests: `test_13`, `test_26_old_margin_gets_its_supplier`.
+
+## 20.0.1.9.0
+
+- No vendor quotation PDF (demo quotations, a vendor who uploaded none): the PO printed by Odoo
+  (report *Purchase Order*, the accepted lines, prices and terms), made once and kept on the PO
+  (`lc_quotation_print_id`), is the LC's Vendor Quotation. The migration adds it to the existing
+  LCs (a submitted one keeps what it went with, the missing quotation added).
+- The bank gets the documents in a fixed order (`purchase.import.lc.document.bank_position`): the
+  LC application, the vendor quotation, the supplier PI, the company papers (IRC, ERC, BIN, TIN,
+  Bond License), then any other document by its type's sequence. Same order in the Submit to Bank
+  preview. Test: `TestLcBankOrder`.

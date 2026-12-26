@@ -736,3 +736,37 @@ class TestLcLinkedDocuments(TestImportLcCommon):
             'name': 'Outsider', 'login': 'lc_outsider', 'group_ids': [Command.set(self.env.ref('base.group_user').ids)]})
         with self.assertRaises((UserError, AccessError)):
             lc.with_user(outsider).write({'actual_shipment_date': date.today() - timedelta(days=1)})
+
+
+@tagged('post_install', '-at_install')
+class TestLcBankOrder(TestLcLinkedDocuments):
+    """Without a vendor quotation PDF, the order printed by Odoo is the LC's quotation; the bank
+    gets the documents in a fixed order"""
+
+    def test_printed_quotation_and_bank_order(self):
+        bin_paper = self._paper('lc_document_type_company_bin', b'%PDF bin', 'bin.pdf')
+        irc = self._paper('lc_document_type_company_irc', b'%PDF irc', 'irc.pdf')
+        order = self._confirmed_with_accepted_pi()
+        self.assertFalse(order.vb_quotation_pdf_ids)
+        lc = self.env['purchase.import.lc'].create({'order_id': order.id})
+        quotation = self._linked(lc, 'po_quotation')
+        self.assertEqual(len(quotation), 1, "the order printed by Odoo stands for the quotation")
+        self.assertEqual(quotation.source_attachment_id, order.lc_quotation_print_id)
+        self.assertIn('printed by Odoo', quotation.file_name)
+        lc._sync_linked_documents()
+        self.assertEqual(len(self._linked(lc, 'po_quotation')), 1, "printed once")
+        # an uploaded document and the papers: the bank's order, whatever the upload order
+        other = self.env['purchase.import.lc.document'].create({
+            'lc_id': lc.id, 'type_id': self.env.ref('standardmh_import_lc.lc_document_type_other').id,
+            'file': base64.b64encode(b'%PDF other').decode(), 'file_name': 'other.pdf'})
+        lc.write({'state': 'approved'})
+        self.bank.lc_email = 'lc.desk@testbank.example.com'
+        wizard = self.env['purchase.import.lc.step.wizard'].with_context(
+            default_lc_id=lc.id, default_step='submit', default_bank_id=self.bank.id).create({})
+        wizard.action_confirm()
+        mail = self.env['mail.mail'].search([('model', '=', lc._name), ('res_id', '=', lc.id),
+                                             ('email_to', '=', 'lc.desk@testbank.example.com')])
+        names = mail.attachment_ids.sorted('id').mapped('name')
+        self.assertTrue(names[0].startswith('LC Application'))
+        self.assertEqual(names[1:], [quotation.file_name, 'pi.pdf', irc.file_name, bin_paper.file_name,
+                                     other.file_name])

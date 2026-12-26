@@ -1,5 +1,9 @@
+import logging
+
 from odoo import api, fields, models
 from odoo.exceptions import UserError
+
+_logger = logging.getLogger(__name__)
 
 
 class PurchaseOrder(models.Model):
@@ -29,6 +33,8 @@ class PurchaseOrder(models.Model):
          ('superseded', 'Superseded')], string='Supplier PI Status', compute='_compute_supplier_pi')
     pi_accepted = fields.Boolean(string='PI Accepted', compute='_compute_supplier_pi')
     import_lc_ids = fields.One2many('purchase.import.lc', 'order_id', string='Import LCs', copy=False)
+    # the order printed by Odoo, for its import LC's documents when the vendor uploaded no quotation PDF
+    lc_quotation_print_id = fields.Many2one('ir.attachment', string='Printed Quotation', copy=False, readonly=True)
     import_lc_count = fields.Integer(compute='_compute_import_lc')
     import_lc_id = fields.Many2one('purchase.import.lc', string='Import LC', compute='_compute_import_lc')
     can_create_import_lc = fields.Boolean(compute='_compute_import_lc')
@@ -116,6 +122,30 @@ class PurchaseOrder(models.Model):
                 order.lc_paid_percent = 0.0
 
     # ---- confirmation with the approval ---------------------------------------------------------
+
+    def _lc_quotation_attachment(self):
+        """The order's quotation for its import LC: the vendor's latest uploaded quotation PDF, else
+        the order printed once by Odoo (the accepted lines, prices and terms). Nothing when it
+        cannot be printed (noted in the log)."""
+        self.ensure_one()
+        order = self.sudo()
+        pdfs = order.vb_quotation_pdf_ids.sorted('id')
+        if pdfs:
+            return pdfs[-1]
+        if not order.lc_quotation_print_id:
+            try:
+                pdf = self.env['ir.actions.report'].sudo()._render_qweb_pdf(
+                    'purchase.action_report_purchase_order', order.ids)[0]
+            except Exception:  # noqa: BLE001 - no wkhtmltopdf, a broken report: the LC goes without it
+                _logger.exception("The quotation of %s could not be printed for its import LC", order.name)
+                return self.env['ir.attachment']
+            order.lc_quotation_print_id = self.env['ir.attachment'].sudo().create({
+                'name': f"{order.name} - quotation (printed by Odoo).pdf",
+                'raw': pdf, 'mimetype': 'application/pdf',
+                'res_model': order._name, 'res_id': order.id,
+                'description': "The vendor uploaded no quotation PDF: the accepted order as printed by Odoo",
+            })
+        return order.lc_quotation_print_id
 
     def _po_approval_required(self):
         self.ensure_one()

@@ -154,14 +154,15 @@ class PurchaseImportLc(models.Model):
     def _linked_document_sources(self):
         """The files the LC's Documents show without an upload, as (source, attachment, type, file
         name, company paper): the latest vendor quotation PDF of the PO (the quotation it was
-        accepted from), the files of the accepted supplier PI, the company's papers"""
+        accepted from; the order printed by Odoo when the vendor uploaded none), the files of the
+        accepted supplier PI, the company's papers"""
         self.ensure_one()
         lc = self.sudo()
         items = []
-        pdfs = lc.order_id.vb_quotation_pdf_ids.sorted('id')
         quotation_type = self.env.ref('standardmh_import_lc.lc_document_type_vendor_quotation', raise_if_not_found=False)
-        if pdfs and quotation_type:
-            items.append(('po_quotation', pdfs[-1], quotation_type, pdfs[-1].name, False))
+        quotation = quotation_type and lc.order_id._lc_quotation_attachment()
+        if quotation:
+            items.append(('po_quotation', quotation, quotation_type, quotation.name, False))
         pi = lc.supplier_pi_id.filtered(lambda p: p.state == 'accepted') \
             or lc.order_id.supplier_pi_ids.filtered(lambda p: p.state == 'accepted')[:1]
         pi_type = self.env.ref('standardmh_import_lc.lc_document_type_supplier_pi', raise_if_not_found=False)
@@ -487,7 +488,7 @@ class PurchaseImportLc(models.Model):
         quotation and PI, the company's papers, any uploaded), the application itself aside"""
         self.ensure_one()
         application = self.env.ref('standardmh_import_lc.lc_document_type_lc_application', raise_if_not_found=False)
-        return self.sudo().document_ids.filtered(lambda d: d.type_id != application and d.file)
+        return self.sudo().document_ids.filtered(lambda d: d.type_id != application and d.file)._bank_order()
 
     def _render_application_pdf(self):
         self.ensure_one()
@@ -510,7 +511,8 @@ class PurchaseImportLc(models.Model):
             application = self.env['purchase.import.lc.document'].sudo().create(
                 dict(values, lc_id=lc.id, type_id=application_type.id))
         attachments = self.env['ir.attachment'].sudo()
-        for document in application | documents:
+        # created in the bank's order: the email lists its attachments by increasing id
+        for document in application | documents._bank_order():
             source = document._attachments()[:1]
             if source:
                 attachments |= source.copy({'name': document.file_name or document.type_id.name,
@@ -911,6 +913,27 @@ class PurchaseImportLcDocument(models.Model):
     company_document_id = fields.Many2one('res.company.lc.document', string='Company Paper', readonly=True,
                                           ondelete='set null')
     source_checksum = fields.Char(readonly=True)
+    # the order the documents go to the bank in: the LC application, the vendor quotation, the
+    # supplier PI, the company's papers (IRC, ERC, BIN, TIN, bond licence), then any other
+    # document, each group by its type's sequence
+    bank_position = fields.Integer(compute='_compute_bank_position', store=True)
+
+    @api.depends('type_id.sequence', 'type_id.company_document')
+    def _compute_bank_position(self):
+        first = []
+        for xmlid in ('lc_document_type_lc_application', 'lc_document_type_vendor_quotation',
+                      'lc_document_type_supplier_pi'):
+            doc_type = self.env.ref(f'standardmh_import_lc.{xmlid}', raise_if_not_found=False)
+            if doc_type:
+                first.append(doc_type.id)
+        for document in self:
+            doc_type = document.type_id
+            group = first.index(doc_type.id) if doc_type.id in first else (3 if doc_type.company_document else 4)
+            document.bank_position = group * 10000 + (doc_type.sequence or 0)
+
+    def _bank_order(self):
+        """The documents in the order they go to the bank (`bank_position`)"""
+        return self.sorted(lambda d: (d.bank_position, d.id))
 
     def _attachments(self):
         """The ir.attachment of each document's file (for an email)"""

@@ -59,7 +59,8 @@
                     <label for="submit_document_ids" string="Attachments (with the LC application)"/>
                     <field name="submit_document_ids" nolabel="1" options="{'no_create': True}"
                            domain="[('lc_id', '=', lc_id), ('file', '!=', False)]">
-                        <list>
+                        <list default_order="bank_position, id">
+                            <field name="bank_position" column_invisible="1"/>
                             <field name="type_id"/>
                             <field name="file_name"/>
                             <field name="source" optional="show"/>
