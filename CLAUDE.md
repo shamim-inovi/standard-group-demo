@@ -69,7 +69,7 @@ An Odoo 20 Enterprise demo for **Standard Group**, a Bangladesh corrugated carto
   standardmh_import_lc 20.0.1.2.1: LC form hides the maturity date on a sight LC (still computed
   for the bills / reminder); LC number and issue date read-only until Opened (set by the Opened step).
 - `sale_price_margin/`: Action > Update Sales Price on products / variants: Sales Price
-  (`lst_price`, per variant in Odoo 20) = cost x (1 + margin %, 1-100), 0 without a cost. The
+  (`lst_price`, per variant in Odoo 20) = cost x (1 + Markup %, 1-100), 0 without a cost. The
   carton prices of `standard_group_demo` are `noupdate` pricelist rules (a module update keeps
   the prices set since).
 - `carton_estimation/`: quotation and CRM lead "Estimation" button (the lead's makes its quotation; depends on `sale_crm`; an editable exchange rate, Odoo's latest by default, for a sale in USD; estimations saved as `carton.estimation` EST/, internal, with Customer's Offer (the price the customer asks for, its markup) and Create Quotation for the lead at the saved price or the offer; Send to Customer emails the lead price, weight and drawing only): carton L x W x H, ply, liner/fluting GSM,

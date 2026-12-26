@@ -14,7 +14,7 @@ class ProductPriceMarginWizard(models.TransientModel):
     _description = "Update Sales Price from Cost"
 
     product_ids = fields.Many2many('product.product', string="Products", required=True)
-    margin_percent = fields.Float(string="Margin on Cost (%)", required=True, default=30.0, digits=(16, 2))
+    margin_percent = fields.Float(string="Markup %", required=True, default=30.0, digits=(16, 2))
     product_count = fields.Integer(compute='_compute_counts')
     no_cost_count = fields.Integer(compute='_compute_counts')
 
@@ -33,7 +33,7 @@ class ProductPriceMarginWizard(models.TransientModel):
     def _check_margin_percent(self):
         for wizard in self:
             if not 1 <= wizard.margin_percent <= 100:
-                raise ValidationError(self.env._("The margin is between 1 and 100 %."))
+                raise ValidationError(self.env._("The markup is between 1 and 100 %."))
 
     @api.depends('product_ids')
     def _compute_counts(self):

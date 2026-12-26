@@ -59,6 +59,14 @@ class TestPriceMargin(TransactionCase):
         wizard = self._wizard(self.template, model='product.template')
         self.assertEqual(wizard.product_ids, self.v3 | self.v5)
 
+    def test_markup_label(self):
+        """The % is added on top of the cost: a markup, not a margin"""
+        wizard = self._wizard(self.v5, margin=25.0)
+        self.assertEqual(wizard._fields['margin_percent'].string, "Markup %")
+        self.assertNotIn('margin)', wizard.get_view(view_type='form')['arch'])
+        wizard.action_apply()
+        self.assertAlmostEqual(self.v5.lst_price, 50.0)  # 40 + 25 %
+
     def test_margin_range(self):
         with self.assertRaises(ValidationError):
             self.env['product.price.margin.wizard'].create({'product_ids': [Command.set(self.single.ids)], 'margin_percent': 150})
