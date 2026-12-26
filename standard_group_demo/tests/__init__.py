@@ -15,3 +15,4 @@ from . import test_release_truck
 from . import test_import_missing
 from . import test_shortage_account
 from . import test_claim_result
+from . import test_shortage_journal
