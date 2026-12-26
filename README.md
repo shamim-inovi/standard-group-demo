@@ -439,7 +439,7 @@ Odoo creates the accounts after the module data loads, so set these by hand:
   Clearing & Forwarding), shown on the import transfers.
 - **Truck manifest** (`sg.import.truck`, `models/sg_import_truck.py`): the Trucks tab of the
   Customs Release & Dispatch transfer: truck no., driver and mobile, C&F challan, dispatch time,
-  truck report, goods (product, lot / reel, quantity, reels / packages). The trucks carry no more
+  truck report, goods (product, quantity, reels / packages). The trucks carry no more
   than the transfer (an error), less is a warning (more trucks may follow).
 - **Gate check**: the dispatch done, its trucks are on the Trucks tab of the Gate Entry. Per
   truck: Arrived, then the received quantity and reels per line, Did Not Arrive, Damage Noted,

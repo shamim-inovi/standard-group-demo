@@ -14,3 +14,4 @@ access_sg_transport_bill_wizard_line_billing,access.sg.transport.bill.wizard.lin
 access_sg_customs_wizard_user,access.sg.customs.wizard.user,sg.customs.wizard,stock.group_stock_user,crud,
 access_sg_customs_wizard_line_user,access.sg.customs.wizard.line.user,sg.customs.wizard.line,stock.group_stock_user,crud,
 access_sg_release_truck_wizard_user,access.sg.release.truck.wizard.user,sg.release.truck.wizard,stock.group_stock_user,crud,
+access_sg_release_truck_wizard_line_user,access.sg.release.truck.wizard.line.user,sg.release.truck.wizard.line,stock.group_stock_user,crud,

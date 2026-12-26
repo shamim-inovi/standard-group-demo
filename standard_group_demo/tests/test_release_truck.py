@@ -1,4 +1,4 @@
-from odoo.exceptions import UserError
+from odoo.exceptions import UserError, ValidationError
 from odoo.fields import Command
 from odoo.tests import Form, new_test_user, tagged
 
@@ -45,7 +45,7 @@ class TestReleaseTruck(ImportTrucksCommon):
             form.truck_number = False
 
     def test_dialog_validates(self):
-        """The number alone is enough; the truck goes to the Gate Entry"""
+        """The number alone is enough, the goods are filled; the truck goes to the Gate Entry"""
         release = self._to_release().with_user(self.clerk)
         wizard = self._wizard(release)
         with Form(wizard) as form:
@@ -54,6 +54,8 @@ class TestReleaseTruck(ImportTrucksCommon):
         self.assertEqual(release.state, 'done')
         truck = release.sg_truck_ids
         self.assertEqual((truck.name, truck.driver_name, truck.driver_mobile), ('CTG-TA-11-0042', False, False))
+        self.assertFalse(truck.challan_no or truck.transport_partner_id or truck.transport_charge)
+        self.assertEqual((truck.line_ids.product_id, truck.line_ids.qty), (self.liner, 20000))
         gate = self._next(release)
         self.assertEqual(gate.sg_gate_truck_ids, truck)
         self.assertEqual(gate.sg_gate_truck_ids.display_name, 'CTG-TA-11-0042')
@@ -79,6 +81,68 @@ class TestReleaseTruck(ImportTrucksCommon):
         release.button_validate()
         self.assertEqual(release.state, 'done', "asked once")
         self.assertEqual(release.sg_truck_ids, truck)
+
+    def test_full_truck_form(self):
+        """Every detail of the truck, its goods filled from the transfer, no lot number"""
+        release = self._to_release().with_user(self.clerk)
+        wizard = self._wizard(release)
+        self.assertEqual((wizard.line_ids.product_id, wizard.line_ids.qty, wizard.line_ids.uom_id, wizard.line_ids.reels),
+                         (self.liner, 20000, self.liner.uom_id, 0))
+        meghna = self.env.ref('standard_group_demo.pkg_vendor_meghna_transport')
+        with Form(wizard) as form:
+            form.truck_number = 'CTG-TA-11-0045'
+            form.driver_name = 'Karim'
+            form.driver_phone = '01711000000'
+            form.challan_no = 'CH-45'
+            form.transport_partner_id = meghna
+            self.assertGreater(form.transport_charge, 0, "the agency's price")
+            form.transport_charge = 23500
+            with form.line_ids.edit(0) as line:
+                line.reels = 10
+        wizard.action_validate()
+        self.assertEqual(release.state, 'done')
+        truck = release.sg_truck_ids
+        self.assertRecordValues(truck, [{
+            'name': 'CTG-TA-11-0045', 'driver_name': 'Karim', 'driver_mobile': '01711000000', 'challan_no': 'CH-45',
+            'transport_partner_id': meghna.id, 'transport_charge': 23500, 'qty_total': 20000, 'reels_total': 10}])
+        self.assertRecordValues(truck.line_ids, [{
+            'product_id': self.liner.id, 'qty': 20000, 'reels': 10, 'actual_qty': 20000, 'actual_reels': 10, 'lot_id': False}])
+        for view in ('view_sg_import_truck_dispatch_form', 'view_sg_import_truck_gate_form', 'view_sg_release_truck_wizard_form'):
+            view = self.env.ref('standard_group_demo.%s' % view)
+            arch = self.env[view.model].get_view(view.id)['arch']
+            self.assertNotIn('name="lot_id"', arch)
+            self.assertIn('name="reels"', arch)
+
+    def test_goods_of_the_popup(self):
+        """More than the transfer, or less than nothing: refused; a truck without goods: allowed"""
+        release = self._to_release().with_user(self.clerk)
+        wizard = self._wizard(release)
+        wizard.truck_number = 'CTG-TA-11-0046'
+        wizard.line_ids.qty = 20001
+        with self.assertRaisesRegex(ValidationError, 'more than the 20,000'):
+            wizard.action_save()
+        wizard.line_ids.qty = -1
+        with self.assertRaisesRegex(UserError, 'cannot be negative'):
+            wizard.action_save()
+        self.assertFalse(release.sg_truck_ids)
+        wizard.line_ids.unlink()
+        wizard.action_validate()
+        self.assertEqual((release.state, len(release.sg_truck_ids), len(release.sg_truck_ids.line_ids)), ('done', 1, 0))
+
+    def test_goods_in_the_product_unit(self):
+        """Bought per ton, several lines of a product: the truck's goods in the product's unit"""
+        ton = self.env.ref('uom.product_uom_ton')
+        order = self.order.copy({'order_line': [Command.create({
+            'product_id': self.liner.id, 'product_qty': qty, 'uom_id': ton.id, 'price_unit': 700}) for qty in (10, 2.5)]})
+        order.with_context(bond_limit_no_wizard=True).button_confirm()
+        picking = order.picking_ids
+        while picking.picking_type_id != self.release:
+            picking = self._next(self._done(picking))
+        wizard = self._wizard(picking)
+        self.assertEqual((len(wizard.line_ids), wizard.line_ids.qty, wizard.line_ids.uom_id), (1, 12500, self.liner.uom_id))
+        wizard.truck_number = 'CTG-TA-11-0047'
+        wizard.action_validate()
+        self.assertEqual((picking.state, picking.sg_truck_ids.qty_total), ('done', 12500))
 
     def test_truck_on_the_manifest(self):
         """A truck entered on the Trucks tab: no dialog"""
@@ -124,6 +188,7 @@ class TestReleaseTruck(ImportTrucksCommon):
             if picking.picking_type_id == self.release:
                 wizard = self._wizard(picking)
                 wizard.truck_number = 'CTG-TA-11-0044'
+                wizard.line_ids.reels = 4
                 wizard.action_validate()
             elif picking.picking_type_id == self.gate:
                 self.assertEqual(picking.sg_gate_truck_ids.name, 'CTG-TA-11-0044')
@@ -131,7 +196,7 @@ class TestReleaseTruck(ImportTrucksCommon):
                 action = picking.button_validate()
                 self.assertEqual(action['res_model'], 'sg.receipt.lot.wizard')
                 wizard = self.env['sg.receipt.lot.wizard'].browse(action['res_id'])
-                wizard.line_ids.lot_count = 4
+                self.assertEqual(wizard.line_ids.lot_count, 4, "the reels of the truck")
                 wizard.action_assign_and_validate()
                 lots = picking.move_line_ids.lot_id
             else:

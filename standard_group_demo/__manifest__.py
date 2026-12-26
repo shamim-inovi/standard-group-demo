@@ -8,7 +8,7 @@ Odoo.sh production build.
     """,
     'author': "Shamim Hossen",
     'category': 'Hidden',
-    'version': '20.0.2.87.0',
+    'version': '20.0.2.88.0',
     'license': 'LGPL-3',
     'depends': [
         'contacts',
@@ -82,7 +82,7 @@ Odoo.sh production build.
         'report/gate_mismatch_report.xml',
         'views/sg_import_truck_views.xml',
         'views/sg_customs_views.xml',
-        # Validate on a Customs Release & Dispatch: the truck number; shown on the Gate Entry
+        # Validate on a Customs Release & Dispatch: the truck's form; its number on the Gate Entry
         'views/sg_release_truck_views.xml',
         # a receipt's missing lot numbers, made by the system (at Validate, or its button)
         'views/sg_receipt_lot_views.xml',

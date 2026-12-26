@@ -94,6 +94,28 @@ class TestTransport(ImportTrucksCommon):
         with self.assertRaises(UserError):
             trucks[0].unlink()
 
+    def test_truck_of_the_popup(self):
+        """The agency and the charge entered in the Customs Release & Dispatch popup: Pay Transport"""
+        release = self._to_release()
+        wizard = self.env['sg.release.truck.wizard'].browse(release.button_validate()['res_id'])
+        with Form(wizard) as form:
+            form.truck_number = 'TR-POPUP'
+            form.transport_partner_id = self.meghna
+            form.transport_charge = 21000
+        wizard.action_validate()
+        truck = release.sg_truck_ids
+        picking = release
+        while following := self._next(picking):
+            picking = self._done(following)
+        self.assertEqual(picking.sg_transport_state, 'to_bill')
+        action = picking.with_user(self.accountant).action_sg_pay_transport()
+        wizard = self.env[action['res_model']].with_user(self.accountant).browse(action['res_id'])
+        self.assertRecordValues(wizard.line_ids, [{
+            'truck_id': truck.id, 'partner_id': self.meghna.id, 'charge': 21000, 'qty_total': 20000}])
+        self._pay(wizard.action_bill_and_pay())
+        self.assertEqual((truck.transport_bill_id.amount_total, truck.transport_state, picking.sg_transport_state),
+                         (21000, 'paid', 'paid'))
+
     def test_two_agencies(self):
         picking, trucks = self._stored([
             {'transport_partner_id': self.meghna.id, 'transport_charge': 22000},
