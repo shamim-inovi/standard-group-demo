@@ -208,6 +208,7 @@ An Odoo 20 Enterprise demo for **Standard Group**, a Bangladesh corrugated carto
   standard_group_demo 20.0.2.92.0 (`models/sg_cnf_payment.py`): Pay C&F Agent beside Pay Transport (done transfer into WH/Stock, imports only, billing users): agent and amount in a dialog, a posted bill of C&F Clearing, a validated landed cost on the Shipment on Board, Odoo's payment dialog. One bill per shipment, found by its landed cost (`_sg_cnf_bills`: no field, a bill made by hand counts).
   Approval steps (CS, PO, LC) are the user's after the install: `forcecreate="0"` with noupdate (20.0.2.83.0), else Odoo makes a deleted noupdate record again at each update. Same for any demo record the user may delete.
   Supplier files in the PO's Documents (order_document_folder 20.0.1.2.0 `_order_documents_models` hook; standard_group_demo 20.0.2.77.0 `models/order_documents.py`): PI, import LC, LC documents (a copy of the field file, uploaded ones only, not the linked ones) and claims; migration files the existing ones.
+  standard_group_demo 20.0.2.93.0 (`models/sg_claim_result.py`): Journal Entry button on the claim, for accounting users: the loss's entry, and the credit note once posted (one opens directly, two in a list; hidden when neither is posted).
 - `requirements.txt`: pydantic, email-validator (Odoo.sh installs them).
 
 ## Environments

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
     <!-- The result of a shortage claim: the lost stock value, the settled amount, the net loss (BDT),
-         with the stock move and the credit note (models/sg_claim_result.py) -->
+         with the stock move, the journal entries and the credit note (models/sg_claim_result.py) -->
     <record id="view_supplier_claim_form_result" model="ir.ui.view">
         <field name="name">purchase.supplier.claim.form.result</field>
         <field name="model">purchase.supplier.claim</field>
@@ -12,6 +12,11 @@
                 <button name="action_sg_view_loss_moves" type="object" class="oe_stat_button" icon="inventory_2"
                         invisible="not sg_loss_move_ids" groups="stock.group_stock_user">
                     <div class="o_stat_info"><span class="o_stat_text">Missing Goods</span></div>
+                </button>
+                <field name="sg_journal_entry_ids" invisible="1"/>
+                <button name="action_sg_view_journal_entries" type="object" class="oe_stat_button" icon="book"
+                        invisible="not sg_journal_entry_ids" groups="account.group_account_readonly,account.group_account_invoice">
+                    <div class="o_stat_info"><span class="o_stat_text">Journal Entry</span></div>
                 </button>
                 <button name="action_sg_view_credit_note" type="object" class="oe_stat_button" icon="article"
                         invisible="not credit_note_id" groups="purchase.group_purchase_user,account.group_account_readonly">

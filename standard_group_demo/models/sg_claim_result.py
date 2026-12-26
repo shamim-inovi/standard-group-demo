@@ -20,6 +20,10 @@ class PurchaseSupplierClaim(models.Model):
     sg_net_loss = fields.Monetary(
         string='Net Loss', compute='_compute_sg_result', compute_sudo=True, groups='base.group_user',
         currency_field='company_currency_id', help="The lost stock value less the settled amount")
+    sg_journal_entry_ids = fields.Many2many(
+        'account.move', compute='_compute_sg_result', compute_sudo=True, string='Journal Entries',
+        groups='account.group_account_readonly,account.group_account_invoice',
+        help="The posted entries of the claim: the loss of the missing goods and the credit note")
     sg_credit_note_state = fields.Selection(
         related='credit_note_id.state', string='Credit Note Status', groups='base.group_user')
 
@@ -30,6 +34,7 @@ class PurchaseSupplierClaim(models.Model):
             moves = claim._sg_loss_moves()
             refund = claim.credit_note_id
             claim.sg_loss_move_ids = moves
+            claim.sg_journal_entry_ids = (moves.account_move_id | refund).filtered(lambda m: m.state == 'posted')
             claim.sg_loss_value = -sum(moves.mapped('value'))
             claim.sg_settled_value = 0.0 if refund.state == 'cancel' else -sum(refund.invoice_line_ids.mapped('balance'))
             claim.sg_net_loss = claim.sg_loss_value - claim.sg_settled_value
@@ -43,6 +48,14 @@ class PurchaseSupplierClaim(models.Model):
             return moves._get_records_action(name=self.env._("Missing Goods"), views=[form])
         views = [(self.env.ref('stock.view_scrap_move_list').id, 'list'), form]
         return moves._get_records_action(name=self.env._("Missing Goods"), views=views)
+
+    def action_sg_view_journal_entries(self):
+        """The entry of the loss, and the credit note once posted: one opens directly, more in a list"""
+        self.ensure_one()
+        entries = self.sg_journal_entry_ids
+        form = (self.env.ref('account.view_move_form').id, 'form')
+        views = [form] if len(entries) == 1 else [(self.env.ref('account.view_move_tree').id, 'list'), form]
+        return entries._get_records_action(name=self.env._("Journal Entries"), views=views)
 
     def action_sg_view_credit_note(self):
         self.ensure_one()

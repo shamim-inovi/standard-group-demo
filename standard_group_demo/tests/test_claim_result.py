@@ -40,6 +40,41 @@ class TestClaimResult(ShortageCommon):
         accountant.button_cancel()
         self.assertResult(claim, 14640, 0, 14640)
 
+    def test_journal_entries(self):
+        """Journal Entry on the claim: the loss, opened directly, then the credit note too once posted"""
+        accountant = new_test_user(self.env, 'result_accountant', groups='purchase.group_purchase_user,account.group_account_user')
+        buyer = new_test_user(self.env, 'result_buyer_2', groups='purchase.group_purchase_user')
+        gate = self._short()
+        claim = self._claim(gate).with_user(accountant)
+        loss = self._scraps(gate).account_move_id
+        self.assertEntry(loss, [(self.shortage, 14640, 0), (self.stock_account, 0, 14640)])
+        self.assertEqual(claim.sg_journal_entry_ids, loss)
+        action = claim.action_sg_view_journal_entries()
+        self.assertEqual((action['res_model'], action['res_id'], action['views'][0][1]), ('account.move', loss.id, 'form'))
+        self.env['account.move'].with_user(accountant).get_view(action['views'][0][0], 'form')
+        self.assertIn('action_sg_view_journal_entries', claim.get_view(view_type='form')['arch'])
+        self.assertNotIn('action_sg_view_journal_entries', claim.with_user(buyer).get_view(view_type='form')['arch'],
+                         "a buyer can't read journal entries")
+        self.assertEqual(Form(claim.with_user(buyer)).sg_loss_value, 14640, "the rest of the claim is unchanged for them")
+        # a draft credit note is not an entry yet
+        refund = self._settle(self.env['purchase.supplier.claim'].browse(claim.id), 40, 'partial', post=False)
+        claim.invalidate_recordset()
+        self.assertEqual(claim.sg_journal_entry_ids, loss)
+        refund.action_post()
+        claim.invalidate_recordset()
+        self.assertEqual(claim.sg_journal_entry_ids, loss | refund)
+        action = claim.action_sg_view_journal_entries()
+        self.assertEqual([view[1] for view in action['views']], ['list', 'form'])
+        self.assertEqual(self.env['account.move'].with_user(accountant).search(action['domain']), loss | refund)
+        self.env['account.move'].with_user(accountant).get_view(action['views'][0][0], 'list')
+
+    def test_no_journal_entry(self):
+        """No Loss Account on Import / Missing Goods: no entry with the loss, no button"""
+        self.company._sg_shortage_location().valuation_account_id = False
+        claim = self._claim(self._short())
+        self.assertTrue(claim.sg_loss_move_ids)
+        self.assertFalse(claim.sg_journal_entry_ids)
+
     def test_transport_billed_later(self):
         """A landed cost on the shipment: the missing goods take their share of it, the claim follows"""
         gate = self._short()
@@ -63,7 +98,8 @@ class TestClaimResult(ShortageCommon):
             'group_ids': [Command.set(self.env.ref('base.group_portal').ids)]})
         claim = self._claim(self._short())
         self.assertEqual(claim.with_user(supplier).read(['name'])[0]['name'], claim.name)
-        for name in ('sg_loss_value', 'sg_settled_value', 'sg_net_loss', 'sg_loss_move_ids', 'sg_credit_note_state'):
+        for name in ('sg_loss_value', 'sg_settled_value', 'sg_net_loss', 'sg_loss_move_ids', 'sg_journal_entry_ids',
+                     'sg_credit_note_state'):
             with self.assertRaises(AccessError):
                 claim.with_user(supplier).read([name])
 
