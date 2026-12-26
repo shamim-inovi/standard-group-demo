@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- What an import step did not receive, when it is closed without backorder
+         (models/sg_import_missing.py). Its Loss Account is the accountant's choice: without one,
+         the inventory valuation's closing entry books the loss. noupdate: never deleted by an update
+         without this file (Odoo would fail on it once goods are there) -->
+    <data noupdate="1">
+        <record id="pkg_location_import_missing" model="stock.location">
+            <field name="name">Missing Goods</field>
+            <field name="usage">inventory</field>
+            <field name="location_id" ref="pkg_location_import"/>
+            <field name="company_id" ref="base.main_company"/>
+        </record>
+    </data>
+</odoo>

@@ -13,3 +13,4 @@ from . import sg_receipt_lot
 from . import sg_shipment
 from . import sg_transport
 from . import sg_release_truck
+from . import sg_import_missing

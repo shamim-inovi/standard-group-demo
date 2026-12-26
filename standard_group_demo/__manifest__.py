@@ -8,7 +8,7 @@ Odoo.sh production build.
     """,
     'author': "Shamim Hossen",
     'category': 'Hidden',
-    'version': '20.0.2.88.0',
+    'version': '20.0.2.89.0',
     'license': 'LGPL-3',
     'depends': [
         'contacts',
@@ -48,6 +48,8 @@ Odoo.sh production build.
         'data/pkg_vendor_foreign_data.xml',
         # import route: on sea, Chattogram port, customs, road, then WH/Input (foreign suppliers)
         'data/pkg_import_route_data.xml',
+        # what an import step did not receive, without backorder: off the road, to Missing Goods
+        'data/pkg_import_missing_data.xml',
         # quality checks at WH/Quality Control: reels (condition, moisture, GSM, deckle, strength), consumables
         'data/pkg_quality_data.xml',
         # quality checks list: Actions > Pass, several checks at once
