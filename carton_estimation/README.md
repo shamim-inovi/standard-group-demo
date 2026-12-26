@@ -134,3 +134,8 @@ insert an estimated carton.
 - 20.0.1.18.0: the Sales Price of a new carton is the customer's offer when one is registered;
   *Margin on Price* (as the sales order's Margin) beside the *Markup on Cost*, for our price and
   the offer.
+- 20.0.1.19.0: every customer's offer is kept (`carton.estimation.offer`): the **Customer's Offers**
+  smart button lists price, markup, margin, date and user. The latest one (by offer date, then the
+  last recorded) is the estimation's Customer's Offer, the one Create Quotation takes. The popup
+  shows the margin (profit / selling price) under the markup (profit / cost). The offer kept before
+  the update becomes the first one of the list.

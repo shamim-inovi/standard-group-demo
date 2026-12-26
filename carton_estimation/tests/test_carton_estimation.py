@@ -367,6 +367,7 @@ class TestCartonEstimation(TransactionCase):
         self.env['sale.order'].get_views([(False, 'form')])
         self.env['crm.lead'].get_views([(False, 'form')])
         self.env['carton.estimation'].get_views([(False, 'form'), (False, 'list'), (False, 'search')])
+        self.env['carton.estimation.offer'].get_views([(False, 'list')])
 
     def test_from_lead(self):
         """From a lead: its quotation with the carton; the customer made from the lead's contact,
@@ -443,6 +444,105 @@ class TestCartonEstimation(TransactionCase):
         # the carton made with the quotation: the offer as its Sales Price
         carton = order.order_line.product_id
         self.assertAlmostEqual(carton.lst_price, estimation._quotation_price(carton.currency_id, 'customer'), places=2)
+
+    def _offer(self, estimation, price, **vals):
+        """The Customer Offer popup, filled as in the browser and saved"""
+        action = estimation.action_customer_offer()
+        form = Form(self.env[action['res_model']].with_context(action['context']))
+        form.offer_price = price
+        for fname, value in vals.items():
+            form[fname] = value
+        wizard = form.save()
+        wizard.action_apply()
+        return wizard
+
+    def test_customer_offers_kept(self):
+        """Every customer's offer is kept with its markup, margin, date and user; the quotation
+        takes the latest one"""
+        lead = self.env['crm.lead'].create({'name': 'Boxes', 'type': 'opportunity', 'contact_name': 'Karim Mia',
+                                            'partner_name': 'Delta Foods', 'email_from': 'karim@delta.example.com'})
+        wizard = self._wizard((350, 250, 250), '3 Ply', '150', '100', quantity=3000, record=lead).save()
+        wizard.action_save()
+        estimation = wizard.estimation_id
+        self.assertEqual(estimation.customer_offer_count, 0)
+        cost = estimation.unit_cost
+        first, second = round(cost * 1.10, 2), round(cost * 1.25, 2)
+        self._offer(estimation, first, offer_date='2026-12-20', note='First mail')
+        popup = self._offer(estimation, second, offer_date='2026-12-22', note='On the phone')
+        # the popup: both figures, on the two formulas
+        self.assertAlmostEqual(popup.offer_markup, 100 * (second - cost) / cost, places=2)
+        self.assertAlmostEqual(popup.offer_margin, 100 * (second - cost) / second, places=2)
+
+        offers = estimation.customer_offer_ids
+        self.assertEqual(estimation.customer_offer_count, 2)
+        self.assertEqual(offers.mapped('price'), [second, first], "the latest first")
+        self.assertEqual([str(date) for date in offers.mapped('date')], ['2026-12-22', '2026-12-20'])
+        self.assertEqual(offers.user_id, self.env.user)
+        for offer in offers:
+            self.assertAlmostEqual(offer.markup, 100 * (offer.price - cost) / cost, places=2)
+            self.assertAlmostEqual(offer.margin, 100 * (offer.price - cost) / offer.price, places=2)
+        action = estimation.action_view_customer_offers()
+        self.assertEqual(self.env[action['res_model']].search(action['domain']), offers)
+        self.assertEqual((estimation.customer_offer_price, estimation.customer_offer_note), (second, 'On the phone'))
+
+        # an offer of an earlier day recorded after: kept, not the latest
+        self._offer(estimation, first, offer_date='2026-12-21')
+        self.assertEqual((estimation.customer_offer_count, estimation.customer_offer_price), (3, second))
+        # two on the same day: the last one recorded
+        third = round(cost * 1.20, 2)
+        self._offer(estimation, third, offer_date='2026-12-22')
+        self.assertEqual(estimation.customer_offer_price, third)
+
+        choice = self.env['carton.estimation.quote.wizard'].with_context(
+            estimation.action_create_quotation()['context']).create({'price_source': 'customer'})
+        self.assertAlmostEqual(choice.offer_price, third)
+        order = self.env['sale.order'].browse(choice.action_create()['res_id'])
+        self.assertAlmostEqual(order.order_line.price_unit, estimation._quotation_price(order.currency_id, 'customer'), 2)
+        self.assertAlmostEqual(order.currency_id._convert(order.order_line.price_unit, estimation.currency_id), third,
+                               delta=0.01 * (estimation.exchange_rate or 1))
+
+    def test_customer_offer_foreign_currency(self):
+        """An offer in the sale currency: markup and margin at the estimation's rate"""
+        usd = self.env.ref('base.USD') if self.env.company.currency_id != self.env.ref('base.USD') else self.env.ref('base.EUR')
+        usd.active = True
+        estimation = self.env['carton.estimation'].create({
+            'sale_currency_id': usd.id, 'exchange_rate': 100.0, 'unit_cost': 80.0, 'unit_price': 120.0,
+            'unit_price_sale': 1.2})
+        self.assertEqual(self._offer(estimation, 1.0).currency_id, usd)
+        offer = estimation.customer_offer_ids
+        self.assertEqual((offer.price, offer.currency_id), (1.0, usd))
+        self.assertAlmostEqual(offer.markup, 25.0)  # 20 / 80
+        self.assertAlmostEqual(offer.margin, 20.0)  # 20 / 100
+
+    def test_customer_offer_zero(self):
+        """Nothing to divide by: no error; a price of zero is refused"""
+        estimation = self.env['carton.estimation'].create({'unit_cost': 0.0, 'unit_price': 10.0})
+        self.assertEqual(estimation._offer_percents(8.0, estimation.currency_id), (0.0, 100.0))
+        self.assertEqual(estimation._offer_percents(0.0, estimation.currency_id), (0.0, 0.0))
+        estimation.unit_cost = 10.0
+        self.assertEqual(estimation._offer_percents(0.0, estimation.currency_id), (0.0, 0.0))
+        markup, margin = estimation._offer_percents(8.0, estimation.currency_id)
+        self.assertAlmostEqual(markup, -20.0)
+        self.assertAlmostEqual(margin, -25.0)
+        with self.assertRaises(UserError):
+            self._offer(estimation, 0.0)
+        self.assertFalse(estimation.customer_offer_ids)
+
+    def test_customer_offers_access(self):
+        """A salesperson records offers and cannot change or delete them"""
+        user = self.env['res.users'].create({
+            'name': 'Seller', 'login': 'offer_seller',
+            'group_ids': [Command.set([self.env.ref('base.group_user').id,
+                                       self.env.ref('sales_team.group_sale_salesman').id])]})
+        estimation = self.env['carton.estimation'].create({'unit_cost': 10.0, 'unit_price': 15.0})
+        self.env['carton.estimation.offer.wizard'].with_user(user).create(
+            {'estimation_id': estimation.id, 'offer_price': 12.0}).action_apply()
+        offer = estimation.customer_offer_ids
+        self.assertEqual((offer.price, offer.user_id), (12.0, user))
+        self.assertEqual(estimation.customer_offer_price, 12.0)
+        self.assertTrue(offer.with_user(user).has_access('read'))
+        self.assertFalse(offer.with_user(user).has_access('write'))
+        self.assertFalse(offer.with_user(user).has_access('unlink'))
 
     def test_operations_copied(self):
         """A new carton's BoM gets the operations of another carton's BoM, each material at its

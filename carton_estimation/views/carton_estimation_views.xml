@@ -49,6 +49,12 @@
                             help="Email the customer of the lead the price, weight and drawing (not the cost)"/>
                 </header>
                 <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_customer_offers" type="object" class="oe_stat_button"
+                                icon="payments" invisible="not customer_offer_count">
+                            <field name="customer_offer_count" widget="statinfo" string="Customer's Offers"/>
+                        </button>
+                    </div>
                     <div class="oe_title">
                         <h1><field name="name"/></h1>
                     </div>
@@ -113,6 +119,26 @@
                     <field name="deckle_comparison" nolabel="1" invisible="not deckle_comparison"/>
                 </sheet>
             </form>
+        </field>
+    </record>
+
+    <!-- every price the customer offered on an estimation, the latest first -->
+    <record id="carton_estimation_offer_view_list" model="ir.ui.view">
+        <field name="name">carton.estimation.offer.list</field>
+        <field name="model">carton.estimation.offer</field>
+        <field name="arch" type="xml">
+            <list create="false" edit="false">
+                <field name="currency_id" column_invisible="1"/>
+                <field name="company_currency_id" column_invisible="1"/>
+                <field name="date"/>
+                <field name="price"/>
+                <field name="unit_cost" optional="hide"/>
+                <field name="markup" invisible="not unit_cost" decoration-danger="markup &lt; 0"/>
+                <field name="margin" invisible="not unit_cost" decoration-danger="margin &lt; 0"/>
+                <field name="user_id" widget="many2one_avatar_user"/>
+                <field name="note"/>
+                <field name="create_date" string="Recorded On" optional="hide"/>
+            </list>
         </field>
     </record>
 

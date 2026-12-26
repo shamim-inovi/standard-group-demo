@@ -19,18 +19,11 @@ class CartonEstimationOfferWizard(models.TransientModel):
     offer_price = fields.Monetary(string="Customer's Offer (per carton)", required=True)
     offer_date = fields.Date(string="Offer Date", required=True, default=fields.Date.context_today)
     note = fields.Char(string="Note", help="E.g. the customer's email: \"we can pay 0.80\"")
-    offer_markup = fields.Float(string="Markup on Cost at the Offer (%)", digits=(16, 2), compute='_compute_figures')
+    offer_markup = fields.Float(string="Markup on Cost at the Offer (%)", digits=(16, 2), compute='_compute_figures',
+                                help="Profit / cost: (price - cost) / cost")
+    offer_margin = fields.Float(string="Margin on Price at the Offer (%)", digits=(16, 2), compute='_compute_figures',
+                                help="Profit / selling price: (price - cost) / price")
     below_cost = fields.Boolean(compute='_compute_figures')
-
-    @api.model
-    def default_get(self, fields_list):
-        res = super().default_get(fields_list)
-        estimation = self.env['carton.estimation'].browse(res.get('estimation_id'))
-        if estimation.customer_offer_price:
-            res.update({'offer_price': estimation.customer_offer_price,
-                        'offer_date': estimation.customer_offer_date,
-                        'note': estimation.customer_offer_note})
-        return res
 
     @api.depends('estimation_id', 'offer_price')
     def _compute_figures(self):
@@ -39,7 +32,8 @@ class CartonEstimationOfferWizard(models.TransientModel):
             wizard.our_price = estimation._customer_price()[0] if estimation else 0.0
             wizard.unit_cost = estimation.unit_cost
             price = estimation._to_company_price(wizard.offer_price, wizard.currency_id) if estimation else 0.0
-            wizard.offer_markup = 100 * (price / estimation.unit_cost - 1) if price and estimation.unit_cost else 0.0
+            wizard.offer_markup, wizard.offer_margin = (
+                estimation._offer_percents(wizard.offer_price, wizard.currency_id) if estimation else (0.0, 0.0))
             wizard.below_cost = bool(price and price < estimation.unit_cost)
 
     def action_apply(self):
@@ -47,10 +41,12 @@ class CartonEstimationOfferWizard(models.TransientModel):
         if self.offer_price <= 0:
             raise UserError(self.env._("Give the customer's price per carton."))
         estimation = self.estimation_id
-        estimation.write({
-            'customer_offer_price': self.offer_price,
-            'customer_offer_date': self.offer_date,
-            'customer_offer_note': self.note,
+        self.env['carton.estimation.offer'].create({
+            'estimation_id': estimation.id,
+            'currency_id': self.currency_id.id,
+            'price': self.offer_price,
+            'date': self.offer_date,
+            'note': self.note,
         })
         if estimation.lead_id:
             body = self.env._(

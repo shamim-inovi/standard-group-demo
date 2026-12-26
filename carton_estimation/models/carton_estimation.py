@@ -66,12 +66,16 @@ class CartonEstimation(models.Model):
     deckle_comparison = fields.Html(sanitize=False, readonly=True)
     drawing = fields.Image(string="Drawing", readonly=True, max_width=1024, max_height=1024)
 
-    # the customer's counter-offer (after the estimation was sent), in the currency offered
+    # the customer's counter-offers (after the estimation was sent), all kept; the latest one, in
+    # the currency offered
+    customer_offer_ids = fields.One2many('carton.estimation.offer', 'estimation_id', string="Customer's Offers",
+                                         readonly=True)
+    customer_offer_count = fields.Integer(compute='_compute_customer_offer_count')
     offer_currency_id = fields.Many2one('res.currency', compute='_compute_foreign_currency')
     customer_offer_price = fields.Monetary(string="Customer's Offer (per carton)", currency_field='offer_currency_id',
-                                           readonly=True, copy=False)
-    customer_offer_date = fields.Date(string="Offer Date", readonly=True, copy=False)
-    customer_offer_note = fields.Char(string="Offer Note", readonly=True, copy=False)
+                                           compute='_compute_customer_offer', store=True)
+    customer_offer_date = fields.Date(string="Offer Date", compute='_compute_customer_offer', store=True)
+    customer_offer_note = fields.Char(string="Offer Note", compute='_compute_customer_offer', store=True)
     offer_markup = fields.Float(string="Markup on Cost at the Offer (%)", digits=(16, 2), compute='_compute_offer_markup',
                                 help="The markup on cost the customer's price leaves: (price - cost) / cost")
     offer_margin = fields.Float(string="Margin on Price at the Offer (%)", digits=(16, 2), compute='_compute_offer_markup',
@@ -127,15 +131,41 @@ class CartonEstimation(models.Model):
             estimation.offer_currency_id = (estimation.sale_currency_id if estimation.foreign_currency
                                             else estimation.currency_id)
 
+    @api.depends('customer_offer_ids')
+    def _compute_customer_offer_count(self):
+        for estimation in self:
+            estimation.customer_offer_count = len(estimation.customer_offer_ids)
+
+    @api.depends('customer_offer_ids.price', 'customer_offer_ids.date', 'customer_offer_ids.note')
+    def _compute_customer_offer(self):
+        """The latest offer: by its date, then the last one recorded"""
+        for estimation in self:
+            latest = estimation._latest_customer_offer()
+            estimation.customer_offer_price = latest.price
+            estimation.customer_offer_date = latest.date
+            estimation.customer_offer_note = latest.note
+
+    def _latest_customer_offer(self):
+        self.ensure_one()
+        return self.customer_offer_ids.sorted(lambda offer: (offer.date, offer.id), reverse=True)[:1]
+
     @api.depends('customer_offer_price', 'unit_cost', 'unit_price', 'exchange_rate')
     def _compute_offer_markup(self):
         for estimation in self:
-            price = estimation._to_company_price(estimation.customer_offer_price, estimation.offer_currency_id)
-            cost = estimation.unit_cost
-            estimation.offer_markup = (100 * (price / cost - 1) if estimation.customer_offer_price and cost else 0.0)
-            estimation.offer_margin = (100 * (price - cost) / price if estimation.customer_offer_price and price else 0.0)
-            estimation.price_margin = (100 * (estimation.unit_price - cost) / estimation.unit_price
+            estimation.offer_markup, estimation.offer_margin = estimation._offer_percents(
+                estimation.customer_offer_price, estimation.offer_currency_id)
+            estimation.price_margin = (100 * (estimation.unit_price - estimation.unit_cost) / estimation.unit_price
                                        if estimation.unit_price else 0.0)
+
+    def _offer_percents(self, offer_price, currency):
+        """(markup, margin) in % of a price per carton in `currency`: markup = profit / cost, margin =
+        profit / price. 0 where there is nothing to divide by."""
+        self.ensure_one()
+        price = self._to_company_price(offer_price, currency)
+        if not price:
+            return 0.0, 0.0
+        profit = price - self.unit_cost
+        return 100 * profit / self.unit_cost if self.unit_cost else 0.0, 100 * profit / price
 
     def _to_company_price(self, amount, currency):
         """A price in `currency` in the company's: at the estimation's rate for its sale currency"""
@@ -305,6 +335,16 @@ class CartonEstimation(models.Model):
             'view_mode': 'form',
             'target': 'new',
             'context': {'default_estimation_id': self.id},
+        }
+
+    def action_view_customer_offers(self):
+        self.ensure_one()
+        return {
+            'type': 'ir.actions.act_window',
+            'name': self.env._("Customer's Offers: %s", self.name),
+            'res_model': 'carton.estimation.offer',
+            'view_mode': 'list',
+            'domain': [('estimation_id', '=', self.id)],
         }
 
     def action_create_quotation(self):

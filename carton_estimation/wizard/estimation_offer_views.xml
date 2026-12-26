@@ -18,7 +18,8 @@
                     </group>
                     <group>
                         <field name="unit_cost"/>
-                        <field name="offer_markup"/>
+                        <field name="offer_markup" invisible="not unit_cost"/>
+                        <field name="offer_margin" invisible="not unit_cost"/>
                     </group>
                 </group>
                 <div class="alert alert-danger" role="alert" invisible="not below_cost">
