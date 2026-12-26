@@ -476,3 +476,15 @@ Odoo creates the accounts after the module data loads, so set these by hand:
   charge is what the agency gets. It is not a bill of the PO's goods, which the import LC pays.
 - A truck that did not arrive is not paid. Once billed, a truck's agency and charge are locked: correct the bill.
 - Tests: `tests/test_transport.py`.
+
+## standard_group_demo 20.0.2.92.0 (payment of the C&F agent)
+
+- **Pay C&F Agent**, beside *Pay Transport* on the Storage transfer once an import is in WH/Stock, for users with
+  billing rights: a dialog asks for the agent (the PO's to start with, any partner tagged *C&F Agent*) and the
+  amount in BDT. *Create Bill and Pay* makes and posts a vendor bill of **C&F Clearing**, validates its landed cost
+  on the Shipment on Board (per kg, as the trucks' transport) and opens Odoo's payment dialog. *Create Bill Only*
+  stops before the payment.
+- One bill per shipment, whatever the number of transfers it came in with. A C&F Clearing bill entered by hand
+  counts once it has a landed cost on the shipment.
+- Goods missing at the gate take their share of it, as they do of the transport (the shortage's loss account).
+- Tests: `tests/test_cnf_payment.py`.

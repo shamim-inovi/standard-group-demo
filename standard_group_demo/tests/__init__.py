@@ -9,6 +9,7 @@ from . import test_portal_status
 from . import test_order_documents
 from . import test_receipt_lots
 from . import test_transport
+from . import test_cnf_payment
 from . import test_approval_steps_kept
 from . import test_shipment
 from . import test_release_truck

@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- The import's C&F agent, paid from the transfer into stock beside its trucks
+         (models/sg_cnf_payment.py) -->
+    <record id="view_sg_cnf_bill_wizard_form" model="ir.ui.view">
+        <field name="name">sg.cnf.bill.wizard.form</field>
+        <field name="model">sg.cnf.bill.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Pay C&amp;F Agent">
+                <p>The agent that cleared these goods gets a vendor bill, added to the cost of the goods as a
+                    landed cost.</p>
+                <field name="picking_id" invisible="1"/>
+                <field name="currency_id" invisible="1"/>
+                <group>
+                    <field name="partner_id" required="1" options="{'no_create': True}"/>
+                    <field name="amount" required="1"/>
+                    <field name="bill_date"/>
+                </group>
+                <footer>
+                    <button name="action_bill_and_pay" type="object" string="Create Bill and Pay" class="btn-primary" data-hotkey="q"/>
+                    <button name="action_bill" type="object" string="Create Bill Only" class="btn-secondary" data-hotkey="w"/>
+                    <button special="cancel" string="Cancel" class="btn-secondary" data-hotkey="x"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_picking_form_sg_cnf" model="ir.ui.view">
+        <field name="name">stock.picking.form.sg.cnf</field>
+        <field name="model">stock.picking</field>
+        <field name="inherit_id" ref="view_picking_form_sg_transport"/>
+        <field name="arch" type="xml">
+            <xpath expr="//button[@name='action_sg_pay_transport']" position="after">
+                <field name="sg_cnf_state" invisible="1"/>
+                <button name="action_sg_pay_cnf" type="object" string="Pay C&amp;F Agent" class="btn-primary"
+                        invisible="sg_cnf_state not in ('to_bill', 'to_pay')" groups="account.group_account_invoice"/>
+            </xpath>
+            <xpath expr="//button[@name='action_sg_view_transport_bills']" position="after">
+                <button name="action_sg_view_cnf_bills" type="object" class="oe_stat_button" icon="receipt_long"
+                        invisible="not sg_cnf_bill_count" groups="account.group_account_invoice">
+                    <field name="sg_cnf_bill_count" string="C&amp;F Bills" widget="statinfo"/>
+                </button>
+            </xpath>
+        </field>
+    </record>
+</odoo>
