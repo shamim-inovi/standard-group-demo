@@ -16,7 +16,7 @@ until it is paid.
     """,
     'author': "Shamim Hossen",
     'category': 'Sales/Sales',
-    'version': '20.0.1.18.0',
+    'version': '20.0.1.19.0',
     'license': 'LGPL-3',
     'depends': [
         'sale',

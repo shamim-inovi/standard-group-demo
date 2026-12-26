@@ -197,7 +197,8 @@ class SaleExportLc(models.Model):
             # the UD number typed for the PI
             if not lc.ud_number and (order := lc._active_orders().filtered('ud_number')[:1]):
                 lc.write({'ud_number': order.ud_number, 'ud_date': order.ud_date})
-            if uploaded := {f: label for f, label in lc._deemed_file_labels().items() if lc[f]}:
+            if not self.env.context.get('deemed_no_file_copy') and (
+                    uploaded := {f: label for f, label in lc._deemed_file_labels().items() if lc[f]}):
                 lc._deemed_copy_uploads(uploaded)
         lcs._deemed_sync_activities()
         return lcs

@@ -7,7 +7,7 @@ maker (deemed exporter) selling to garment factories against a local back-to-bac
   restarting every year), sets the PI date and prints the PI.
 - **Print menu**: **Proforma Invoice (BD)**. A PI without a number prints as "PROFORMA INVOICE
   (DRAFT)". The standard quotation report is unchanged.
-- **Export / LC tab** on the order: the PI and LC fields, with defaults taken from the customer and
+- **Proforma Invoice tab** on the order: the PI's fields and the LC terms it asks for, with defaults taken from the customer and
   the company.
 - **Sales > Configuration > LC Documents**: the documents an LC can require.
 
@@ -277,3 +277,14 @@ Run `--test-tags /bd_proforma_invoice`. The tests cover:
   complete, amber when partial; empty on quotations. Invoiced is computed, not stored (not
   sortable). Delivered is stored (`delivery_progress`, `delivered_percent`, 20.0.1.14.1): sorting
   by the column sorts by the delivered percentage (`_order_field_to_sql`), not by the text.
+
+## Changes (20.0.1.16.0 to 20.0.1.19.0): the Export LC record
+
+- The LC, its documents, its status and Send Documents moved from the sales order to
+  `sale.export.lc`, once per LC (see *Export LC* above). The order's Export / LC tab is now
+  *Proforma Invoice*.
+- **Existing data** (`migrations/20.0.1.19.0/post-migrate.py`, at the update): one LC per Master PI, or
+  per buyer and LC number; the oldest order's values and files, the others' different ones in the
+  LC's chatter with an activity to check them; the status furthest behind. Every value and file is
+  then looked up on the LCs: one missing stops the update. The order's old columns and files are
+  left in the database (hidden) as a safety copy: remove them only in a later version.
