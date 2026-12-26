@@ -7,15 +7,16 @@ local back-to-back LC: PI number and date on the Sales Order, LC terms on the pa
 BIN / TIN / Bond License / ERC / IRC on the company and the customers, bank branch and
 routing number, the HS code on the sales lines, and the "Proforma Invoice (BD)" report.
 
-Deemed export flow: a Sale Type on the order; for a deemed export, Upload Document activities ask
-for the customer PO, the back-to-back LC, the UD and the UP in turn, and for the Mushok 6.3 of each
-invoice (uploaded, or generated and printed here); then one click emails the buyer one PDF of the
-PI, the delivery challans, the invoices, the UP and the Mushoks, and the order waits for the
-buyer's acceptance (or an amendment), its maturity date from the LC tenor, until it is paid.
+Deemed export flow: a Sale Type on the order, and one Export LC record per back-to-back LC, for one
+order or the orders of a Master PI. Upload Document activities ask for the customer PO of each
+order, for the LC, the UD and the UP of the LC, and for the Mushok 6.3 of each invoice (uploaded, or
+generated and printed here); then one click on the LC emails the buyer one PDF of all the documents,
+and the LC waits for the buyer's acceptance (or an amendment), its maturity date from the tenor,
+until it is paid.
     """,
     'author': "Shamim Hossen",
     'category': 'Sales/Sales',
-    'version': '20.0.1.17.0',
+    'version': '20.0.1.18.0',
     'license': 'LGPL-3',
     'depends': [
         'sale',

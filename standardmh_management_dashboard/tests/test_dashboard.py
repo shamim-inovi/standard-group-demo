@@ -86,18 +86,36 @@ class TestManagementDashboard(TransactionCase):
 
     def test_matures_soon(self):
         partner = self.env['res.partner'].create({'name': 'Rupsha Test'})
-        orders = self.env['sale.order']
+        ExportLc = self.env['sale.export.lc']
+        lcs = ExportLc
         for days in (10, 40, None):
-            order = self.env['sale.order'].create({'partner_id': partner.id, 'btb_lc_number': 'BTB-%s' % days})
-            order.maturity_date = self.today + timedelta(days=days) if days is not None else False
-            orders |= order
-        soon, later, none = orders
+            order = self.env['sale.order'].create({'partner_id': partner.id})
+            lc = ExportLc._open_for(order)
+            lc.lc_number = 'BTB-%s' % days
+            lc.maturity_date = self.today + timedelta(days=days) if days is not None else False
+            lcs |= lc
+        soon, later, none = lcs
         self.assertTrue(soon.sg_matures_soon)
         self.assertFalse(later.sg_matures_soon)
-        SaleOrder = self.env['sale.order']
-        self.assertEqual(SaleOrder.search([('id', 'in', orders.ids), ('sg_matures_soon', '=', True)]), soon)
-        self.assertEqual(SaleOrder.search([('id', 'in', orders.ids), ('sg_matures_soon', '=', False)]), later | none)
+        self.assertEqual(ExportLc.search([('id', 'in', lcs.ids), ('sg_matures_soon', '=', True)]), soon)
+        self.assertEqual(ExportLc.search([('id', 'in', lcs.ids), ('sg_matures_soon', '=', False)]), later | none)
         self.env['purchase.import.lc'].search_count([('sg_matures_soon', '=', True)])
+
+    def test_export_lc_counted_once(self):
+        """An LC for two orders: its value once in the Open Export LCs card"""
+        partner = self.env['res.partner'].create({'name': 'Rupsha Test'})
+        product = self.env['product.product'].create({'name': 'Carton Test', 'type': 'consu'})
+        orders = self.env['sale.order'].create([{
+            'partner_id': partner.id,
+            'order_line': [Command.create({'product_id': product.id, 'product_uom_qty': 10, 'price_unit': 100})],
+        } for __ in range(2)])
+        lc = self.env['sale.export.lc']._open_for(orders)
+        lc.write({'lc_number': 'BTB-ONCE', 'amount': 2000})
+        orders.action_confirm()
+        pivot = self.data['pivots']['2']
+        self.assertEqual(pivot['model'], 'sale.export.lc')
+        count, amount = lc._read_group([('id', '=', lc.id), *pivot['domain']], [], ['__count', 'amount:sum'])[0]
+        self.assertEqual((count, amount), (1, 2000))
 
     def test_bond_low_balance(self):
         kg = self.env.ref('uom.product_uom_kgm')

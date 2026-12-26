@@ -54,11 +54,6 @@ class SaleOrder(models.Model):
     master_pi_id = fields.Many2one('sale.master.pi', string="Master PI", readonly=True, copy=False,
                                    index='btree_not_null', ondelete='set null',
                                    help="The Proforma Invoice of several orders this order is merged into")
-    # the back-to-back LC the customer opened (against the PI or the Master PI)
-    btb_lc_number = fields.Char(string="Back-to-Back LC No", copy=False, tracking=True, index='btree_not_null')
-    btb_lc_date = fields.Date(string="LC Date", copy=False)
-    btb_lc_amount = fields.Monetary(string="LC Value", copy=False,
-                                    help="The value of the whole LC (it can cover several orders)")
 
     @api.depends('partner_id')
     def _compute_lc_opening_bank_id(self):

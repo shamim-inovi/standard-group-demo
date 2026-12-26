@@ -38,14 +38,14 @@ Depends on `sale` and `stock_delivery`. `stock_delivery` provides the product's 
   heading per order; the header joins the orders' references; the terms are the first order's,
   with every order's export LC and UD. **Sales > Orders > Master PIs** lists them.
   Each merged order shows its Master PI: a **Master PI** smart button (its PI number) on the
-  order, which opens it, and the Export / LC tab (20.0.1.7.0). The Master PI's **Order Lines**
+  order, which opens it, and the Proforma Invoice tab (20.0.1.7.0). The Master PI's **Order Lines**
   tab lists the lines of all its orders (product, HS code, quantity, price, amount; 20.0.1.8.0).
-- **Actions > Record Back-to-Back LC** (list or form, also a button on the Master PI): the LC the
-  customer opened (number, date, opening bank, expiry, value) written on all the selected orders
-  at once (one customer only), noted in their chatter. A warning shows when the LC value is not the
-  orders' total. **LC Documents**: the LC copy (and amendments) uploaded there is attached to each
-  order and its Master PI (chatter); with Order Document Folders, it lands in each order's
-  Documents folder too.
+- **Record Back-to-Back LC** (button on the order, the Master PI and the LC; Actions menu of the
+  orders list): the LC the customer opened, recorded on the **Export LC** record of the orders (see
+  below), one for all of them, noted in their chatter. A warning shows when the LC value is not
+  the orders' total. **LC Documents**: the LC copy (and amendments) uploaded there goes on the LC,
+  and a copy on each order and its Master PI (chatter); with Order Document Folders, it lands in
+  each order's Documents folder too.
 
 ## Deemed export: tax, maturity, PI and Mushok details
 
@@ -64,7 +64,7 @@ Depends on `sale` and `stock_delivery`. `stock_delivery` provides the product's 
 
 ## Deemed export flow (customer PO to payment)
 
-- Each document uploaded on the Export / LC tab (customer PO, LC, UD, UP) or on the invoice
+- Each document uploaded on the order (customer PO), its LC (LC, UD, UP) or on the invoice
   (Mushok 6.3) is also posted as a note with a copy of the file (a file of the record, not of its
   field), so it is found with the record's attachments and, with Order Document Folders, filed in
   the order's Documents folder. The same content is copied once.
@@ -73,17 +73,17 @@ Depends on `sale` and `stock_delivery`. `stock_delivery` provides the product's 
 customer's. For a deemed export:
 
 1. **Documents asked for in turn**: an *Upload Document* activity (to the salesperson) for each
-   document when it is due, marked done as soon as its file is on the order (Export / LC tab):
+   document when it is due, marked done as soon as its file is there; the customer PO on each
+   order, the LC, the UD and the UP **once, on the Export LC** (any can be uploaded earlier):
 
    | Document | Asked for when | Deadline |
    |---|---|---|
    | Customer PO (no in *Customer Reference*, date, file) | the order is a deemed export | 3 days |
-   | Back-to-back LC copy | the PI is generated | PI date + LC opening days (else 7 days) |
+   | Back-to-back LC copy | the LC record is opened (PI, Master PI or confirmation) | PI date + LC opening days (else 7 days) |
    | UD copy | the LC copy is uploaded | 7 days |
    | UP (Utilization Permission), collected by the seller | the UD copy is uploaded | 7 days |
    | Mushok 6.3, one per invoice (on the invoice, Other Info) | the invoice is posted | the invoice date |
 
-   The LC copy uploaded in **Record Back-to-Back LC** counts as the order's LC copy.
 2. **Mushok 6.3** (VAT tax invoice, rule 40 of the VAT and SD Rules 2016, issued by the seller):
    upload the one from your VAT software, or click **Generate Mushok 6.3** on the posted invoice:
    numbered (`MUSHOK/2026/00001`, sequence `account.move.mushok.bd`), printed in the NBR format
@@ -92,23 +92,29 @@ customer's. For a deemed export:
    Language** (Company > Export / LC tab): Bangla and English (default), Bangla or English. The
    Bangla font (Noto Sans Bengali, SIL OFL 1.1, `static/src/fonts`) ships with the module, so the
    PDF does not depend on the server's fonts.
-3. **Export Status** (stored, on the Export / LC tab, the list and the filters):
-   *Documents Pending* (the tab lists what is missing: a document, the delivery or the invoice of
-   the whole order, a Mushok) > *Ready to Send* > *Sent to Buyer* > *Accepted* > *Paid* (all its
-   invoices paid), with *Amendment Requested* when the buyer asks for a change.
-4. **Send Documents**: one PDF, kept on the order, of the PI (the Master PI when the order is
-   merged into one, else its latest version), the customer PO, the LC, the UD and the UP, the
+3. **Status** of the **Export LC** (shown on the orders list too): *Documents Pending* > *Ready to
+   Send* > *Sent to Buyer* > *Accepted* > *Paid* (all the invoices of its orders paid), with
+   *Amendment Requested* when the buyer asks for a change. Ready when the LC, UD and UP copies are
+   there and **every order** has its customer PO, its whole delivery and its whole invoice, each
+   invoice with its Mushok. The LC lists what is missing, after the order's number.
+   - A delivery closed without a backorder is whole; a backorder still open is not.
+   - A consolidated invoice counts for all its orders, and is sent once. A fully refunded invoice
+     does not count: the order needs a new one.
+   - A cancelled order stays listed and does not count.
+   - A file that cannot be merged (Word, a damaged or protected PDF) is kept, and listed as missing.
+4. **Send Documents** on the LC: one PDF, kept on the LC (each sending keeps its own), of the
+   Master PI (or the orders' latest PI versions), the customer POs, the LC, the UD and the UP, the
    **Delivery Challan** and the **Packing List** of every delivery, every invoice, every Mushok
    and the posted shortage credit notes (images are converted to PDF pages), in the email
-   composer to the buyer. Sent, the order waits for the buyer, who checks the delivered quantities
-   against the order.
+   composer to the buyer. A copy goes on each order. Sent, the LC waits for the buyer, and no
+   order joins or leaves it (unless the buyer asks for an amendment).
 5. **Buyer Accepted** (the acceptance date) or **Amendment Requested**: of the *Documents* (what
    to amend; send again once fixed), or a *Quantity mismatch*: what the buyer received, line by
    line (the delivered quantity by default). The shortage goes in the amendment text, on the
    order lines (*Received by Buyer*, *Short Received*) and, if asked, in a **draft credit note**
-   at the order's prices (*Shortage Credit Notes* on the Export / LC tab). The credit note is not
+   at the order's prices, one per short order (*Shortage Credit Notes* on the LC and the order). The credit note is not
    linked to the order lines (that would make them invoiceable again) but to the order and to its
-   last invoice; the documents wait until it is posted, then go again with it. The **maturity date** comes from the payment term: the acceptance date for an LC
+   last invoice; the documents wait until it is posted, then go again with it. The **maturity date** comes from the LC's type (else the payment term's): the acceptance date for an LC
    at sight, else its tenor from the acceptance date or the last delivery date.
 
 ### Export LC (Sales > Orders > Export LCs, `sale.export.lc`)
@@ -195,17 +201,17 @@ than the move's unit, e.g. *Bundle (25 pcs)* on the Carton Box). Without one, no
 | `sale.order` | `partial_delivery` | Boolean (default yes) | Partial delivery allowed |
 | `sale.order` | `lc_document_ids` | Many2many `lc.required.document` | Required documents (default: the customer's) |
 | `sale.order` | `master_pi_id` | Many2one `sale.master.pi` | The Master PI the order is merged into |
-| `sale.order` | `btb_lc_number`, `btb_lc_date`, `btb_lc_amount` | Char, Date, Monetary | The back-to-back LC received (the amount is the whole LC's) |
+| `sale.order` | `export_lc_id` | Many2one `sale.export.lc` | The Export LC. `btb_lc_*`, `ud_file`, `up_*`, `export_*`, `amendment_reason`, `acceptance_date`, `maturity_date` read it (related, not stored) |
 | `sale.order` | `country_of_origin_id` | Many2one `res.country` (default Bangladesh) | Country of origin |
 | `res.partner` | `sale_type` | Selection | Default Sale Type of their orders |
 | `sale.order` | `sale_type` | Selection: Deemed Export / Direct Export / Local Sale | The deemed export flow applies to Deemed Export |
 | `sale.order` | `customer_po_date`, `customer_po_file` | Date, Binary | The customer's PO (its number: `client_order_ref`) |
-| `sale.order` | `btb_lc_file`, `ud_file` | Binary | LC and UD copies |
-| `sale.order` | `up_number`, `up_date`, `up_file` | Char, Date, Binary | UP (Utilization Permission) |
-| `sale.order` | `export_status` | Selection, computed, stored | Documents Pending ... Paid |
-| `sale.order` | `export_stage`, `export_sent_date`, `amendment_reason` | Selection, Date, Text | The buyer's answers |
-| `sale.order` | `acceptance_date`, `maturity_date` | Date | Acceptance, and maturity from the LC tenor |
-| `sale.order` | `export_documents_id` | Many2one `ir.attachment` | The last document set (PDF) |
+| `sale.export.lc` (new) | `lc_number`, `lc_type`, `tenor_days`, `lc_date`, `amount`, `opening_bank_id`, `advising_bank_id`, `expiry_date`, `tolerance`, `partner_id`, `master_pi_id`, `order_ids` | | The LC |
+| `sale.export.lc` | `lc_file`, `ud_file`, `up_file`, `ud_number`, `ud_date`, `up_number`, `up_date` | Binary, Char, Date | Its documents |
+| `sale.export.lc` | `export_status` | Selection, computed, stored | Documents Pending ... Paid |
+| `sale.export.lc` | `export_stage`, `export_sent_date`, `amendment_reason` | Selection, Date, Text | The buyer's answers |
+| `sale.export.lc` | `acceptance_date`, `maturity_date` | Date | Acceptance, and maturity from the LC tenor |
+| `sale.export.lc` | `export_documents_id` | Many2one `ir.attachment` | The last document set (PDF) |
 | `account.move` | `mushok_number`, `mushok_datetime`, `mushok_vehicle`, `mushok_file` | Char, Datetime, Char, Binary | Mushok 6.3 |
 | `res.company` | `mushok_language` | Selection (both, bn, en) | The Mushok 6.3 labels |
 | `stock.picking` | `bd_vehicle`, `bd_driver`, `bd_gross_weight` | Char, Char, Float | Vehicle (Mushok, challan), driver (challan), gross weight (packing list) |

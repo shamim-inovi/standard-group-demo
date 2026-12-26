@@ -4,6 +4,7 @@ from odoo import fields
 from odoo.exceptions import UserError, ValidationError
 from odoo.fields import Command
 from odoo.tests import Form, tagged
+from odoo.tools.binary import BinaryBytes
 
 from .test_deemed_export_flow import _file
 from .test_proforma_invoice import ProformaCommon
@@ -274,3 +275,200 @@ class TestExportLc(ExportLcCommon):
         shop = self.env['res.partner'].create({'name': 'Local Shop'})
         local = self._order(partner_id=shop.id) | self._order(partner_id=shop.id)
         self.assertEqual(local.action_create_master_pi()['res_model'], 'sale.master.pi')
+
+
+@tagged('post_install', '-at_install')
+class TestExportLcDocuments(ExportLcCommon):
+    """The documents and the status of the LC: once for all its orders"""
+
+    def _uploads(self, lc):
+        lc.write({'lc_file': self.pdf, 'ud_file': self.pdf, 'up_file': self.png})
+
+    def _invoice(self, orders):
+        invoices = orders._create_invoices()
+        invoices.action_post()
+        invoices.mushok_file = self.pdf
+        return invoices
+
+    def _send(self, lc):
+        action = lc.action_send_documents()
+        composer = self.env['mail.compose.message'].with_context(action['context']).browse(action['res_id'])
+        composer.action_send_mail()
+
+    def _missing(self, lc):
+        return (lc.export_missing or '').splitlines()
+
+    def test_one_order(self):
+        order = self._order(customer_po_file=self.pdf)
+        order.action_confirm()
+        lc = order.export_lc_id
+        self._record(order, 'BTB-0100', [('BTB-0100.pdf', bytes(self.pdf))])
+        self._uploads(lc)
+        self._deliver(order, 10000)
+        self._invoice(order)
+        self.assertEqual(lc.export_status, 'ready')
+        self.assertFalse(lc.export_missing)
+        self._send(lc)
+        self.assertEqual((lc.export_status, order.export_status), ('sent', 'sent'))
+
+    def test_two_orders_sent_once(self):
+        """Two orders of a Master PI, one consolidated invoice: ready when both are, one PDF, sent once"""
+        first, second = self._order(client_order_ref='PO-A'), self._order(client_order_ref='PO-B')
+        orders = first | second
+        orders.action_generate_pi()
+        orders.action_create_master_pi()
+        orders.action_confirm()
+        lc = orders.export_lc_id
+        self.assertEqual(sorted(lc.activity_ids.mapped('deemed_doc_key')), ['btb_lc'], "asked once, not per order")
+        self.assertEqual(orders.activity_ids.mapped('deemed_doc_key'), ['customer_po'] * 2)
+        self._record(orders, 'BTB-0101', [('BTB-0101.pdf', bytes(self.pdf))])
+        self._uploads(lc)
+        self.assertFalse(lc.activity_ids)
+        first.customer_po_file = self.pdf
+        # the first order complete, the second one partly delivered: which one lacks what
+        self._deliver(first, 10000)
+        self._deliver(second, 4000)
+        self.assertEqual(lc.export_status, 'pending')
+        self.assertEqual(self._missing(lc), [
+            '%s: Invoice of the whole order' % first.name,
+            '%s: Customer PO' % second.name,
+            '%s: Delivery of the whole order (4,000 / 10,000 delivered)' % second.name,
+            '%s: Invoice of the whole order' % second.name,
+        ])
+        with self.assertRaises(UserError):
+            lc.action_send_documents()
+        self._deliver(second, 6000)
+        second.customer_po_file = self.pdf
+        invoice = self._invoice(orders)
+        self.assertEqual(len(invoice), 1, "one consolidated invoice")
+        self.assertFalse(lc.export_missing)
+        self.assertEqual(lc.export_status, 'ready')
+        names = [name for name, __ in lc._export_document_parts()]
+        self.assertEqual(names[:6], ['Master PI %s' % lc.master_pi_id.pi_number, 'Customer PO %s' % first.name,
+                                     'Customer PO %s' % second.name, 'LC Copy', 'UD Copy', 'UP Copy'])
+        self.assertEqual(len([n for n in names if n.startswith('Delivery Challan')]), 3)
+        self.assertEqual(names.count('Invoice %s' % invoice.name), 1)
+        self.assertEqual(names.count('Mushok 6.3 of %s' % invoice.name), 1)
+        self._send(lc)
+        self.assertEqual(set(orders.mapped('export_status')), {'sent'}, "sent once, for both")
+        self.assertEqual(lc.export_sent_date, fields.Date.today())
+        # each order: a note with the PDF sent
+        for order in orders:
+            self.assertIn(lc.export_documents_id.checksum, order.message_ids.attachment_ids.mapped('checksum'))
+        # with the buyer: no order joins or leaves it
+        with self.assertRaises(UserError):
+            self._record(self._order(), 'BTB-0101')
+        # paid when the invoice of both is
+        self.env['account.payment.register'].with_context(
+            active_model='account.move', active_ids=invoice.ids).create({})._create_payments()
+        self.assertEqual(lc.export_status, 'paid')
+
+    def test_order_without_lc(self):
+        """No LC: the PO and the UD uploaded, the goods delivered and invoiced all the same"""
+        order = self._order(customer_po_file=self.pdf)
+        order.action_confirm()
+        lc = order.export_lc_id
+        lc.write({'ud_number': 'UD-9/2026', 'ud_file': self.pdf})
+        self._deliver(order, 10000)
+        self.assertEqual(order.delivery_status, 'full')
+        self._invoice(order)
+        self.assertFalse(lc.lc_received)
+        self.assertTrue(lc.goods_delivered)
+        self.assertEqual(lc.export_status, 'pending')
+        self.assertEqual(self._missing(lc), ['LC Copy', 'UP Copy'])
+        self.assertEqual(sorted(lc.activity_ids.mapped('deemed_doc_key')), ['btb_lc', 'up'])
+        # the LC arrives: the UD is there already
+        self._record(order, 'BTB-0102', [('BTB-0102.pdf', bytes(self.pdf))])
+        self.assertEqual(order.export_lc_id, lc)
+        self.assertEqual(lc.ud_number, 'UD-9/2026')
+        lc.up_file = self.png
+        self.assertEqual(lc.export_status, 'ready')
+
+    def test_short_delivery_and_refund(self):
+        """Closed short without a backorder: delivered. An invoice fully refunded: a new one needed"""
+        self.carton.invoice_policy = 'delivery'
+        order = self._order(customer_po_file=self.pdf)
+        order.action_confirm()
+        lc = order.export_lc_id
+        self._uploads(lc)
+        self._deliver(order, 9900, backorder=False)
+        invoice = self._invoice(order)
+        self.assertEqual(lc.export_status, 'ready')
+        reversal = self.env['account.move.reversal'].with_context(
+            active_model='account.move', active_ids=invoice.ids).create({'journal_id': invoice.journal_id.id})
+        reversal.refund_moves()
+        invoice.reversal_move_ids.filtered(lambda m: m.state == 'draft').action_post()
+        self.assertEqual(invoice.payment_state, 'reversed')
+        self.assertEqual(lc.export_status, 'pending')
+        self.assertEqual(self._missing(lc), ['%s: Invoice of the whole order' % order.name])
+        again = self._invoice(order)
+        self.assertEqual(lc.export_status, 'ready')
+        self.assertEqual(lc._export_invoices(), again, "the refunded invoice is not sent")
+
+    def test_cancelled_order_does_not_count(self):
+        first, second = self._order(customer_po_file=self.pdf), self._order()
+        orders = first | second
+        orders.action_create_master_pi()
+        orders.action_confirm()
+        lc = orders.export_lc_id
+        self._uploads(lc)
+        self._deliver(first, 10000)
+        self._invoice(first)
+        self.assertEqual(lc.export_status, 'pending')
+        second._action_cancel()
+        self.assertEqual(lc.export_status, 'ready')
+        self.assertIn(second, lc.order_ids, "still listed")
+
+    def test_files_that_cannot_be_merged(self):
+        """A Word file, a damaged PDF: kept, shown as a problem by name, not a crash at the sending"""
+        order = self._order(customer_po_file=BinaryBytes(b'PK\x03\x04 a word file'), customer_po_filename='PO.docx')
+        order.action_confirm()
+        lc = order.export_lc_id
+        lc.write({'lc_file': self.pdf, 'up_file': self.png, 'ud_filename': 'UD.pdf',
+                  'ud_file': BinaryBytes(b'%PDF-1.4 cut off')})
+        self._deliver(order, 10000)
+        self._invoice(order)
+        self.assertEqual(lc.export_status, 'pending')
+        missing = self._missing(lc)
+        self.assertEqual(len(missing), 2)
+        self.assertIn('UD.pdf', missing[0])
+        self.assertIn('PO.docx', missing[1])
+        self.assertTrue(lc.ud_file)
+        with self.assertRaises(UserError):
+            lc.action_send_documents()
+        lc.write({'ud_file': self.pdf})
+        order.customer_po_file = self.png
+        self.assertEqual(lc.export_status, 'ready')
+
+    def test_quantity_mismatch_two_orders(self):
+        """What the buyer received, over the orders of the LC: a credit note for the short order"""
+        first, second = self._order(customer_po_file=self.pdf), self._order(customer_po_file=self.pdf)
+        orders = first | second
+        orders.action_create_master_pi()
+        orders.action_confirm()
+        lc = orders.export_lc_id
+        self._uploads(lc)
+        for order in orders:
+            self._deliver(order, 10000)
+        self._invoice(orders)
+        self._send(lc)
+        action = lc.action_export_amendment()
+        wizard = self.env[action['res_model']].with_context(action['context']).create({'amendment_type': 'quantity'})
+        self.assertEqual(wizard.line_ids.order_id, orders)
+        wizard.line_ids.filtered(lambda l: l.order_id == second).received_qty = 9800
+        wizard.action_apply()
+        self.assertEqual(lc.export_status, 'amendment')
+        self.assertFalse(first.shortage_credit_note_ids)
+        self.assertEqual(second.shortage_credit_note_ids.invoice_line_ids.quantity, 200)
+        second.shortage_credit_note_ids.action_post()
+        self._send(lc)
+        self.assertEqual(lc.export_status, 'sent')
+
+    def test_orders_list(self):
+        """The orders list shows, filters and groups by the status of the LC"""
+        order = self._order()
+        order.action_confirm()
+        SaleOrder = self.env['sale.order']
+        self.assertEqual(SaleOrder.search([('id', '=', order.id), ('export_status', '=', 'pending')]), order)
+        groups = SaleOrder._read_group([('id', '=', order.id)], ['export_status'], ['__count'])
+        self.assertEqual(groups, [('pending', 1)])

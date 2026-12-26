@@ -11,13 +11,13 @@ licence) apply to every card and table; a card opens the records it counts.
     """,
     'author': "Shamim Hossen",
     'category': 'Productivity/Dashboard',
-    'version': '20.0.1.2.0',
+    'version': '20.0.1.3.0',
     'license': 'LGPL-3',
     'depends': [
         'spreadsheet_dashboard',
         'crm',
         'purchase_stock',  # vendor.delay.report: on-time delivery per vendor
-        'bd_proforma_invoice',  # export (back-to-back) LC, export status, maturity
+        'bd_proforma_invoice',  # the Export LC records: status, maturity
         'standardmh_import_lc',  # import LC, maturity
         'standardmh_bond_license',  # licence balances
         'VendorBid',  # Comparative Statement, landed cost, L1

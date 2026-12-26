@@ -116,7 +116,6 @@ class BtbLcWizard(models.TransientModel):
         lc = ExportLc._open_for(orders | same.order_ids)
         lc.write(self._lc_values())
         orders = lc._active_orders().with_env(self.env)
-        self._write_orders(orders)
         body = Markup("%s") % self.env._(
             "Back-to-back LC %(number)s dated %(date)s recorded on %(orders)s.",
             number=self.btb_lc_number, date=format_date(self.env, self.btb_lc_date),
@@ -127,20 +126,6 @@ class BtbLcWizard(models.TransientModel):
         for record in [lc, *orders, *orders.master_pi_id]:
             record.message_post(body=body, attachment_ids=self._copy_lc_attachments(record).ids)
         return {'type': 'ir.actions.act_window_close'}
-
-    def _write_orders(self, orders):
-        """The LC on the orders' own fields too"""
-        orders.write({
-            'btb_lc_number': self.btb_lc_number,
-            'btb_lc_date': self.btb_lc_date,
-            'lc_opening_bank_id': self.lc_opening_bank_id.id,
-            'lc_expiry_date': self.lc_expiry_date,
-            'btb_lc_amount': self.btb_lc_amount,
-        })
-        if lc_copy := self.lc_attachment_ids[:1]:
-            # the LC copy of a deemed export: its Upload LC activity done
-            orders.with_context(deemed_no_file_copy=True).write(
-                {'btb_lc_file': lc_copy.raw, 'btb_lc_filename': lc_copy.name})
 
     def _copy_lc_attachments(self, record):
         """A copy of the uploaded LC documents attached to the record. Created, not copied:

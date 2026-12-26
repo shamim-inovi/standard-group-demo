@@ -16,15 +16,6 @@
                 <button name="action_record_btb_lc" type="object" string="Record Back-to-Back LC"
                         invisible="sale_type != 'deemed_export' or export_lc_received or state == 'cancel'"
                         help="The LC arrived: its number, date, value, bank, expiry and copy"/>
-                <button name="action_send_export_documents" type="object" string="Send Documents" class="btn-primary"
-                        invisible="export_status not in ('ready', 'amendment')"
-                        help="Email the buyer one PDF: PI (or Master PI), customer PO, LC, UD, UP, delivery challans, invoices and Mushok 6.3"/>
-                <button name="action_send_export_documents" type="object" string="Resend Documents"
-                        invisible="export_status != 'sent'"/>
-                <button name="action_export_accepted" type="object" string="Buyer Accepted" class="btn-primary"
-                        invisible="export_status != 'sent'"/>
-                <button name="action_export_amendment" type="object" string="Amendment Requested"
-                        invisible="export_status != 'sent'"/>
             </xpath>
             <div name="button_box" position="inside">
                 <button name="action_view_pi_versions" type="object" class="oe_stat_button" icon="description"
@@ -61,36 +52,18 @@
             <xpath expr="//page[@name='other_information']" position="before">
                 <!-- what the PI prints; the LC itself: the Export LC smart button -->
                 <page string="Proforma Invoice" name="bd_proforma_invoice">
-                    <div invisible="sale_type != 'deemed_export' or not export_status" class="mb-3">
-                        <field name="export_status" widget="statusbar" class="o_field_statusbar"
-                               statusbar_visible="pending,ready,sent,accepted,paid"/>
-                    </div>
-                    <div class="alert alert-warning" role="alert" invisible="not export_missing">
-                        <strong>Before sending the documents to the buyer:</strong>
-                        <field name="export_missing" class="d-block" style="white-space: pre-line"/>
-                    </div>
-                    <div class="alert alert-info" role="alert" invisible="export_status != 'amendment'">
-                        <strong>The buyer asks for an amendment:</strong>
-                        <field name="amendment_reason" class="d-block" style="white-space: pre-line"/>
-                    </div>
                     <group invisible="sale_type != 'deemed_export'">
-                        <group string="Deemed Export Documents" name="deemed_documents">
+                        <group string="Customer PO" name="deemed_documents">
                             <field name="client_order_ref" string="Customer PO No"/>
                             <field name="customer_po_date"/>
                             <field name="customer_po_file" filename="customer_po_filename"/>
                             <field name="customer_po_filename" invisible="1"/>
-                            <field name="ud_file" filename="ud_filename"/>
-                            <field name="ud_filename" invisible="1"/>
-                            <field name="up_number"/>
-                            <field name="up_date"/>
-                            <field name="up_file" filename="up_filename"/>
-                            <field name="up_filename" invisible="1"/>
+                            <div colspan="2" class="alert alert-warning mb-0" role="alert" invisible="not customer_po_problem">
+                                <field name="customer_po_problem"/>
+                            </div>
                         </group>
-                        <group string="Buyer Acceptance" name="deemed_acceptance">
-                            <field name="export_sent_date"/>
-                            <field name="export_documents_id" invisible="not export_documents_id"/>
-                            <field name="acceptance_date"/>
-                            <field name="maturity_date"/>
+                        <group string="Received by the Buyer" name="deemed_acceptance"
+                               invisible="not buyer_qty_recorded and not shortage_credit_note_ids">
                             <field name="buyer_qty_recorded" invisible="1"/>
                             <label for="shortage_credit_note_ids" invisible="not shortage_credit_note_ids"/>
                             <div invisible="not shortage_credit_note_ids" class="o_row">

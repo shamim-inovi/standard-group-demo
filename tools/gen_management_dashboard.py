@@ -18,7 +18,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, '..', 'standardmh_management_dashboard', 'data', 'files', 'management_dashboard.json')
 
 TEAL = '#01666B'
-OPEN_EXPORT = [['btb_lc_number', '!=', False], ['export_status', '!=', 'paid'], ['state', '=', 'sale']]
+OPEN_EXPORT = [['lc_number', '!=', False], ['export_status', '!=', 'paid'], ['order_ids.state', '=', 'sale']]
 OPEN_IMPORT = [['state', 'in', ['opened', 'docs_received', 'accepted']]]
 ACTIVE_BOND = [['license_id.state', '=', 'active']]
 CS_ORDERS = [['sg_cs_id', '!=', False], ['state', 'in', ['purchase', 'done']]]
@@ -43,8 +43,9 @@ FILTERS = [
 MATCH = {
     'crm.lead': {F_PERIOD: ('create_date', 'datetime'), F_PARTNER: ('partner_id', 'many2one'),
                  F_USER: ('user_id', 'many2one')},
-    'sale.order': {F_PERIOD: ('date_order', 'datetime'), F_PARTNER: ('partner_id', 'many2one'),
-                   F_USER: ('user_id', 'many2one'), F_PRODUCT: ('order_line.product_id', 'many2one')},
+    'sale.export.lc': {F_PERIOD: ('lc_date', 'date'), F_PARTNER: ('partner_id', 'many2one'),
+                       F_USER: ('user_id', 'many2one'),
+                       F_PRODUCT: ('order_ids.order_line.product_id', 'many2one')},
     'purchase.import.lc': {F_PERIOD: ('issue_date', 'date'), F_PARTNER: ('partner_id', 'many2one'),
                            F_USER: ('user_id', 'many2one'),
                            F_PRODUCT: ('order_id.order_line.product_id', 'many2one')},
@@ -96,9 +97,9 @@ def odoo_list(lid, name, model, domain, columns, order, action=None):
 PIVOTS = {p['id']: p for p in [
     pivot('1', "Pipeline by Stage", 'crm.lead', PIPELINE,
           [COUNT, measure('expected_revenue', 'sum')], rows=['stage_id']),
-    pivot('2', "Open Export LCs", 'sale.order', OPEN_EXPORT, [COUNT, measure('btb_lc_amount', 'sum_currency')]),
-    pivot('3', "Export LCs Maturing", 'sale.order', OPEN_EXPORT + [['sg_matures_soon', '=', True]],
-          [COUNT, measure('btb_lc_amount', 'sum_currency')]),
+    pivot('2', "Open Export LCs", 'sale.export.lc', OPEN_EXPORT, [COUNT, measure('amount', 'sum_currency')]),
+    pivot('3', "Export LCs Maturing", 'sale.export.lc', OPEN_EXPORT + [['sg_matures_soon', '=', True]],
+          [COUNT, measure('amount', 'sum_currency')]),
     pivot('4', "Open Import LCs", 'purchase.import.lc', OPEN_IMPORT, [COUNT, measure('amount', 'sum_currency')]),
     pivot('5', "Import LCs Maturing", 'purchase.import.lc', OPEN_IMPORT + [['sg_matures_soon', '=', True]],
           [COUNT, measure('amount', 'sum_currency')]),
@@ -112,9 +113,9 @@ PIVOTS = {p['id']: p for p in [
 ]}
 
 LISTS = {lst['id']: lst for lst in [
-    odoo_list('1', "Export LCs Maturing in 30 Days", 'sale.order', OPEN_EXPORT + [['sg_matures_soon', '=', True]],
-              ['name', 'partner_id', 'btb_lc_number', 'btb_lc_amount', 'maturity_date', 'export_status'],
-              [('maturity_date', True)], action='sale.action_orders'),
+    odoo_list('1', "Export LCs Maturing in 30 Days", 'sale.export.lc', OPEN_EXPORT + [['sg_matures_soon', '=', True]],
+              ['lc_number', 'partner_id', 'order_names', 'amount', 'maturity_date', 'export_status'],
+              [('maturity_date', True)], action='bd_proforma_invoice.action_sale_export_lc'),
     odoo_list('2', "Import LCs Maturing in 30 Days", 'purchase.import.lc', OPEN_IMPORT + [['sg_matures_soon', '=', True]],
               ['name', 'partner_id', 'lc_number', 'amount', 'maturity_date', 'state'], [('maturity_date', True)],
               action='standardmh_import_lc.action_import_lc'),
@@ -126,9 +127,9 @@ LISTS = {lst['id']: lst for lst in [
     odoo_list('4', "Open Opportunities", 'crm.lead', PIPELINE,
               ['name', 'partner_id', 'stage_id', 'expected_revenue', 'user_id'], [('expected_revenue', False)],
               action='crm.crm_lead_action_pipeline'),
-    odoo_list('5', "Open Export LCs", 'sale.order', OPEN_EXPORT,
-              ['name', 'partner_id', 'btb_lc_number', 'btb_lc_amount', 'maturity_date', 'export_status'],
-              [('maturity_date', True)], action='sale.action_orders'),
+    odoo_list('5', "Open Export LCs", 'sale.export.lc', OPEN_EXPORT,
+              ['lc_number', 'partner_id', 'order_names', 'amount', 'maturity_date', 'export_status'],
+              [('maturity_date', True)], action='bd_proforma_invoice.action_sale_export_lc'),
     odoo_list('6', "Open Import LCs", 'purchase.import.lc', OPEN_IMPORT,
               ['name', 'partner_id', 'lc_number', 'amount', 'maturity_date', 'state'], [('maturity_date', True)],
               action='standardmh_import_lc.action_import_lc'),
@@ -158,8 +159,8 @@ def value(pid, measure_id):
 KPIS = [
     ("Open Pipeline", '=' + value(1, 'expected_revenue:sum'), '#,##0', "expected revenue, BDT"),
     ("Open Opportunities", '=' + value(1, '__count'), '0', "pending opportunities"),
-    ("Open Export LCs", '=' + value(2, 'btb_lc_amount:sum_currency'), '#,##0', "not paid yet, BDT"),
-    ("Export LCs Due in 30d", '=' + value(3, 'btb_lc_amount:sum_currency'), '#,##0', "maturing, BDT"),
+    ("Open Export LCs", '=' + value(2, 'amount:sum_currency'), '#,##0', "not paid yet, BDT"),
+    ("Export LCs Due in 30d", '=' + value(3, 'amount:sum_currency'), '#,##0', "maturing, BDT"),
     ("Open Import LCs", '=' + value(4, 'amount:sum_currency'), '#,##0', "opened, not paid, BDT"),
     ("Import LCs Due in 30d", '=' + value(5, 'amount:sum_currency'), '#,##0', "maturing, BDT"),
     ("Bond Items Low", '=' + value(6, '__count'), '0', "under the low balance %"),

@@ -6,7 +6,7 @@ for the sales, purchase and procurement managers.
 | Scorecard / table | Source |
 |---|---|
 | Open pipeline (BDT), open opportunities; pipeline by stage (chart and table) | `crm.lead`, opportunities still pending |
-| Open export LCs, maturing in 30 days (BDT); the list of those maturing | `sale.order` with a back-to-back LC (`bd_proforma_invoice`), export status not Paid |
+| Open export LCs, maturing in 30 days (BDT); the list of those maturing | `sale.export.lc` (`bd_proforma_invoice`) with its number, of a confirmed order, status not Paid: an LC for several orders counts once |
 | Open import LCs, maturing in 30 days (BDT); the list | `purchase.import.lc` (`standardmh_import_lc`) opened, documents received or accepted |
 | Bond items with low balance; balances of the active licences | `bond.license.line` (`standardmh_bond_license`): remaining % under the item's Low Balance % |
 | Supplier on-time delivery (overall and per vendor) | Odoo's `vendor.delay.report` (quantity received by the promised date) |
@@ -18,10 +18,10 @@ leaves the rest as it is:
 
 | Filter | Pipeline | Export LCs | Import LCs | Bond | On-time | Price vs CS | Claims |
 |---|---|---|---|---|---|---|---|
-| Period | created | order date | issue date | | receipt date | confirmation | claim date |
+| Period | created | LC date | issue date | | receipt date | confirmation | claim date |
 | Customer / Vendor | customer | customer | vendor | | vendor | vendor | vendor |
 | Salesperson / Buyer | salesperson | salesperson | buyer | | | buyer | buyer |
-| Product | | order lines | PO lines | | product | order lines | claim lines |
+| Product | | its orders' lines | PO lines | | product | order lines | claim lines |
 | Bond Licence | | | | licence | | | |
 
 **Click a card**: it opens the records it counts (list), with the filters applied.

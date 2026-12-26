@@ -57,16 +57,18 @@ class TestDeemedExportFlow(ProformaCommon):
         order.write({'client_order_ref': 'APX-PO-5521', 'customer_po_file': self.pdf})
         self.assertFalse(order.activity_ids, "the PO uploaded: its activity done")
         order.action_generate_pi()
-        lc_activity = order.activity_ids
+        lc = order.export_lc_id
+        self.assertFalse(order.activity_ids, "the LC's documents are asked for on the LC")
+        lc_activity = lc.activity_ids
         self.assertEqual(lc_activity.deemed_doc_key, 'btb_lc')
         self.assertEqual(lc_activity.date_deadline, order.pi_date + timedelta(days=7))
-        order.btb_lc_file = self.pdf
-        self.assertEqual(self._keys(order), ['ud'])
-        order.write({'ud_number': 'UD-1/2026', 'ud_file': self.pdf})
-        self.assertEqual(self._keys(order), ['up'])
+        lc.lc_file = self.pdf
+        self.assertEqual(self._keys(lc), ['ud'])
+        lc.write({'ud_number': 'UD-1/2026', 'ud_file': self.pdf})
+        self.assertEqual(self._keys(lc), ['up'])
 
         order.action_confirm()
-        self.assertEqual(order.export_status, 'pending')
+        self.assertEqual(lc.export_status, 'pending')
         # three deliveries of the 10,000 pcs, then one invoice
         for quantity in (4000, 3000, 3000):
             self._deliver(order, quantity)
@@ -75,15 +77,17 @@ class TestDeemedExportFlow(ProformaCommon):
         invoice = order._create_invoices()
         invoice.action_post()
         self.assertEqual(self._keys(invoice), ['mushok'])
-        self.assertIn('Mushok 6.3 of %s' % invoice.name, order.export_missing)
-        self.assertIn('UP copy', order.export_missing)
+        self.assertIn('%s: Mushok 6.3 of %s' % (order.name, invoice.name), lc.export_missing)
+        self.assertIn('UP Copy', lc.export_missing)
         with self.assertRaises(UserError):
-            order.action_send_export_documents()
+            lc.action_send_documents()
 
-        order.write({'up_number': 'UP-77/2026', 'up_date': fields.Date.today(),
+        lc.write({'up_number': 'UP-77/2026', 'up_date': fields.Date.today(),
                      'up_file': self.png, 'up_filename': 'UP-77.png'})
-        self.assertFalse(order.activity_ids)
-        # each document uploaded: a copy in the chatter (a file of the order, for Documents),
+        self.assertFalse(lc.activity_ids)
+        lc_copies = lc.message_ids.attachment_ids
+        self.assertEqual(sorted(lc_copies.mapped('name')), ['LC Copy', 'UP-77.png'])
+        # each document uploaded: a copy in the order's chatter too (a file of the order, for Documents),
         # the same content once (the PO, the LC and the UD here are the same PDF)
         copies = order.message_ids.attachment_ids
         self.assertEqual(sorted(copies.mapped('name')), ['Customer PO', 'UP-77.png'])
@@ -101,9 +105,10 @@ class TestDeemedExportFlow(ProformaCommon):
         self.assertEqual(len(invoice.message_ids[:1].attachment_ids), 1)
         invoice.write({'mushok_file': self.pdf, 'mushok_filename': 'Mushok signed.pdf'})
         self.assertEqual(invoice.message_ids[:1].attachment_ids.name, 'Mushok signed.pdf')
-        self.assertEqual(order.export_status, 'ready')
+        self.assertEqual(lc.export_status, 'ready')
+        self.assertEqual(order.export_status, 'ready', "the order shows its LC's status")
 
-        names = [name for name, __ in order._export_document_parts()]
+        names = [name for name, __ in lc._export_document_parts()]
         self.assertEqual(names[:5], ['Proforma Invoice', 'Customer PO', 'LC Copy', 'UD Copy', 'UP Copy'])
         self.assertEqual(len([n for n in names if n.startswith('Delivery Challan')]), 3)
         self.assertEqual(len([n for n in names if n.startswith('Packing List')]), 3)
@@ -111,34 +116,34 @@ class TestDeemedExportFlow(ProformaCommon):
         self.assertEqual(names[-1], 'Mushok 6.3 of %s' % invoice.name)
         self.assertEqual(len(names), 13)
 
-        self._send(order)
-        self.assertEqual(order.export_status, 'sent')
-        self.assertTrue(bytes(order.export_documents_id.raw).startswith(b'%PDF'))
+        self._send(lc)
+        self.assertEqual(lc.export_status, 'sent')
+        self.assertTrue(bytes(lc.export_documents_id.raw).startswith(b'%PDF'))
 
         # the buyer counts 9,800 pcs: an amendment, then sent again and accepted
-        self._answer(order, 'amendment', reason='Challan 2: 2,800 pcs received')
-        self.assertEqual(order.export_status, 'amendment')
-        self.assertEqual(order.amendment_reason, 'Challan 2: 2,800 pcs received')
-        self._send(order)
-        self.assertEqual(order.export_status, 'sent')
+        self._answer(lc, 'amendment', reason='Challan 2: 2,800 pcs received')
+        self.assertEqual(lc.export_status, 'amendment')
+        self.assertEqual(lc.amendment_reason, 'Challan 2: 2,800 pcs received')
+        self._send(lc)
+        self.assertEqual(lc.export_status, 'sent')
         accepted_on = fields.Date.today()
-        self._answer(order, 'accepted', acceptance_date=accepted_on)
-        self.assertEqual(order.export_status, 'accepted')
+        self._answer(lc, 'accepted', acceptance_date=accepted_on)
+        self.assertEqual(lc.export_status, 'accepted')
         last_challan = max(order._export_deliveries().mapped('date_done')).date()
-        self.assertEqual(order.maturity_date, last_challan + timedelta(days=120), "tenor from the challan date")
+        self.assertEqual(lc.maturity_date, last_challan + timedelta(days=120), "tenor from the challan date")
 
         self.env['account.payment.register'].with_context(
             active_model='account.move', active_ids=invoice.ids).create({})._create_payments()
-        self.assertEqual(order.export_status, 'paid')
+        self.assertEqual(lc.export_status, 'paid')
 
-    def _send(self, order):
-        action = order.action_send_export_documents()
+    def _send(self, lc):
+        action = lc.action_send_documents()
         composer = self.env['mail.compose.message'].with_context(action['context']).browse(action['res_id'])
         self.assertTrue(composer.attachment_ids)
         composer.action_send_mail()
 
-    def _answer(self, order, mode, **vals):
-        action = getattr(order, 'action_export_accepted' if mode == 'accepted' else 'action_export_amendment')()
+    def _answer(self, lc, mode, **vals):
+        action = getattr(lc, 'action_export_accepted' if mode == 'accepted' else 'action_export_amendment')()
         self.env[action['res_model']].with_context(action['context']).create(vals).action_apply()
 
     def test_mushok_report(self):
@@ -204,8 +209,10 @@ class TestDeemedExportFlow(ProformaCommon):
         self.assertEqual(order.order_line.tax_ids, vat15)
         term = self.env['account.payment.term'].create({
             'name': '90 Days', 'line_ids': [Command.create({'value': 'percent', 'value_amount': 100, 'nb_days': 90})]})
-        order.write({'payment_term_id': term.id, 'acceptance_date': fields.Date.to_date('2026-12-01')})
-        self.assertEqual(str(order.maturity_date), '2027-03-01')
+        order.payment_term_id = term
+        lc = self.env['sale.export.lc']._open_for(order)
+        lc.acceptance_date = fields.Date.to_date('2026-12-01')
+        self.assertEqual(str(lc.maturity_date), '2027-03-01')
 
     def _render(self, report, records):
         return self.env['ir.actions.report']._render_qweb_html(report, records.ids)[0].decode()
@@ -239,8 +246,9 @@ class TestDeemedExportFlow(ProformaCommon):
             'name': 'Bundle of 25 (test)', 'relative_factor': 25,
             'relative_uom_id': self.env.ref('uom.product_uom_unit').id})
         self.carton.write({'uom_ids': [Command.link(bundle.id)], 'weight': 0.2, 'volume': 0.02})
-        order = self._order(client_order_ref='APX-PO-5521', btb_lc_number='LC-0099')
+        order = self._order(client_order_ref='APX-PO-5521')
         order.action_confirm()
+        order.export_lc_id.lc_number = 'LC-0099'
         picking = self._deliver(order, 4010)
         picking.write({'bd_vehicle': 'Covered Van, Dhaka Metro-U 11-2233', 'bd_driver': 'Karim 01711000000',
                        'bd_gross_weight': 830})
@@ -269,8 +277,9 @@ class TestDeemedExportFlow(ProformaCommon):
         self._deliver(order, 10000)
         invoice = order._create_invoices()
         invoice.action_post()
-        order.export_stage = 'sent'
-        action = order.action_export_amendment()
+        lc = order.export_lc_id
+        lc.export_stage = 'sent'
+        action = lc.action_export_amendment()
         wizard = self.env[action['res_model']].with_context(action['context']).create({'amendment_type': 'quantity'})
         self.assertEqual(wizard.line_ids.delivered_qty, 10000)
         self.assertEqual(wizard.line_ids.received_qty, 10000, "by default what was delivered")
@@ -283,8 +292,9 @@ class TestDeemedExportFlow(ProformaCommon):
         self.assertEqual(wizard.line_ids.short_qty, 200)
         wizard.action_apply()
 
-        self.assertEqual(order.export_status, 'amendment')
-        self.assertIn('short 200', order.amendment_reason)
+        self.assertEqual(lc.export_status, 'amendment')
+        self.assertIn('short 200', lc.amendment_reason)
+        self.assertEqual(lc.shortage_credit_note_ids, order.shortage_credit_note_ids)
         self.assertEqual(order.order_line.buyer_received_qty, 9800)
         self.assertEqual(order.order_line.buyer_short_qty, 200)
         refund = order.shortage_credit_note_ids
@@ -295,11 +305,11 @@ class TestDeemedExportFlow(ProformaCommon):
         self.assertEqual(refund.invoice_line_ids.price_unit, 0.85)
         self.assertEqual(refund.currency_id, order.currency_id)
         self.assertEqual(order.invoice_status, 'invoiced', "the credit note does not reopen the order")
-        self.assertIn('Post the shortage credit note', order.export_missing)
+        self.assertIn('%s: Post the shortage credit note' % order.name, lc.export_missing)
         refund.action_post()
-        self.assertNotIn('Post the shortage credit note', order.export_missing or '')
+        self.assertNotIn('Post the shortage credit note', lc.export_missing or '')
         invoice.mushok_file = self.pdf
-        names = [name for name, __ in order._export_document_parts()]
+        names = [name for name, __ in lc._export_document_parts()]
         self.assertIn('Credit Note %s (short received)' % refund.name, names)
 
     def test_list_progress(self):

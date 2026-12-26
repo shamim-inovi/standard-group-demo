@@ -36,9 +36,9 @@ class SgMaturityMixin(models.AbstractModel):
         return soon if True in value else ~soon
 
 
-class SaleOrder(models.Model):
-    _name = 'sale.order'
-    _inherit = ['sale.order', 'sg.maturity.mixin']
+class SaleExportLc(models.Model):
+    _name = 'sale.export.lc'
+    _inherit = ['sale.export.lc', 'sg.maturity.mixin']
 
 
 class PurchaseImportLc(models.Model):

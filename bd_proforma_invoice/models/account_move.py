@@ -18,11 +18,21 @@ class AccountMove(models.Model):
                                  help="Printed on the Mushok 6.3: the vehicle carrying the goods")
     mushok_file = fields.Binary(string="Mushok 6.3", attachment=True, copy=False)
     mushok_filename = fields.Char(copy=False)
+    mushok_problem = fields.Char(compute='_compute_mushok_problem', store=True,
+                                 help="Why the file cannot be merged with the documents")
 
     @api.depends('invoice_line_ids.sale_line_ids.order_id.sale_type')
     def _compute_is_deemed_export(self):
         for move in self:
             move.is_deemed_export = 'deemed_export' in move.invoice_line_ids.sale_line_ids.order_id.mapped('sale_type')
+
+    @api.depends('mushok_file')
+    def _compute_mushok_problem(self):
+        for move in self:
+            move.mushok_problem = move._deemed_file_problem('mushok_file')
+
+    def _deemed_file_labels(self):
+        return {'mushok_file': self.env._("Mushok 6.3 of %s", self.name or '')}
 
     def _deemed_sync_mushok(self):
         for move in self:

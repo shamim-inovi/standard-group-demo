@@ -215,7 +215,9 @@ class TestProformaInvoice(ProformaCommon):
         self.assertEqual(set(orders.mapped('partial_delivery')), {False})
         self.assertEqual(str(second.lc_expiry_date), '2027-03-31')
         # the documents to the buyer: the Master PI, not the order's own PI
-        self.assertEqual(first._export_document_parts()[0][0], 'Master PI %s' % pi.pi_number)
+        lc = self.env['sale.export.lc']._open_for(first)
+        self.assertEqual(lc.order_ids, orders)
+        self.assertEqual(lc._export_document_parts()[0][0], 'Master PI %s' % pi.pi_number)
         # Send PI: the composer on the Master PI, to the customer, its PDF attached
         action = pi.action_send_pi()
         composer = self.env['mail.compose.message'].browse(action['res_id'])
@@ -283,7 +285,7 @@ class TestProformaInvoice(ProformaCommon):
             'lc_attachment_ids': [fields.Command.set(upload.ids)],
         })
         wizard.action_apply()
-        for record in [*orders, *orders.master_pi_id]:
+        for record in [orders.export_lc_id, *orders, *orders.master_pi_id]:
             copy = self.env['ir.attachment'].search([
                 ('res_model', '=', record._name), ('res_id', '=', record.id), ('name', '=', 'BTB-0043.pdf')])
             self.assertEqual(len(copy), 1, record.display_name)
@@ -412,7 +414,7 @@ class TestProformaInvoice(ProformaCommon):
             (self.carton, {'weight': 0.4}),
             (self.company_bank, {'note': 'Ask for Mr Karim'} if 'note' in self.company_bank._fields else {'sequence': 7}),
             (self.customer, {'comment': 'Pays on time'}),
-            (order, {'btb_lc_number': 'BTB-1'}),
+            (self.env['sale.export.lc']._open_for(order), {'lc_number': 'BTB-1', 'expiry_date': '2027-03-31'}),
         ]:
             record.write(vals)
             order.action_generate_pi()

@@ -1,4 +1,9 @@
-from odoo import fields, models
+import io
+
+from odoo import api, fields, models
+from odoo.exceptions import UserError
+from odoo.tools.mimetypes import guess_mimetype
+from odoo.tools.pdf import merge_pdf
 
 UPLOAD_ACTIVITY = 'mail.mail_activity_data_upload_document'
 
@@ -15,6 +20,10 @@ class DeemedDocumentActivityMixin(models.AbstractModel):
     """Upload Document activities, one per document key, done when the document is there"""
     _name = 'deemed.document.activity.mixin'
     _description = "Deemed Export Document Activities"
+
+    def _deemed_file_labels(self):
+        """{binary field: label} of the documents uploaded on the record"""
+        return {}
 
     def _deemed_activities(self, key):
         return self.activity_ids.filtered(lambda a: a.deemed_doc_key == key)
@@ -59,3 +68,45 @@ class DeemedDocumentActivityMixin(models.AbstractModel):
                         '%s (%s)' % (label, name) for label, name, _content in files)),
                     attachments=[(name, content) for _label, name, content in files],
                     message_type='comment', subtype_xmlid='mail.mt_note')
+
+    # ---- the documents as PDF ------------------------------------------------------------
+
+    @api.model
+    def _export_file_pdf(self, value, name):
+        """An uploaded file (a BinaryValue) as a PDF: a PDF as it is, an image converted"""
+        raw = bytes(value)
+        mimetype = guess_mimetype(raw)
+        if mimetype == 'application/pdf':
+            return raw
+        if mimetype.startswith('image/'):
+            from PIL import Image  # noqa: PLC0415
+            buffer = io.BytesIO()
+            image = Image.open(io.BytesIO(raw)).convert('RGB')
+            # an A4 page wide (8.27 inches)
+            image.save(buffer, 'PDF', resolution=max(image.width / 8.27, 72))
+            return buffer.getvalue()
+        raise UserError(self.env._("%s: upload a PDF or an image to merge it with the documents.", name))
+
+    def _deemed_file_problem(self, field):
+        """Why the file of this field cannot go in the merged PDF (a Word file, a damaged or a
+        protected PDF), or False. Tried when it is uploaded, so that it shows before the sending."""
+        self.ensure_one()
+        value = self[field]
+        if not value:
+            return False
+        label = self._deemed_file_labels().get(field) or self._fields[field].string
+        filename_field = field.removesuffix('_file') + '_filename'
+        name = '%s (%s)' % (label, self[filename_field]) if self[filename_field] else label
+        try:
+            merge_pdf([self._export_file_pdf(value, name)])
+        except UserError as error:
+            return str(error)
+        except Exception:  # noqa: BLE001 whatever the PDF or image library says of the file
+            return self.env._("%s: the file is damaged or protected, upload it again.", name)
+        return False
+
+    @api.model
+    def _deemed_render(self, report, records):
+        """A report of the records as a PDF; None in test mode (html)"""
+        content, report_format = self.env['ir.actions.report']._render_qweb_pdf(report, records.ids)
+        return content if report_format == 'pdf' else None

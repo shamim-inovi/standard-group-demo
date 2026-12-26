@@ -14,4 +14,5 @@ from . import stock_picking
 from . import mushok_report
 from . import sale_order_progress
 from . import export_lc
+from . import export_lc_documents
 from . import sale_order_lc

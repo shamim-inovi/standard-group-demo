@@ -24,11 +24,11 @@ class SaleMasterPi(models.Model):
     amount_untaxed = fields.Monetary(compute='_compute_amounts')
     amount_tax = fields.Monetary(compute='_compute_amounts')
     amount_total = fields.Monetary(compute='_compute_amounts', string="Total")
-    btb_lc_number = fields.Char(string="Back-to-Back LC No", compute='_compute_btb_lc')
-    btb_lc_date = fields.Date(string="LC Date", compute='_compute_btb_lc')
+    btb_lc_number = fields.Char(related='export_lc_id.lc_number', string="Back-to-Back LC No")
+    btb_lc_date = fields.Date(related='export_lc_id.lc_date', string="LC Date")
     note = fields.Html(string="Notes", help="Printed under the terms")
 
-    btb_lc_amount = fields.Monetary(string="LC Value", compute='_compute_btb_lc')
+    btb_lc_amount = fields.Monetary(related='export_lc_id.amount', string="LC Value")
 
     # the LC terms, as on the sales order (and read by the PI report): the first order's, and
     # set here, every order's
@@ -82,15 +82,6 @@ class SaleMasterPi(models.Model):
         for pi in self:
             if pi.order_ids:
                 pi.order_ids.write(pi._convert_to_write({name: pi[name] for name in self._LC_TERMS}))
-
-    @api.depends('order_ids.btb_lc_number', 'order_ids.btb_lc_date', 'order_ids.btb_lc_amount')
-    def _compute_btb_lc(self):
-        for pi in self:
-            pi.btb_lc_amount = max(pi.order_ids.mapped('btb_lc_amount') or [0.0])
-            numbers = set(pi.order_ids.mapped('btb_lc_number')) - {False}
-            pi.btb_lc_number = ', '.join(sorted(numbers)) or False
-            dates = set(pi.order_ids.mapped('btb_lc_date')) - {False}
-            pi.btb_lc_date = min(dates) if len(dates) == 1 else False
 
     @api.depends('order_ids')
     def _compute_pi_values(self):
