@@ -6,11 +6,12 @@ The quotation's (and the lead's) Estimation button: give the carton's size (L x 
 quantity and margin, and see the blank, the reel width, the board, the weight, the materials, the
 cost, the price and the amount, with the formula of the cartons' BoMs. Then insert it into the
 products (the carton variant, with its BoM and price, created when new: only that variant) or into
-the quotation; from a lead, make the lead's quotation with it.
+the quotation; from a lead, make the lead's quotation with it. A carton that exists already is not
+estimated: its sales price, for the quotation or a proposal to the lead's customer.
     """,
     'author': "Shamim Hossen",
     'category': 'Sales/Sales',
-    'version': '20.0.1.19.0',
+    'version': '20.0.1.20.0',
     'license': 'LGPL-3',
     'depends': ['sale', 'mrp_account', 'sale_crm'],
     'data': [

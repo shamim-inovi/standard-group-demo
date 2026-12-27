@@ -42,6 +42,25 @@ The **Estimation** button on a quotation (draft or sent) or a lead / opportunity
    salesperson, team, tags) with the carton line, and opens it. The lead's Expected Revenue, when
    not set yet, becomes the estimated amount.
 
+## A carton that exists already: its sales price, no estimation (20.0.1.20.0)
+
+- **The same carton** = a variant of the carton product with the same size, ply, liner GSM and fluting GSM, all of
+  them, by their numbers. The size alone is not enough: another ply or paper is a new carton, estimated.
+- **Exists** means in the products (not archived), not in stock.
+- **What is shown** instead of the cost, the price and the breakdown: the **Sales Price per Carton** and the
+  amount, from the pricelist of the quotation (or of the lead's customer) for the quantity; the product's own
+  Sales Price when that pricelist has none. Create Quotation / Insert into Sale Order Line use the same
+  price, as Odoo does for a line added by hand.
+  That saves no estimation, so the lead keeps its stage; its Expected Revenue, when not set, is the amount.
+- **Send to Customer** (from a lead): the proposal at the sales price, the same email as after an estimation. It is
+  saved with the lead's estimations (`sales_price`, no breakdown), so the customer's offers, the chatter and
+  Create Quotation (at the price sent, or the offer) work as for an estimation.
+- **No sales price yet** (0): a message, and the carton is estimated.
+- **Estimate it anyway**: the estimation as before, e.g. at new paper prices. It never changes the
+  carton's sales price.
+- The pricelist price of a carton created from the Estimation is rounded as the estimation's price, so the
+  next quotation of it has the price of the first.
+
 ## Saved estimations and the customer's summary
 
 - **Save** (and every Insert, Create Quotation or Send) keeps the estimation for the sales team:

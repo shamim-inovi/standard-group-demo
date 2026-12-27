@@ -115,8 +115,23 @@ class CartonEstimationWizard(models.TransientModel):
     deckle_note = fields.Char(compute='_compute_estimate')
     stock_warning = fields.Html(compute='_compute_estimate', sanitize=False,
                                 help="The materials this quantity needs that the free stock does not cover")
-    variant_id = fields.Many2one('product.product', string="Existing Carton", compute='_compute_estimate',
+
+    # the carton product of this size, ply and paper, when there is one: with a sales price it is sold
+    # at it, not estimated again (`use_existing`)
+    variant_id = fields.Many2one('product.product', string="Existing Carton", compute='_compute_variant_id',
                                  help="The carton variant of this ply, size and paper, when it exists already")
+    existing_pricelist_id = fields.Many2one('product.pricelist', string="Pricelist", compute='_compute_existing')
+    existing_currency_id = fields.Many2one('res.currency', compute='_compute_existing')
+    existing_price = fields.Float(string="Sales Price per Carton", compute='_compute_existing',
+                                  min_display_digits='Product Price',
+                                  help="From the customer's pricelist, for this quantity: the price the quotation "
+                                       "gets. The product's own Sales Price when the pricelist has none.")
+    existing_amount = fields.Monetary(string="Amount", compute='_compute_existing',
+                                      currency_field='existing_currency_id')
+    has_existing_price = fields.Boolean(compute='_compute_existing')
+    estimate_anyway = fields.Boolean(string="Estimate it anyway",
+                                     help="Work out the cost and price of this carton again, e.g. at new paper prices")
+    use_existing = fields.Boolean(compute='_compute_use_existing')
 
     @api.model
     def default_get(self, fields_list):
@@ -313,7 +328,7 @@ class CartonEstimationWizard(models.TransientModel):
             'board_area': 0, 'board_gsm': 0, 'weight': 0, 'total_weight': 0, 'material_cost': 0, 'conversion_cost': 0,
             'scrap_credit': 0, 'unit_cost': 0, 'unit_price': 0, 'amount': 0, 'breakdown': False,
             'unit_price_sale': 0, 'amount_sale': 0,
-            'variant_id': False, 'liner_reel_id': False, 'fluting_reel_id': False,
+            'liner_reel_id': False, 'fluting_reel_id': False,
             'deckle_comparison': False, 'deckle_note': False, 'cut_summary': False, 'stock_warning': False,
         }
         for wizard in self:
@@ -353,7 +368,6 @@ class CartonEstimationWizard(models.TransientModel):
                 'breakdown': wizard._breakdown_html(estimate),
                 'liner_reel_id': estimate['liner_reel'],
                 'fluting_reel_id': estimate['fluting_reel'],
-                'variant_id': wizard._find_variant(),
                 'stock_warning': wizard._stock_warning_html(estimate),
             })
             wizard._compare_deckles(estimate)
@@ -539,6 +553,94 @@ class CartonEstimationWizard(models.TransientModel):
             self.env._("Materials for 100 cartons"), self.env._("kg"), self.env._("Cost / kg"),
             self.env._("Cost"), Markup('').join(rows))
 
+    # the cartons there are already, at their sales price
+    @api.depends('length', 'width', 'height', 'ply_value_id', 'liner_gsm_value_id', 'fluting_gsm_value_id')
+    def _compute_variant_id(self):
+        for wizard in self:
+            wizard.variant_id = wizard._find_variant()
+
+    def _specification(self, variant):
+        """(size, ply value, (liner GSM, fluting GSM)) of a carton product, by its attributes"""
+        company = self.company_id
+        size, papers = False, False
+        ply = self.env['product.attribute.value']
+        for value in variant.product_template_attribute_value_ids.product_attribute_value_id:
+            if value.attribute_id == company.carton_ply_attribute_id:
+                ply = value
+            elif value.attribute_id == company.carton_size_attribute_id:
+                match = SIZE_RE.search(value.name or '')
+                size = match and tuple(int(g) for g in match.groups())
+            elif value.attribute_id == company.carton_grade_attribute_id:
+                match = GRADE_RE.search(value.name or '')
+                papers = match and tuple(int(g) for g in match.groups())
+        return size, ply, papers
+
+    def _find_variant(self):
+        """The carton product of this size, ply and paper: all of them, the size alone is not enough"""
+        size = (self.length, self.width, self.height)
+        if min(size) <= 0 or not (self.ply_value_id and self.liner_gsm_value_id and self.fluting_gsm_value_id):
+            return self.env['product.product']
+        wanted = (size, self.ply_value_id, (_number(self.liner_gsm_value_id), _number(self.fluting_gsm_value_id)))
+        return self.company_id.carton_tmpl_id.product_variant_ids.filtered(
+            lambda p: self._specification(p) == wanted)[:1]
+
+    def _customer_pricelist(self):
+        """The pricelist the quotation has or, from a lead, will have"""
+        if self.order_id:
+            return self.order_id.pricelist_id
+        lead = self.lead_id
+        partner = lead.partner_id or self.env['res.partner'].new({'country_id': lead.country_id.id})
+        return partner.with_company(self.company_id).property_product_pricelist
+
+    def _pricelist_price(self, variant):
+        """(price per carton, currency) of a carton product for this customer and quantity, as Odoo
+        puts it on the quotation"""
+        variant = variant._origin  # pricelist rules compare ids: in an onchange the record has a new one
+        pricelist = self._customer_pricelist()
+        currency = pricelist.currency_id or self.order_id.currency_id or self.currency_id
+        return pricelist._get_product_price(
+            variant, self.quantity or 1.0, currency=currency, date=fields.Datetime.now()), currency
+
+    @api.depends('variant_id', 'quantity', 'order_id', 'lead_id')
+    def _compute_existing(self):
+        for wizard in self:
+            variant = wizard.variant_id
+            price, currency = wizard._pricelist_price(variant) if variant else (0.0, wizard.currency_id)
+            wizard.existing_pricelist_id = wizard._customer_pricelist() if variant else False
+            wizard.existing_currency_id = currency
+            wizard.existing_price = price
+            wizard.existing_amount = price * wizard.quantity
+            wizard.has_existing_price = price > 0
+
+    @api.depends('has_existing_price', 'estimate_anyway')
+    def _compute_use_existing(self):
+        for wizard in self:
+            wizard.use_existing = wizard.has_existing_price and not wizard.estimate_anyway
+
+    def _existing_values(self):
+        """What a saved estimation has for an existing carton: its sales price, no estimate"""
+        currency, company_currency = self.existing_currency_id, self.currency_id
+        if currency == company_currency:
+            rate = 1.0
+        elif currency == self.sale_currency_id and self.exchange_rate:
+            rate = self.exchange_rate
+        else:
+            rate = currency._get_conversion_rate(currency, company_currency, self.company_id,
+                                                 fields.Date.context_today(self))
+        price = self.existing_price * rate
+        # its cost, for the markup of the customer's offers: none yet, the estimate's
+        cost = self.variant_id.with_company(self.company_id).standard_price or self.unit_cost
+        weight = self.weight or self.variant_id.weight
+        return {
+            'sales_price': self.existing_price, 'sale_currency_id': currency.id, 'exchange_rate': rate,
+            'unit_price': price, 'amount': price * self.quantity,
+            'unit_price_sale': self.existing_price, 'amount_sale': self.existing_amount,
+            'unit_cost': cost, 'margin_percent': 100 * (price - cost) / cost if cost else 0.0,
+            'weight': weight, 'total_weight': weight * self.quantity,
+            'material_cost': 0.0, 'conversion_cost': 0.0, 'scrap_credit': 0.0,
+            'breakdown': False, 'deckle_comparison': False,
+        }
+
     # the carton's attribute values: existing ones, by their numbers (not their names)
     def _size_value(self, create=False):
         attribute = self.company_id.carton_size_attribute_id
@@ -563,13 +665,6 @@ class CartonEstimationWizard(models.TransientModel):
             return self.env['product.attribute.value'].sudo().create({
                 'attribute_id': attribute.id, 'name': 'L%s/F%s' % wanted})
         return self.env['product.attribute.value']
-
-    def _find_variant(self):
-        values = self.ply_value_id | self._size_value() | self._grade_value()
-        if len(values) < 3:
-            return self.env['product.product']
-        return self.company_id.carton_tmpl_id.product_variant_ids.filtered(
-            lambda p: values <= p.product_template_attribute_value_ids.product_attribute_value_id)[:1]
 
     # insert
     def _check_estimate(self):
@@ -630,7 +725,9 @@ class CartonEstimationWizard(models.TransientModel):
                 if estimation and estimation.customer_offer_price else self.unit_price
         if created and company.carton_pricelist_id:
             pricelist = company.carton_pricelist_id.sudo()
-            price = self._from_company(self.unit_price, pricelist.currency_id)
+            # rounded as the estimation's price: what the first quotation had, the next one gets
+            price = float_round(self._from_company(self.unit_price, pricelist.currency_id),
+                                precision_digits=self.env['decimal.precision'].precision_get('Product Price'))
             pricelist.item_ids = [Command.create({
                 'applied_on': '0_product_variant',
                 'product_tmpl_id': variant.product_tmpl_id.id,
@@ -692,14 +789,16 @@ class CartonEstimationWizard(models.TransientModel):
         """Keep this estimation (its inputs and results) for the sales team: the saved one of this
         Estimation is updated, else a new one"""
         self.ensure_one()
-        if self.error:
+        if self.error and not self.use_existing:
             raise UserError(self.error)
-        if not self.deckle:
+        if not self.deckle and not self.use_existing:
             raise UserError(self.env._("Give the carton's size, ply and paper first."))
-        vals = {}
+        vals = {'sales_price': 0.0}
         for fname in ESTIMATION_FIELDS:
             value = self[fname]
             vals[fname] = value.id if isinstance(value, models.BaseModel) else value
+        if self.use_existing:
+            vals.update(self._existing_values())
         vals['variant_id'] = self._find_variant().id  # the one just inserted too
         vals['drawing'] = carton_drawing.drawing_png(self.length, self.width, self.height)
         if self.estimation_id:
@@ -737,8 +836,8 @@ class CartonEstimationWizard(models.TransientModel):
 
     def action_create_quotation(self):
         """From a lead: a new quotation of the lead (its customer, created from the lead's contact
-        when missing) with the carton at the estimated price; the lead's Expected Revenue, when
-        not set, becomes the estimated amount"""
+        when missing) with the carton at the estimated price, or an existing carton at its sales
+        price; the lead's Expected Revenue, when not set, becomes that amount"""
         lead = self.lead_id
         if not lead:
             raise UserError(self.env._("Open the Estimation from a lead to make its quotation."))
@@ -750,8 +849,10 @@ class CartonEstimationWizard(models.TransientModel):
         self.order_id = order
         self.action_insert_order_line()  # saves the estimation, with the quotation
         if not lead.expected_revenue:
+            amount = (self._to_company(self.existing_amount, self.existing_currency_id) if self.use_existing
+                      else self.amount)
             lead.expected_revenue = self.currency_id._convert(
-                self.amount, lead.company_currency or self.currency_id, lead.company_id or self.company_id,
+                amount, lead.company_currency or self.currency_id, lead.company_id or self.company_id,
                 fields.Date.context_today(self))
         return {
             'type': 'ir.actions.act_window',
@@ -767,6 +868,8 @@ class CartonEstimationWizard(models.TransientModel):
             raise UserError(self.env._("Open the Estimation from a quotation to add it to the quotation."))
         if self.order_id.state not in ('draft', 'sent'):
             raise UserError(self.env._("Only a quotation can get new lines."))
+        if self.use_existing:
+            return self._insert_existing()
         variant, _created = self._ensure_product()
         order = self.order_id
         price = self._from_company(self.unit_price, order.currency_id)
@@ -778,3 +881,22 @@ class CartonEstimationWizard(models.TransientModel):
         line.price_unit = price
         self._save_estimation()
         return {'type': 'ir.actions.act_window_close'}
+
+    def _insert_existing(self):
+        """The existing carton on the quotation, at the price Odoo gives it there (the customer's
+        pricelist): no estimation is made or saved"""
+        variant = self._existing_product()
+        self.env['sale.order.line'].create({
+            'order_id': self.order_id.id,
+            'product_id': variant.id,
+            'product_uom_qty': self.quantity,
+        })
+        return {'type': 'ir.actions.act_window_close'}
+
+    def _existing_product(self):
+        """The existing carton, its BoM made when it has none (and it can be estimated)"""
+        variant = self.variant_id
+        if (not self.env['mrp.bom'].sudo()._bom_find(variant, company_id=self.company_id.id).get(variant)
+                and self.unit_cost and not self.error and self.liner_reel_id and self.fluting_reel_id):
+            self._ensure_product()  # its price stays
+        return variant

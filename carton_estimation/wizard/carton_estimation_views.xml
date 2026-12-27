@@ -17,6 +17,9 @@
                 <field name="liner_reel_id" invisible="1"/>
                 <field name="fluting_reel_id" invisible="1"/>
                 <field name="deckle_ids" invisible="1"/>
+                <field name="has_existing_price" invisible="1"/>
+                <field name="use_existing" invisible="1"/>
+                <field name="existing_currency_id" invisible="1"/>
                 <group>
                     <group string="Carton">
                         <label for="length" string="Size (L x W x H, mm)"/>
@@ -29,22 +32,32 @@
                         <field name="liner_gsm_value_id" options="{'no_create': True, 'no_open': True}"/>
                         <field name="fluting_gsm_value_id" options="{'no_create': True, 'no_open': True}"/>
                         <field name="deckle_value_id" options="{'no_create': True, 'no_open': True}"
-                               invisible="not deckle_ids"/>
-                        <field name="suggested_deckle_id" invisible="not suggested_deckle_id"/>
+                               invisible="not deckle_ids or use_existing"/>
+                        <field name="suggested_deckle_id" invisible="not suggested_deckle_id or use_existing"/>
                         <field name="quantity"/>
-                        <field name="margin_percent"/>
+                        <field name="margin_percent" invisible="use_existing"/>
                         <field name="sale_currency_id" invisible="1"/>
                         <field name="foreign_currency" invisible="1"/>
-                        <label for="exchange_rate" invisible="not foreign_currency"/>
-                        <div class="d-flex align-items-baseline gap-2" invisible="not foreign_currency">
+                        <label for="exchange_rate" invisible="not foreign_currency or use_existing"/>
+                        <div class="d-flex align-items-baseline gap-2" invisible="not foreign_currency or use_existing">
                             <field name="exchange_rate" nolabel="1" class="oe_inline" style="max-width: 8rem"/>
                             <span class="text-nowrap"><field name="rate_unit" nolabel="1"/></span>
                         </div>
-                        <div colspan="2" class="text-muted small" invisible="not foreign_currency or not rate_note or not exchange_rate">
+                        <div colspan="2" class="text-muted small" invisible="not foreign_currency or not rate_note or not exchange_rate or use_existing">
                             <field name="rate_note" nolabel="1"/>
                         </div>
+                        <field name="estimate_anyway" invisible="not has_existing_price"/>
                     </group>
-                    <group string="Paper Cost" invisible="not deckle and not drawing">
+                    <group string="Already Available: No Estimation Needed" invisible="not use_existing">
+                        <field name="variant_id" readonly="1"/>
+                        <field name="existing_price" class="fw-bold fs-5" widget="monetary"
+                               options="{'currency_field': 'existing_currency_id', 'field_digits': True}"/>
+                        <field name="existing_amount" class="fw-bold"/>
+                        <field name="existing_pricelist_id" options="{'no_open': True}"
+                               invisible="not existing_pricelist_id" groups="product.group_product_pricelist"/>
+                        <field name="drawing" nolabel="1" colspan="2" readonly="1" invisible="not drawing"/>
+                    </group>
+                    <group string="Paper Cost" invisible="use_existing or (not deckle and not drawing)">
                         <field name="liner_price" widget="monetary" options="{'currency_field': 'currency_id'}"
                                invisible="not deckle"/>
                         <field name="fluting_price" widget="monetary" options="{'currency_field': 'currency_id'}"
@@ -60,19 +73,23 @@
                         <field name="drawing" nolabel="1" colspan="2" readonly="1" invisible="not drawing"/>
                     </group>
                 </group>
-                <div class="alert alert-warning" role="alert" invisible="not foreign_currency or exchange_rate">
+                <div class="alert alert-warning" role="alert" invisible="not foreign_currency or exchange_rate or use_existing">
                     <field name="rate_note" nolabel="1"/>
                 </div>
-                <div class="alert alert-warning" role="alert" invisible="not error">
+                <div class="alert alert-warning" role="alert" invisible="not error or use_existing">
                     <field name="error" nolabel="1"/>
                 </div>
-                <div class="alert alert-warning" role="alert" invisible="not stock_warning">
+                <div class="alert alert-warning" role="alert"
+                     invisible="not variant_id or has_existing_price">
+                    This carton exists already but has no sales price yet, so it is estimated.
+                </div>
+                <div class="alert alert-warning" role="alert" invisible="not stock_warning or use_existing">
                     <field name="stock_warning" nolabel="1"/>
                 </div>
-                <div class="alert alert-info" role="alert" invisible="not deckle_note">
+                <div class="alert alert-info" role="alert" invisible="not deckle_note or use_existing">
                     <field name="deckle_note" nolabel="1"/>
                 </div>
-                <group invisible="not deckle">
+                <group invisible="not deckle or use_existing">
                     <group string="Board">
                         <field name="blank_size"/>
                         <field name="blank_area"/>
@@ -96,22 +113,22 @@
                         <field name="amount_sale" class="fw-bold fs-5" invisible="not foreign_currency or not exchange_rate"/>
                     </group>
                 </group>
-                <field name="breakdown" nolabel="1" invisible="not deckle"/>
-                <separator string="Reel Widths: the least scrap first" invisible="not deckle_comparison"/>
-                <field name="deckle_comparison" nolabel="1" invisible="not deckle_comparison"/>
+                <field name="breakdown" nolabel="1" invisible="not deckle or use_existing"/>
+                <separator string="Reel Widths: the least scrap first" invisible="not deckle_comparison or use_existing"/>
+                <field name="deckle_comparison" nolabel="1" invisible="not deckle_comparison or use_existing"/>
                 <footer>
                     <button name="action_insert_order_line" type="object" string="Insert into Sale Order Line"
-                            class="btn-primary" invisible="not order_id or not deckle" data-hotkey="q"/>
+                            class="btn-primary" invisible="not order_id or (not deckle and not use_existing)" data-hotkey="q"/>
                     <button name="action_create_quotation" type="object" string="Create Quotation"
-                            class="btn-primary" invisible="not lead_id or order_id or not deckle" data-hotkey="q"/>
+                            class="btn-primary" invisible="not lead_id or order_id or (not deckle and not use_existing)" data-hotkey="q"/>
                     <button name="action_insert_product" type="object" string="Insert into Product"
-                            class="btn-secondary" invisible="not deckle" data-hotkey="w"/>
+                            class="btn-secondary" invisible="not deckle or use_existing" data-hotkey="w"/>
                     <button name="action_save" type="object" string="Save" class="btn-secondary"
-                            invisible="not deckle" data-hotkey="s"
+                            invisible="not deckle or use_existing" data-hotkey="s"
                             help="Keep this estimation for the sales team (Sales > Orders > Carton Estimations)"/>
                     <button name="action_send_to_customer" type="object" string="Send to Customer"
-                            class="btn-secondary" invisible="not lead_id or not deckle" data-hotkey="e"
-                            help="Save, then email the lead's customer the price, the weight and the drawing (not the cost)"/>
+                            class="btn-secondary" invisible="not lead_id or (not deckle and not use_existing)" data-hotkey="e"
+                            help="Save, then email the lead's customer the price (an existing carton: its sales price), the weight and the drawing (not the cost)"/>
                     <button string="Close" special="cancel" data-hotkey="x"/>
                 </footer>
             </form>

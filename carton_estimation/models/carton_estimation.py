@@ -2,7 +2,7 @@ from markupsafe import Markup
 
 from odoo import api, fields, models
 from odoo.exceptions import UserError
-from odoo.tools import format_amount
+from odoo.tools import format_amount, formatLang
 
 # the wizard's inputs and results kept on a saved estimation (same names on both)
 ESTIMATION_FIELDS = [
@@ -65,6 +65,9 @@ class CartonEstimation(models.Model):
     amount = fields.Monetary(string="Estimated Amount", readonly=True)
     unit_price_sale = fields.Monetary(string="Price per Carton ", currency_field='sale_currency_id', readonly=True)
     amount_sale = fields.Monetary(string="Estimated Amount ", currency_field='sale_currency_id', readonly=True)
+    sales_price = fields.Float(string="Sales Price per Carton", min_display_digits='Product Price', readonly=True,
+                               help="An existing carton offered at its sales price (in the sale currency), not "
+                                    "estimated: 0 for an estimation")
     breakdown = fields.Html(sanitize=False, readonly=True)
     deckle_comparison = fields.Html(sanitize=False, readonly=True)
     drawing = fields.Image(string="Drawing", readonly=True, max_width=1024, max_height=1024)
@@ -194,9 +197,20 @@ class CartonEstimation(models.Model):
     def _customer_price(self):
         """Price per carton and amount in the currency the customer is offered"""
         self.ensure_one()
+        if self.sales_price:
+            return self.sales_price, self.sales_price * self.quantity, self.sale_currency_id
         if self.foreign_currency:
             return self.unit_price_sale, self.amount_sale, self.sale_currency_id
         return self.unit_price, self.amount, self.currency_id
+
+    def _price_text(self, price, currency):
+        """A price per carton with all its decimals: USD 0.323 is not 0.32"""
+        decimals = len(('%.6f' % price).rstrip('0').partition('.')[2])
+        if decimals <= currency.decimal_places:
+            return format_amount(self.env, price, currency)
+        text = formatLang(self.env, price, digits=decimals)
+        parts = (currency.symbol, text) if currency.position == 'before' else (text, currency.symbol)
+        return '\N{NO-BREAK SPACE}'.join(parts)
 
     def _customer_description(self):
         self.ensure_one()
@@ -215,7 +229,7 @@ class CartonEstimation(models.Model):
             'customer_name': lead.contact_name or lead.partner_id.name or lead.partner_name,
             'description': self._customer_description(),
             'quantity': '{:,.0f}'.format(self.quantity),
-            'price': format_amount(self.env, price, currency),
+            'price': self._price_text(price, currency) if self.sales_price else format_amount(self.env, price, currency),
             'amount': format_amount(self.env, amount, currency),
             'weight': '%.3f' % self.weight,
             'total_weight': '{:,.1f}'.format(self.total_weight),
@@ -262,7 +276,7 @@ class CartonEstimation(models.Model):
         })
         return {
             'type': 'ir.actions.act_window',
-            'name': self.env._("Send the Estimation"),
+            'name': self.env._("Send the Proposal") if self.sales_price else self.env._("Send the Estimation"),
             'res_model': 'mail.compose.message',
             'view_mode': 'form',
             'views': [(False, 'form')],
@@ -277,7 +291,8 @@ class CartonEstimation(models.Model):
         emailed again and the customer's reply (to the lead's message) goes to the lead"""
         self.ensure_one()
         recipients = ', '.join(message.partner_ids.mapped(lambda p: p.email_formatted or p.name))
-        title = (self.env._("Estimation emailed to %s", recipients) if recipients
+        title = (self.env._("Proposal at the sales price emailed to %s", recipients) if recipients and self.sales_price
+                 else self.env._("Estimation emailed to %s", recipients) if recipients
                  else self.env._("Estimation emailed from the lead"))
         self.message_post(
             body=Markup('<p>%s</p>%s') % (title, message.body or ''),
@@ -306,7 +321,7 @@ class CartonEstimation(models.Model):
             'fluting_gsm_value_id': self.fluting_gsm_value_id.id,
             'deckle_value_id': self.deckle_value_id.id,
             'quantity': self.quantity,
-            'margin_percent': self.margin_percent,
+            'margin_percent': 0.0 if self.sales_price else self.margin_percent,
             'liner_price': self.liner_price,
             'fluting_price': self.fluting_price,
         }
@@ -323,6 +338,8 @@ class CartonEstimation(models.Model):
                 return self.customer_offer_price
             price = self._to_company_price(self.customer_offer_price, self.offer_currency_id)
         else:
+            if self.sales_price and currency == self.sale_currency_id:
+                return self.sales_price
             if currency == self.sale_currency_id and self.unit_price_sale:
                 return self.unit_price_sale
             price = self.unit_price
@@ -400,7 +417,11 @@ class CartonEstimation(models.Model):
             lead._handle_partner_assignment(create_missing=True)
         if not lead.partner_id:
             raise UserError(self.env._("Set the lead's customer (or its contact name / company) first."))
-        variant, _created = self._wizard()._ensure_product()
+        wizard = self._wizard()
+        if self.sales_price and wizard.variant_id:
+            variant = wizard._existing_product()
+        else:
+            variant, _created = wizard._ensure_product()
         order = self.env['sale.order'].with_context(lead._prepare_opportunity_quotation_context()).create({})
         line = self.env['sale.order.line'].create({
             'order_id': order.id,
