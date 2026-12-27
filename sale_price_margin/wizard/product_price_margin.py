@@ -43,14 +43,15 @@ class ProductPriceMarginWizard(models.TransientModel):
             wizard.product_count = len(wizard.product_ids)
             wizard.no_cost_count = len(wizard.product_ids.filtered(lambda p: not p.standard_price))
 
-    def _new_price(self, product):
-        """cost / (1 - margin), in the product's currency; 0 without a cost"""
+    def _new_price(self, product, currency=None):
+        """cost / (1 - margin), in `currency` (the product's by default); 0 without a cost"""
         if not product.standard_price:
             return 0.0
         price = product.standard_price / (1 - self.margin_percent / 100)
-        if product.cost_currency_id != product.currency_id:
+        currency = currency or product.currency_id
+        if product.cost_currency_id != currency:
             price = product.cost_currency_id._convert(
-                price, product.currency_id, self.env.company, fields.Date.context_today(self))
+                price, currency, self.env.company, fields.Date.context_today(self), round=False)
         return float_round(price, precision_digits=self.env['decimal.precision'].precision_get('Product Price'))
 
     def action_apply(self):

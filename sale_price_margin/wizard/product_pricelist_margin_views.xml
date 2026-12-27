@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="product_pricelist_margin_wizard_view_form" model="ir.ui.view">
+        <field name="name">product.pricelist.margin.wizard.form</field>
+        <field name="model">product.pricelist.margin.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Update Pricelist">
+                <field name="product_ids" invisible="1"/>
+                <field name="wider_count" invisible="1"/>
+                <field name="special_count" invisible="1"/>
+                <p class="text-muted">
+                    Price on the pricelist = cost / (1 - margin), in its currency, for each selected product and
+                    variant: updated when it is there, else added. The margin is a % of the price: 30 % on a cost
+                    of 70 is a price of 100.
+                </p>
+                <group>
+                    <group>
+                        <field name="pricelist_id" options="{'no_create': True}"/>
+                        <field name="currency_id" invisible="not pricelist_id"/>
+                        <field name="margin_percent"/>
+                    </group>
+                    <group>
+                        <field name="product_count" string="Products / Variants"/>
+                        <field name="update_count" invisible="not pricelist_id"/>
+                        <field name="add_count" invisible="not pricelist_id"/>
+                    </group>
+                </group>
+                <div class="alert alert-warning" role="alert" invisible="not wider_count">
+                    <field name="wider_count" class="oe_inline"/> product(s) get their price from a wider rule of this
+                    pricelist now, e.g. a discount on another pricelist. The fixed price added here replaces it for them.
+                </div>
+                <div class="alert alert-info" role="alert" invisible="not special_count">
+                    <field name="special_count" class="oe_inline"/> product(s) also have a price for a larger quantity,
+                    a period or a packaging: those stay as they are.
+                </div>
+                <div class="alert alert-warning" role="alert" invisible="not no_cost_count">
+                    <field name="no_cost_count" class="oe_inline"/> product(s) without a cost: skipped, their price stays.
+                </div>
+                <footer>
+                    <button name="action_apply" type="object" string="Update" class="btn-primary" data-hotkey="q"/>
+                    <button string="Cancel" special="cancel" data-hotkey="x"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <!-- Action menu of the product variants and of the products -->
+    <record id="action_product_pricelist_margin_variant" model="ir.actions.act_window">
+        <field name="name">Update Pricelist</field>
+        <field name="res_model">product.pricelist.margin.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+        <field name="binding_model_id" ref="product.model_product_product"/>
+        <field name="binding_view_types">list,form</field>
+        <field name="group_ids" eval="[Command.link(ref('sales_team.group_sale_manager'))]"/>
+    </record>
+    <record id="action_product_pricelist_margin_template" model="ir.actions.act_window">
+        <field name="name">Update Pricelist</field>
+        <field name="res_model">product.pricelist.margin.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+        <field name="binding_model_id" ref="product.model_product_template"/>
+        <field name="binding_view_types">list,form,kanban</field>
+        <field name="group_ids" eval="[Command.link(ref('sales_team.group_sale_manager'))]"/>
+    </record>
+</odoo>

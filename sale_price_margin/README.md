@@ -13,7 +13,19 @@ cost, a margin of 23.08 %.
 - **A product without a cost**: its Sales Price becomes **0**. The notification says how many.
 - **Currency**: the cost is converted to the product's currency when they differ.
 
-The action is shown to Sales Administrators only.
+## On a pricelist: Action > Update Pricelist (20.0.1.4.0)
+
+The same selection, with a **Pricelist** and a **Margin %**: each product's fixed price on that pricelist becomes
+cost / (1 - margin), converted to the pricelist's currency at today's rate and rounded to the Product Price precision.
+
+- **On the pricelist already**: its price is updated (a discount on that variant becomes a fixed price). **Not yet**: it
+  is added, for the variant.
+- **Prices for a larger quantity, a period or a packaging** stay; the window says how many products have one.
+- **A wider rule** (the category, all products) stays for the other products, but the fixed price wins for these: e.g.
+  on the "Special Price List", 5 % off the regular one, they no longer follow the regular price. The window says so.
+- **A product without a cost** is skipped: its price stays.
+
+Both actions are shown to Sales Administrators only.
 
 Odoo recomputes a variant's Sales Price (template Sales Price + attribute extra prices) when the
 product's Sales Price or an attribute's extra price changes: run the action again after that. A
