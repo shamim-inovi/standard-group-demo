@@ -329,6 +329,14 @@ class CartonEstimation(models.Model):
             vals['exchange_rate'] = self.exchange_rate
         return self.env['carton.estimation.wizard'].with_company(self.company_id).create(vals)
 
+    def _fill_existing_cost(self):
+        """The cost from the carton's BoM on the proposals at a sales price saved without it (before
+        20.0.1.21.0); their price stays"""
+        for estimation in self:
+            wizard = estimation._wizard()
+            if wizard.variant_id:
+                estimation.write(wizard._existing_cost_values(estimation.unit_price))
+
     def _quotation_price(self, currency, source='ours'):
         """The price per carton in the quotation's currency: ours (saved) or the customer's offer
         (`source` 'customer'), at the estimation's rate for its sale currency"""

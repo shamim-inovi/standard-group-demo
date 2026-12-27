@@ -777,7 +777,6 @@ class TestCartonEstimation(TransactionCase):
         proposal = lead.carton_estimation_ids
         self.assertEqual(len(proposal), 1)
         self.assertEqual((proposal.sales_price, proposal.variant_id), (0.323, carton))
-        self.assertFalse(proposal.breakdown)
         self.assertEqual(lead.expected_revenue, 646.0)
         composer = self.env['mail.compose.message'].with_context(action['context']).browse(action['res_id'])
         self.assertEqual(composer.partner_ids, lead.partner_id)
@@ -795,12 +794,84 @@ class TestCartonEstimation(TransactionCase):
         # the saved form: the sales price, not an estimate
         view = Form(proposal)
         self.assertTrue(self._shown(view, 'sales_price'))
-        self.assertFalse(self._shown(view, 'material_cost'))
+        self.assertFalse(self._shown(view, 'liner_price'))
         # the quotation at the price sent, also when the pricelist changed since
         self.pricelist.item_ids.fixed_price = 0.5
         order = self.env['sale.order'].browse(proposal.action_create_quotation()['res_id'])
         self.assertEqual((order.order_line.product_id, order.order_line.price_unit), (carton, 0.323))
         self.assertEqual(carton.lst_price, 1.0)
+
+    def _bom(self, carton):
+        """A BoM of 50 cartons (not the formula's quantities), with an operation and its scrap"""
+        company = self.env.company
+        workcenter = self.env['mrp.workcenter'].create({'name': 'Corrugator', 'costs_hour': 600})
+        reel = lambda *names: self.reel.product_variant_ids.filtered(lambda p: set(names) <= set(
+            p.product_template_attribute_value_ids.mapped('name')))
+        return self.env['mrp.bom'].create({
+            'product_tmpl_id': carton.product_tmpl_id.id, 'product_id': carton.id, 'product_qty': 50,
+            'operation_ids': [Command.create({'name': 'Corrugating', 'workcenter_id': workcenter.id,
+                                              'time_cycle_manual': 5})],
+            'bom_line_ids': [Command.create({'product_id': product.id, 'product_qty': qty}) for product, qty in (
+                (reel('Liner', '150', '42"'), 10), (reel('Fluting', '100', '42"'), 5),
+                (company.carton_starch_product_id, 1))],
+            'byproduct_ids': [Command.create({'product_id': company.carton_scrap_product_id.id, 'product_qty': 2,
+                                              'cost_share': 4})]})
+
+    def test_existing_proposal_cost(self):
+        """The proposal has the cost of the carton's BoM: material, conversion, scrap and breakdown"""
+        carton = self._carton()
+        self._price(carton, 50.0)
+        self._bom(carton)
+        lead = self._lead()
+        self._wizard((300, 200, 200), '3 Ply', '150', '100', record=lead).save().action_send_to_customer()
+        proposal = lead.carton_estimation_ids
+        material = (10 * 92 + 5 * 70 + 1 * 75) / 50
+        conversion = 600 * 5 / 60 / 50
+        scrap = (material + conversion) * 0.04
+        self.assertAlmostEqual(proposal.material_cost, material, places=2)
+        self.assertAlmostEqual(proposal.conversion_cost, conversion, places=2)
+        self.assertAlmostEqual(proposal.scrap_credit, scrap, places=2)
+        cost = material + conversion - scrap
+        self.assertAlmostEqual(proposal.unit_cost, cost, places=2)
+        self.assertAlmostEqual(proposal.margin_percent, 100 * (50 - cost) / cost, places=1)
+        self.assertIn('Liner paper', proposal.breakdown)
+        self.assertIn('20.00', proposal.breakdown, "liner per 100 cartons")
+        self.assertIn('42', proposal.breakdown, "the reel of its BoM")
+        view = Form(proposal)
+        for fname in ('material_cost', 'scrap_credit', 'conversion_cost', 'breakdown'):
+            self.assertTrue(self._shown(view, fname), fname)
+        # the cost Odoo computes from the BoM
+        carton.button_bom_cost()
+        self.assertAlmostEqual(carton.standard_price, proposal.unit_cost, places=2)
+
+    def test_existing_proposal_cost_without_bom(self):
+        """No BoM yet: the formula's cost, not zero"""
+        self._price(self._carton(), 50.0)
+        lead = self._lead()
+        wizard = self._wizard((300, 200, 200), '3 Ply', '150', '100', record=lead).save()
+        wizard.action_send_to_customer()
+        proposal = lead.carton_estimation_ids
+        self.assertTrue(proposal.scrap_credit)
+        self.assertAlmostEqual(proposal.material_cost, wizard.material_cost, places=2)
+        self.assertAlmostEqual(proposal.unit_cost, wizard.unit_cost, places=2)
+
+    def test_existing_proposal_cost_filled(self):
+        """The update fills the cost of the proposals saved without it; the price stays"""
+        carton = self._carton()
+        self._price(carton, 50.0)
+        self._bom(carton)
+        lead = self._lead()
+        self._wizard((300, 200, 200), '3 Ply', '150', '100', record=lead).save().action_send_to_customer()
+        proposal = lead.carton_estimation_ids
+        costs = ('material_cost', 'conversion_cost', 'scrap_credit', 'unit_cost', 'margin_percent')
+        expected = [proposal[fname] for fname in costs]
+        breakdown = str(proposal.breakdown)
+        proposal.write({**dict.fromkeys(costs, 0.0), 'breakdown': False})
+        self.pricelist.item_ids.fixed_price = 70.0
+        proposal._fill_existing_cost()
+        self.assertEqual([proposal[fname] for fname in costs], expected)
+        self.assertEqual(str(proposal.breakdown), breakdown)
+        self.assertEqual((proposal.sales_price, proposal.unit_price, proposal.amount), (50.0, 50.0, 50000.0))
 
     def test_existing_proposal_offer(self):
         """The customer's offer on a proposal, and the quotation at it: the sales price stays"""

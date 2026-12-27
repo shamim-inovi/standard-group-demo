@@ -533,7 +533,7 @@ class CartonEstimationWizard(models.TransientModel):
             rows.append(Markup(
                 '<tr><td>%s<div class="text-muted small">%s</div></td><td class="text-end">%s</td>'
                 '<td class="text-end">%s</td><td class="text-end">%s</td></tr>') % (
-                labels[key], product.display_name or self.env._("no reel of this paper and width"),
+                labels.get(key) or product.name, product.display_name or self.env._("no reel of this paper and width"),
                 '%.2f' % qty, format_amount(self.env, price, currency), format_amount(self.env, qty * price, currency)))
         if estimate['conversion100']:
             rows.append(Markup(
@@ -617,8 +617,66 @@ class CartonEstimationWizard(models.TransientModel):
         for wizard in self:
             wizard.use_existing = wizard.has_existing_price and not wizard.estimate_anyway
 
+    def _bom_estimate(self, bom):
+        """The cost of the existing carton from its own BoM, as `_estimate` gives it: its materials at
+        today's cost (not bought yet: the vendor's price), its operations, less its scrap"""
+        company = self.company_id
+        per100 = 100 / bom.uom_id._compute_quantity(bom.product_qty, bom.product_tmpl_id.uom_id, round=False)
+        keys = {company.carton_starch_product_id: 'starch', company.carton_ink_product_id: 'ink',
+                company.carton_wire_product_id: 'wire'}
+        lines = []
+        for line in bom.bom_line_ids:
+            product = line.product_id
+            if line._skip_bom_line(self.variant_id):
+                continue
+            key, price = keys.get(product), 0.0
+            if product.product_tmpl_id == company.carton_reel_tmpl_id:
+                values = product.product_template_attribute_value_ids.product_attribute_value_id
+                gsm = values.filtered(lambda v: v.attribute_id == company.carton_gsm_attribute_id)
+                for name, paper in (('liner', company.carton_liner_value_id),
+                                    ('fluting', company.carton_fluting_value_id)):
+                    if paper in values:
+                        key, price = name, self._paper_cost(product, paper, gsm)
+            qty = line.uom_id._compute_quantity(line.product_qty, product.uom_id, round=False) * per100
+            lines.append((key, product, qty, price or self._material_cost(product)))
+        gross100 = sum(qty * price for _k, _p, qty, price in lines)
+        conversion100 = sum(bom.operation_ids.mapped('cost')) * per100 + bom.extra_cost * 100
+        cost_share = sum(bom.byproduct_ids.mapped('cost_share'))
+        scrap = (gross100 + conversion100) / 100 * cost_share / 100
+        return {
+            'lines': lines,
+            'gross': gross100 / 100,
+            'conversion': conversion100 / 100,
+            'conversion100': conversion100,
+            'scrap': scrap,
+            'scrap100': sum(b.uom_id._compute_quantity(b.product_qty, b.product_id.uom_id, round=False)
+                            for b in bom.byproduct_ids) * per100,
+            'scrap_price': company.carton_scrap_product_id.lst_price,
+            'cost_share': cost_share,
+            'cost': (gross100 + conversion100) / 100 - scrap,
+        }
+
+    def _existing_cost_values(self, price):
+        """The cost of the existing carton on a saved estimation, and the markup of its sales price
+        (`price`, in the company's currency) on it: from its BoM, else (none) the formula's"""
+        variant = self.variant_id
+        bom = self.env['mrp.bom'].sudo()._bom_find(variant, company_id=self.company_id.id).get(variant)
+        estimate = None
+        if bom:
+            estimate = self._bom_estimate(bom)
+        elif not self.error and self.deckle:
+            estimate = self._estimate(self._formula())
+        cost = estimate and estimate['cost'] or variant.with_company(self.company_id).standard_price
+        return {
+            'unit_cost': cost, 'margin_percent': 100 * (price - cost) / cost if cost else 0.0,
+            'material_cost': estimate['gross'] if estimate else 0.0,
+            'conversion_cost': estimate['conversion'] if estimate else 0.0,
+            'scrap_credit': estimate['scrap'] if estimate else 0.0,
+            'breakdown': self._breakdown_html(estimate) if estimate else False,
+        }
+
     def _existing_values(self):
-        """What a saved estimation has for an existing carton: its sales price, no estimate"""
+        """What a saved estimation has for an existing carton: its sales price, and the cost of its BoM"""
         currency, company_currency = self.existing_currency_id, self.currency_id
         if currency == company_currency:
             rate = 1.0
@@ -628,17 +686,14 @@ class CartonEstimationWizard(models.TransientModel):
             rate = currency._get_conversion_rate(currency, company_currency, self.company_id,
                                                  fields.Date.context_today(self))
         price = self.existing_price * rate
-        # its cost, for the markup of the customer's offers: none yet, the estimate's
-        cost = self.variant_id.with_company(self.company_id).standard_price or self.unit_cost
         weight = self.weight or self.variant_id.weight
         return {
             'sales_price': self.existing_price, 'sale_currency_id': currency.id, 'exchange_rate': rate,
             'unit_price': price, 'amount': price * self.quantity,
             'unit_price_sale': self.existing_price, 'amount_sale': self.existing_amount,
-            'unit_cost': cost, 'margin_percent': 100 * (price - cost) / cost if cost else 0.0,
             'weight': weight, 'total_weight': weight * self.quantity,
-            'material_cost': 0.0, 'conversion_cost': 0.0, 'scrap_credit': 0.0,
-            'breakdown': False, 'deckle_comparison': False,
+            'deckle_comparison': False,
+            **self._existing_cost_values(price),
         }
 
     # the carton's attribute values: existing ones, by their numbers (not their names)

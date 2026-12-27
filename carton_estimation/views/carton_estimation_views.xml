@@ -61,6 +61,10 @@
                     <field name="currency_id" invisible="1"/>
                     <field name="sale_currency_id" invisible="1"/>
                     <field name="foreign_currency" invisible="1"/>
+                    <div class="alert alert-info" role="alert" invisible="not sales_price">
+                        This carton is in the products already: offered at its sales price, not estimated. The
+                        cost is that of its bill of materials.
+                    </div>
                     <group>
                         <group string="Carton">
                             <field name="partner_id"/>
@@ -87,20 +91,20 @@
                     </group>
                     <group>
                         <group string="Board">
-                            <field name="blank_size" invisible="sales_price"/>
-                            <field name="blank_area" invisible="sales_price"/>
+                            <field name="blank_size" invisible="not blank_size"/>
+                            <field name="blank_area" invisible="not blank_size"/>
                             <field name="cut_summary" invisible="sales_price"/>
                             <field name="board_area" invisible="sales_price"/>
-                            <field name="board_gsm" invisible="sales_price"/>
+                            <field name="board_gsm" invisible="not blank_size"/>
                             <field name="weight"/>
                             <field name="total_weight"/>
                         </group>
-                        <group string="Price">
+                        <group string="Cost and Price">
                             <field name="sales_price" class="fw-bold" invisible="not sales_price" widget="monetary"
                                    options="{'currency_field': 'sale_currency_id', 'field_digits': True}"/>
-                            <field name="material_cost" invisible="sales_price"/>
+                            <field name="material_cost" invisible="not material_cost"/>
                             <field name="conversion_cost" invisible="not conversion_cost"/>
-                            <field name="scrap_credit" invisible="sales_price"/>
+                            <field name="scrap_credit" invisible="not material_cost"/>
                             <field name="unit_cost"/>
                             <field name="unit_price" class="fw-bold"/>
                             <field name="amount" class="fw-bold"/>
@@ -116,7 +120,7 @@
                             <field name="customer_offer_note" invisible="not customer_offer_note"/>
                         </group>
                     </group>
-                    <field name="breakdown" nolabel="1" invisible="sales_price"/>
+                    <field name="breakdown" nolabel="1" invisible="not breakdown"/>
                     <separator string="Reel Widths: the least scrap first" invisible="not deckle_comparison"/>
                     <field name="deckle_comparison" nolabel="1" invisible="not deckle_comparison"/>
                 </sheet>

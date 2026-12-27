@@ -53,7 +53,8 @@ The **Estimation** button on a quotation (draft or sent) or a lead / opportunity
   price, as Odoo does for a line added by hand.
   That saves no estimation, so the lead keeps its stage; its Expected Revenue, when not set, is the amount.
 - **Send to Customer** (from a lead): the proposal at the sales price, the same email as after an estimation. It is
-  saved with the lead's estimations (`sales_price`, no breakdown), so the customer's offers, the chatter and
+  saved with the lead's estimations (`sales_price`), with the cost of the carton's own BoM at today's material
+  prices (material, conversion, scrap, breakdown; no BoM: the formula's, 20.0.1.21.0), so the customer's offers, the chatter and
   Create Quotation (at the price sent, or the offer) work as for an estimation.
 - **No sales price yet** (0): a message, and the carton is estimated.
 - **Estimate it anyway**: the estimation as before, e.g. at new paper prices. It never changes the
