@@ -116,6 +116,14 @@
                             <field name="up_date" invisible="not up_number"/>
                             <field name="up_file" filename="up_filename"/>
                             <field name="up_filename" invisible="1"/>
+                            <field name="customer_po_file" filename="customer_po_filename"
+                                   invisible="not master_pi_id and not customer_po_file"/>
+                            <field name="customer_po_filename" invisible="1"/>
+                            <div colspan="2" class="text-muted" invisible="not master_pi_id">
+                                One customer PO covers all the orders of the Master PI: uploaded here, or on
+                                any of the orders.
+                            </div>
+                            <field name="order_customer_po" invisible="1"/>
                         </group>
                         <group string="Buyer and Banks" name="parties">
                             <field name="partner_id"/>
@@ -144,7 +152,8 @@
                                 <list create="0" delete="0" editable="bottom">
                                     <field name="name" readonly="1"/>
                                     <field name="client_order_ref" string="Customer PO No" readonly="1" optional="show"/>
-                                    <field name="customer_po_file" filename="customer_po_filename" widget="binary"/>
+                                    <field name="customer_po_file" filename="customer_po_filename" widget="binary"
+                                           column_invisible="parent.master_pi_id and not parent.order_customer_po"/>
                                     <field name="customer_po_filename" column_invisible="1"/>
                                     <field name="delivery_progress" readonly="1" optional="show"/>
                                     <field name="invoice_progress" readonly="1" optional="show"/>

@@ -35,7 +35,8 @@ An Odoo 20 Enterprise demo for **Standard Group**, a Bangladesh corrugated carto
   `export_lc_documents.py`); the order's `btb_lc_*`, `export_*`, `ud_file`, `up_*` are related, read-only. The order's tab is
   Proforma Invoice (PI details, customer PO). Migration 20.0.1.19.0 moved the orders' data and checks every value and file; the
   old `sale_order` columns and `ir.attachment` (`res_field` btb_lc_file, ud_file, up_file) are the safety copy: never drop them
-  without the user's word. The dashboard's export cards read `sale.export.lc`. Below, where older notes say these are on the order or
+  without the user's word. 20.0.1.20.0: the orders of a Master PI share one customer PO
+  (`sale.export.lc.customer_po_file`, or the file of any of the orders), asked for and sent once. The dashboard's export cards read `sale.export.lc`. Below, where older notes say these are on the order or
   its Export / LC tab, read the Export LC.
   Record Back-to-Back LC takes the LC documents: a copy on each order and Master PI (so in the
   order's Documents folder: created, not `copy()`, which Documents never files).

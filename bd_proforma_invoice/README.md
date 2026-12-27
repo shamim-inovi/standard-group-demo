@@ -74,7 +74,8 @@ customer's. For a deemed export:
 
 1. **Documents asked for in turn**: an *Upload Document* activity (to the salesperson) for each
    document when it is due, marked done as soon as its file is there; the customer PO on each
-   order, the LC, the UD and the UP **once, on the Export LC** (any can be uploaded earlier):
+   order (one for all the orders of a Master PI, on the Export LC or on any of them), the LC, the UD
+   and the UP **once, on the Export LC** (any can be uploaded earlier):
 
    | Document | Asked for when | Deadline |
    |---|---|---|
@@ -95,7 +96,7 @@ customer's. For a deemed export:
 3. **Status** of the **Export LC** (shown on the orders list too): *Documents Pending* > *Ready to
    Send* > *Sent to Buyer* > *Accepted* > *Paid* (all the invoices of its orders paid), with
    *Amendment Requested* when the buyer asks for a change. Ready when the LC, UD and UP copies are
-   there and **every order** has its customer PO, its whole delivery and its whole invoice, each
+   there and **every order** has its customer PO (one covers a Master PI), its whole delivery and its whole invoice, each
    invoice with its Mushok. The LC lists what is missing, after the order's number.
    - A delivery closed without a backorder is whole; a backorder still open is not.
    - A consolidated invoice counts for all its orders, and is sent once. A fully refunded invoice
@@ -288,3 +289,9 @@ Run `--test-tags /bd_proforma_invoice`. The tests cover:
   LC's chatter with an activity to check them; the status furthest behind. Every value and file is
   then looked up on the LCs: one missing stops the update. The order's old columns and files are
   left in the database (hidden) as a safety copy: remove them only in a later version.
+
+## Changes (20.0.1.20.0)
+
+- The orders of a Master PI share one customer PO: asked for once (one line in the missing list, one
+  activity on the LC), uploaded on the Export LC or on any of the orders, and sent once. Without a
+  Master PI, each order still has its own.

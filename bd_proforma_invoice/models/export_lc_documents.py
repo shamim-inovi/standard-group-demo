@@ -10,14 +10,14 @@ from odoo.tools.pdf import merge_pdf
 
 from .sale_order_export import EXPORT_STATUSES
 
-# the documents of the whole LC, in the order they come: activity key -> file field
+# the documents of every LC, in the order they come: activity key -> file field
 LC_DOCUMENTS = {'btb_lc': 'lc_file', 'ud': 'ud_file', 'up': 'up_file'}
 
 
 class SaleExportLc(models.Model):
     """The documents of the LC and what became of them, once for all its orders: the LC copy, the
-    UD and the UP here; the customer PO, the deliveries and the invoices of each order. One PDF of
-    them all goes to the buyer, who accepts it (or asks for an amendment), until the payment."""
+    UD and the UP here, and one customer PO for the orders of a Master PI; the deliveries and the
+    invoices (and the customer PO without a Master PI) of each order. One PDF of them all goes to the buyer, who accepts it (or asks for an amendment), until the payment."""
     _inherit = 'sale.export.lc'
 
     ud_number = fields.Char(string="UD No", copy=False, help="Utilization Declaration (BGMEA / BKMEA)")
@@ -28,6 +28,11 @@ class SaleExportLc(models.Model):
     up_date = fields.Date(string="UP Date", copy=False)
     up_file = fields.Binary(string="UP Copy", attachment=True, copy=False)
     up_filename = fields.Char(copy=False)
+    customer_po_file = fields.Binary(string="Customer PO", attachment=True, copy=False,
+                                     help="One for all the orders of the Master PI")
+    customer_po_filename = fields.Char(copy=False)
+    order_customer_po = fields.Boolean(compute='_compute_order_customer_po',
+                                       help="A customer PO is uploaded on one of its orders")
     document_problems = fields.Text(compute='_compute_document_problems', store=True,
                                     help="The files that cannot be merged with the documents")
 
@@ -52,14 +57,19 @@ class SaleExportLc(models.Model):
 
     # ---- status --------------------------------------------------------------------------
 
-    @api.depends('lc_file', 'ud_file', 'up_file')
+    @api.depends('order_ids.customer_po_file')
+    def _compute_order_customer_po(self):
+        for lc in self:
+            lc.order_customer_po = any(order.customer_po_file for order in lc.sudo().order_ids)
+
+    @api.depends('lc_file', 'ud_file', 'up_file', 'customer_po_file')
     def _compute_document_problems(self):
         for lc in self:
             lc.document_problems = '\n'.join(filter(None, (
-                lc._deemed_file_problem(field) for field in LC_DOCUMENTS.values()))) or False
+                lc._deemed_file_problem(field) for field in lc._deemed_file_labels()))) or False
 
-    @api.depends('export_stage', 'lc_file', 'ud_file', 'up_file', 'document_problems', 'order_ids.state',
-                 'order_ids.sale_type', 'order_ids.customer_po_file', 'order_ids.customer_po_problem',
+    @api.depends('export_stage', 'lc_file', 'ud_file', 'up_file', 'customer_po_file', 'document_problems',
+                 'order_ids.state', 'order_ids.sale_type', 'order_ids.master_pi_id', 'order_ids.customer_po_file', 'order_ids.customer_po_problem',
                  'order_ids.delivery_status', 'order_ids.invoice_status',
                  'order_ids.order_line.invoice_lines.move_id.state',
                  'order_ids.order_line.invoice_lines.move_id.payment_state',
@@ -119,7 +129,7 @@ class SaleExportLc(models.Model):
         return super()._is_empty() and not any(self.sudo()[name] for name in (
             'ud_number', 'ud_date', 'up_number', 'up_date', 'export_stage'))
 
-    _MERGE_FILES = ('lc_file', 'ud_file', 'up_file')
+    _MERGE_FILES = ('lc_file', 'ud_file', 'up_file', 'customer_po_file')
 
     def _export_invoices(self):
         """The invoices of its orders, each once: a consolidated one counts for all of them"""
@@ -128,6 +138,14 @@ class SaleExportLc(models.Model):
     def _export_deliveries(self):
         return self._active_orders()._export_deliveries()
 
+    def _master_pi_without_po(self):
+        """The Master PIs that lack their customer PO: one covers all the orders of a Master PI,
+        uploaded here or on any of them"""
+        lc = self.sudo()
+        orders = lc._active_orders().filtered(lambda o: o.sale_type == 'deemed_export')
+        return orders.master_pi_id.filtered(lambda pi: not lc.customer_po_file and not any(
+            order.customer_po_file for order in pi.order_ids))
+
     def _export_missing_documents(self):
         """What the LC lacks before its documents go to the buyer: a list of texts, those of an
         order after its number"""
@@ -135,6 +153,8 @@ class SaleExportLc(models.Model):
         lc = self.sudo()
         labels = lc._deemed_file_labels()
         missing = [labels[field] for field in LC_DOCUMENTS.values() if not lc[field]]
+        missing += [self.env._("Customer PO (one for all the orders of Master PI %s)", pi.pi_number)
+                    for pi in lc._master_pi_without_po()]
         missing += (lc.document_problems or '').splitlines()
         for order in lc._active_orders():
             missing += ['%s: %s' % (order.name, text) for text in order._export_missing_documents()]
@@ -154,17 +174,26 @@ class SaleExportLc(models.Model):
             'lc_file': self.env._("LC Copy"),
             'ud_file': self.env._("UD Copy"),
             'up_file': self.env._("UP Copy"),
+            'customer_po_file': self.env._("Customer PO"),
         }
 
     def _deemed_sync_activities(self):
-        """Ask for the LC, the UD and the UP in turn, once for all the orders (Upload Document
-        activities), and close those uploaded. Each can be uploaded before it is asked for."""
+        """Ask for the LC, the UD and the UP in turn, once for all the orders, and for the customer
+        PO of a Master PI (Upload Document activities), and close those uploaded. Each can be
+        uploaded before it is asked for."""
         today = fields.Date.context_today(self)
         for lc in self:
             orders = lc._active_orders()
             if 'deemed_export' not in orders.mapped('sale_type') or lc.export_stage in ('sent', 'accepted'):
-                lc._deemed_cancel(LC_DOCUMENTS)
+                lc._deemed_cancel()
                 continue
+            if lc._master_pi_without_po():
+                lc._deemed_schedule('customer_po', self.env._("Upload Customer PO (one for the Master PI)"),
+                                    today + timedelta(days=3), lc.user_id)
+            elif orders.master_pi_id:
+                lc._deemed_done('customer_po')
+            else:
+                lc._deemed_cancel(['customer_po'])
             first = orders[:1]
             pi_date = first.master_pi_id.pi_date or first.pi_date
             lc_deadline = pi_date + timedelta(days=first.lc_open_days) if pi_date and first.lc_open_days \
@@ -185,7 +214,8 @@ class SaleExportLc(models.Model):
         """A copy of the files in the LC's chatter, and in each order's (so in its Documents folder)"""
         if orders is None:
             self._deemed_file_copies(uploaded)
-        names = {'lc_file': 'btb_lc_file', 'ud_file': 'ud_file', 'up_file': 'up_file'}
+        names = {'lc_file': 'btb_lc_file', 'ud_file': 'ud_file', 'up_file': 'up_file',
+                 'customer_po_file': 'master_customer_po_file'}
         for lc in self:
             (lc._active_orders() if orders is None else orders)._deemed_file_copies(
                 {names[field]: label for field, label in uploaded.items() if lc[field]})
@@ -208,7 +238,7 @@ class SaleExportLc(models.Model):
         uploaded = {f: label for f, label in self._deemed_file_labels().items() if vals.get(f)}
         if uploaded and not self.env.context.get('deemed_no_file_copy'):
             self._deemed_copy_uploads(uploaded)
-        if {'lc_file', 'ud_file', 'up_file', 'export_stage'} & set(vals):
+        if {'lc_file', 'ud_file', 'up_file', 'customer_po_file', 'export_stage'} & set(vals):
             self._deemed_sync_activities()
         return res
 
@@ -241,10 +271,12 @@ class SaleExportLc(models.Model):
                   lc._deemed_render('bd_proforma_invoice.action_report_master_pi_bd', pi)) for pi in orders.master_pi_id]
         parts += [(named(self.env._("Proforma Invoice"), order), order._export_pi_pdf())
                   for order in orders if not order.master_pi_id]
-        for order in orders:
-            if order.customer_po_file:
-                name = named(self.env._("Customer PO"), order)
-                parts.append((name, lc._export_file_pdf(order.customer_po_file, name)))
+        # one customer PO for a Master PI, on the LC or on one of its orders: each file once
+        customer_pos = [(self.env._("Customer PO"), lc.customer_po_file)] if lc.customer_po_file else []
+        for order in orders.filtered('customer_po_file'):
+            if bytes(order.customer_po_file) not in [bytes(value) for __, value in customer_pos]:
+                customer_pos.append((named(self.env._("Customer PO"), order), order.customer_po_file))
+        parts += [(name, lc._export_file_pdf(value, name)) for name, value in customer_pos]
         parts += [(labels[field], lc._export_file_pdf(lc[field], labels[field]))
                   for field in LC_DOCUMENTS.values() if lc[field]]
         for order in orders:

@@ -30,6 +30,8 @@ class SaleOrder(models.Model):
     customer_po_date = fields.Date(string="Customer PO Date", copy=False)
     customer_po_file = fields.Binary(string="Customer PO", attachment=True, copy=False)
     customer_po_filename = fields.Char(copy=False)
+    master_customer_po_file = fields.Binary(related='export_lc_id.customer_po_file', string="Customer PO of the Master PI")
+    master_customer_po_filename = fields.Char(related='export_lc_id.customer_po_filename')
     customer_po_problem = fields.Char(compute='_compute_customer_po_problem', store=True,
                                       help="Why the file cannot be merged with the documents")
 
@@ -88,10 +90,11 @@ class SaleOrder(models.Model):
         if self.state != 'sale':
             return [self.env._("Confirmation of the order")]
         missing = []
-        if not self.customer_po_file:
-            missing.append(self.env._("Customer PO"))
-        elif self.customer_po_problem:
+        if self.customer_po_problem:
             missing.append(self.customer_po_problem)
+        elif not self.customer_po_file and not self.master_pi_id:
+            # the orders of a Master PI: one for all, asked for by the LC
+            missing.append(self.env._("Customer PO"))
         if self.delivery_status != 'full':
             missing.append(self.env._("Delivery of the whole order (%s delivered)", self.delivery_progress)
                            if self.delivery_progress else self.env._("Delivery of the whole order"))
@@ -107,14 +110,16 @@ class SaleOrder(models.Model):
         """Ask for the customer PO (an Upload Document activity), done when it is uploaded"""
         deadline = fields.Date.context_today(self) + timedelta(days=3)
         for order in self:
-            if order.sale_type != 'deemed_export' or order.state == 'cancel':
+            if order.sale_type != 'deemed_export' or order.state == 'cancel' or (
+                    order.master_pi_id and not order.customer_po_file):
+                # in a Master PI: asked for once, on the Export LC
                 order._deemed_cancel()
             elif order.customer_po_file:
                 order._deemed_done('customer_po')
             else:
                 order._deemed_schedule('customer_po', self.env._("Upload Customer PO"), deadline, order.user_id)
 
-    _DEEMED_TRIGGERS = {'sale_type', 'state', 'customer_po_file'}
+    _DEEMED_TRIGGERS = {'sale_type', 'state', 'customer_po_file', 'master_pi_id'}
 
     def _deemed_file_labels(self):
         return {'customer_po_file': self.env._("Customer PO")}
@@ -135,6 +140,7 @@ class SaleOrder(models.Model):
         if self._DEEMED_TRIGGERS & set(vals):
             self.filtered(lambda o: o.sale_type == 'deemed_export' or o.activity_ids.filtered('deemed_doc_key')
                           )._deemed_sync_activities()
+            self.sudo().export_lc_id._deemed_sync_activities()
         return res
 
     # ---- the PI in the documents to the buyer ----------------------------------------------

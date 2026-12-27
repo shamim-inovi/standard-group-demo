@@ -319,33 +319,33 @@ class TestExportLcDocuments(ExportLcCommon):
         orders.action_create_master_pi()
         orders.action_confirm()
         lc = orders.export_lc_id
-        self.assertEqual(sorted(lc.activity_ids.mapped('deemed_doc_key')), ['btb_lc'], "asked once, not per order")
-        self.assertEqual(orders.activity_ids.mapped('deemed_doc_key'), ['customer_po'] * 2)
+        self.assertEqual(sorted(lc.activity_ids.mapped('deemed_doc_key')), ['btb_lc', 'customer_po'],
+                         "asked once, not per order")
+        self.assertFalse(orders.activity_ids)
         self._record(orders, 'BTB-0101', [('BTB-0101.pdf', bytes(self.pdf))])
         self._uploads(lc)
-        self.assertFalse(lc.activity_ids)
+        self.assertEqual(self._missing(lc)[0], 'Customer PO (one for all the orders of Master PI %s)' % lc.master_pi_id.pi_number)
         first.customer_po_file = self.pdf
+        self.assertFalse(lc.activity_ids)
         # the first order complete, the second one partly delivered: which one lacks what
         self._deliver(first, 10000)
         self._deliver(second, 4000)
         self.assertEqual(lc.export_status, 'pending')
         self.assertEqual(self._missing(lc), [
             '%s: Invoice of the whole order' % first.name,
-            '%s: Customer PO' % second.name,
             '%s: Delivery of the whole order (4,000 / 10,000 delivered)' % second.name,
             '%s: Invoice of the whole order' % second.name,
         ])
         with self.assertRaises(UserError):
             lc.action_send_documents()
         self._deliver(second, 6000)
-        second.customer_po_file = self.pdf
         invoice = self._invoice(orders)
         self.assertEqual(len(invoice), 1, "one consolidated invoice")
         self.assertFalse(lc.export_missing)
         self.assertEqual(lc.export_status, 'ready')
         names = [name for name, __ in lc._export_document_parts()]
-        self.assertEqual(names[:6], ['Master PI %s' % lc.master_pi_id.pi_number, 'Customer PO %s' % first.name,
-                                     'Customer PO %s' % second.name, 'LC Copy', 'UD Copy', 'UP Copy'])
+        self.assertEqual(names[:5], ['Master PI %s' % lc.master_pi_id.pi_number, 'Customer PO %s' % first.name,
+                                     'LC Copy', 'UD Copy', 'UP Copy'])
         self.assertEqual(len([n for n in names if n.startswith('Delivery Challan')]), 3)
         self.assertEqual(names.count('Invoice %s' % invoice.name), 1)
         self.assertEqual(names.count('Mushok 6.3 of %s' % invoice.name), 1)
@@ -472,3 +472,53 @@ class TestExportLcDocuments(ExportLcCommon):
         self.assertEqual(SaleOrder.search([('id', '=', order.id), ('export_status', '=', 'pending')]), order)
         groups = SaleOrder._read_group([('id', '=', order.id)], ['export_status'], ['__count'])
         self.assertEqual(groups, [('pending', 1)])
+
+    def test_master_pi_one_customer_po(self):
+        """One customer PO for the orders of a Master PI: uploaded on the LC, or on any of them"""
+        first, second = self._order(), self._order()
+        orders = first | second
+        orders.action_confirm()
+        self.assertEqual(orders.activity_ids.mapped('deemed_doc_key'), ['customer_po'] * 2, "each its own, not merged")
+        orders.action_create_master_pi()
+        lc = orders.export_lc_id
+        self.assertFalse(orders.activity_ids, "merged: asked for on the LC only")
+        self.assertEqual(lc.activity_ids.mapped('deemed_doc_key').count('customer_po'), 1)
+        self.assertEqual(len([text for text in self._missing(lc) if 'Customer PO' in text]), 1)
+        # on the LC
+        lc.write({'customer_po_file': self.png, 'customer_po_filename': 'PO both.png'})
+        self.assertFalse([text for text in self._missing(lc) if 'Customer PO' in text])
+        self.assertNotIn('customer_po', lc.activity_ids.mapped('deemed_doc_key'))
+        for order in orders:
+            self.assertIn('PO both.png', order.message_ids.attachment_ids.mapped('name'), "a copy on each order, as the UD")
+        # the same file on an order too: sent once; another file: sent as well
+        first.customer_po_file = self.png
+        names = [name for name, __ in lc._export_document_parts()]
+        self.assertEqual([name for name in names if 'Customer PO' in name], ['Customer PO'])
+        second.customer_po_file = self.pdf
+        names = [name for name, __ in lc._export_document_parts()]
+        self.assertEqual([name for name in names if 'Customer PO' in name], ['Customer PO', 'Customer PO %s' % second.name])
+
+    def test_master_pi_customer_po_ready(self):
+        """Merged orders with one customer PO uploaded before the merge: the LC gets ready"""
+        first, second = self._order(customer_po_file=self.pdf), self._order()
+        orders = first | second
+        orders.action_confirm()
+        orders.action_create_master_pi()
+        lc = orders.export_lc_id
+        self.assertNotIn('customer_po', (lc.activity_ids | orders.activity_ids).mapped('deemed_doc_key'))
+        self._uploads(lc)
+        for order in orders:
+            self._deliver(order, 10000)
+        self._invoice(orders)
+        self.assertEqual(lc.export_status, 'ready')
+
+    def test_customer_po_without_master_pi(self):
+        """Two orders under one LC without a Master PI: each needs its own customer PO"""
+        first, second = self._order(customer_po_file=self.pdf), self._order()
+        orders = first | second
+        orders.action_confirm()
+        self._record(orders, 'BTB-0110')
+        lc = orders.export_lc_id
+        self.assertEqual(len(lc), 1)
+        self.assertIn('%s: Customer PO' % second.name, self._missing(lc))
+        self.assertEqual(second.activity_ids.deemed_doc_key, 'customer_po')

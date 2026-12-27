@@ -58,6 +58,12 @@
                             <field name="customer_po_date"/>
                             <field name="customer_po_file" filename="customer_po_filename"/>
                             <field name="customer_po_filename" invisible="1"/>
+                            <field name="master_customer_po_file" filename="master_customer_po_filename" readonly="1"
+                                   invisible="not master_customer_po_file"/>
+                            <field name="master_customer_po_filename" invisible="1"/>
+                            <div colspan="2" class="text-muted" invisible="not master_pi_id">
+                                One customer PO covers all the orders of the Master PI (Export LC button).
+                            </div>
                             <div colspan="2" class="alert alert-warning mb-0" role="alert" invisible="not customer_po_problem">
                                 <field name="customer_po_problem"/>
                             </div>
