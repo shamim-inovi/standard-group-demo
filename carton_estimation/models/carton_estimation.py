@@ -66,8 +66,8 @@ class CartonEstimation(models.Model):
     unit_price_sale = fields.Monetary(string="Price per Carton ", currency_field='sale_currency_id', readonly=True)
     amount_sale = fields.Monetary(string="Estimated Amount ", currency_field='sale_currency_id', readonly=True)
     sales_price = fields.Float(string="Sales Price per Carton", min_display_digits='Product Price', readonly=True,
-                               help="An existing carton offered at its sales price (in the sale currency), not "
-                                    "estimated: 0 for an estimation")
+                               help="An existing carton offered at its Sales Price, a pricelist's or a margin's "
+                                    "(in the sale currency), not estimated: 0 for an estimation")
     breakdown = fields.Html(sanitize=False, readonly=True)
     deckle_comparison = fields.Html(sanitize=False, readonly=True)
     drawing = fields.Image(string="Drawing", readonly=True, max_width=1024, max_height=1024)
@@ -291,7 +291,7 @@ class CartonEstimation(models.Model):
         emailed again and the customer's reply (to the lead's message) goes to the lead"""
         self.ensure_one()
         recipients = ', '.join(message.partner_ids.mapped(lambda p: p.email_formatted or p.name))
-        title = (self.env._("Proposal at the sales price emailed to %s", recipients) if recipients and self.sales_price
+        title = (self.env._("Proposal emailed to %s", recipients) if recipients and self.sales_price
                  else self.env._("Estimation emailed to %s", recipients) if recipients
                  else self.env._("Estimation emailed from the lead"))
         self.message_post(
@@ -437,6 +437,8 @@ class CartonEstimation(models.Model):
             'product_uom_qty': self.quantity,
         })
         line.price_unit = self._quotation_price(order.currency_id, source)
+        if self.sales_price:
+            line.discount = 0.0  # the price sent, not less the customer's pricelist discount
         self.write({'order_id': order.id, 'variant_id': variant.id})
         order.message_post(body=self.env._("Created from the carton estimation %s.", self.name) if source != 'customer'
                            else self.env._("Created from the carton estimation %s, at the customer's offer.", self.name))

@@ -37,6 +37,7 @@
                         <field name="suggested_deckle_id" invisible="not suggested_deckle_id or use_existing"/>
                         <field name="quantity"/>
                         <field name="margin_percent" invisible="use_existing"/>
+                        <field name="price_margin" invisible="use_existing"/>
                         <field name="sale_currency_id" invisible="1"/>
                         <field name="foreign_currency" invisible="1"/>
                         <label for="exchange_rate" invisible="not foreign_currency or use_existing"/>
@@ -51,13 +52,20 @@
                     </group>
                     <group string="Already Available: No Estimation Needed" invisible="not use_existing">
                         <field name="variant_id" readonly="1"/>
+                        <field name="existing_currency_id" invisible="1"/>
+                        <field name="existing_foreign" invisible="1"/>
+                        <field name="existing_sales_price" widget="monetary"
+                               options="{'currency_field': 'currency_id', 'field_digits': True}"/>
+                        <field name="existing_cost"/>
+                        <field name="existing_basis" widget="radio" options="{'horizontal': True}"/>
+                        <field name="existing_pricelist_id" options="{'no_create': True, 'no_open': True}"
+                               invisible="existing_basis != 'pricelist'" required="use_existing and existing_basis == 'pricelist'"/>
+                        <field name="existing_margin" readonly="existing_basis != 'margin'" invisible="not existing_cost"
+                               decoration-danger="existing_below_cost"/>
                         <field name="existing_price" class="fw-bold fs-5" widget="monetary"
                                options="{'currency_field': 'existing_currency_id', 'field_digits': True}"/>
+                        <field name="existing_price_company" class="fw-bold" invisible="not existing_foreign"/>
                         <field name="existing_amount" class="fw-bold"/>
-                        <field name="existing_cost"/>
-                        <field name="existing_markup" invisible="not existing_cost" decoration-danger="existing_below_cost"/>
-                        <field name="existing_pricelist_id" options="{'no_open': True}"
-                               invisible="not existing_pricelist_id" groups="product.group_product_pricelist"/>
                         <field name="drawing" nolabel="1" colspan="2" readonly="1" invisible="not drawing"/>
                     </group>
                     <group string="Paper Cost" invisible="use_existing or (not deckle and not drawing)">
@@ -83,11 +91,11 @@
                     <field name="error" nolabel="1"/>
                 </div>
                 <div class="alert alert-danger" role="alert" invisible="not use_existing or not existing_below_cost">
-                    The sales price is below the cost per carton, from its bill of materials at today's material
-                    costs. Check the cost of its papers, or its price on the pricelist.
+                    The price is below the cost per carton, from its bill of materials at today's material
+                    costs. Choose another price or margin, or check the cost of its papers.
                 </div>
                 <div class="alert alert-warning" role="alert"
-                     invisible="not variant_id or has_existing_price">
+                     invisible="not variant_id or has_existing_price or existing_sales_price">
                     This carton exists already but has no sales price yet, so it is estimated.
                 </div>
                 <div class="alert alert-warning" role="alert" invisible="not stock_warning or use_existing">

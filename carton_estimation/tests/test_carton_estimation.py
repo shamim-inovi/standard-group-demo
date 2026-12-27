@@ -1,7 +1,7 @@
 from datetime import timedelta
 
 from odoo import fields
-from odoo.exceptions import UserError
+from odoo.exceptions import UserError, ValidationError
 from odoo.fields import Command
 from odoo.tests import Form, TransactionCase, tagged
 
@@ -688,11 +688,12 @@ class TestCartonEstimation(TransactionCase):
         return self.carton.product_variant_ids.filtered(
             lambda p: ply in p.product_template_attribute_value_ids.mapped('name'))[:1]
 
-    def _price(self, variant, price, sales_price=None):
-        variant.lst_price = sales_price or price
+    def _price(self, variant, price, listed=None):
+        """The carton's own Sales Price, and its price on the pricelist (`listed`, else the same)"""
+        variant.lst_price = price
         self.pricelist.item_ids = [Command.create({
             'applied_on': '0_product_variant', 'product_tmpl_id': variant.product_tmpl_id.id,
-            'product_id': variant.id, 'compute_price': 'fixed', 'fixed_price': price})]
+            'product_id': variant.id, 'compute_price': 'fixed', 'fixed_price': listed or price})]
 
     def _shown(self, form, fname):
         return not form._get_modifier(fname, 'invisible')
@@ -732,6 +733,9 @@ class TestCartonEstimation(TransactionCase):
         order = self.env['sale.order'].browse(wizard.action_create_quotation()['res_id'])
         self.assertAlmostEqual(order.order_line.price_unit, wizard.unit_price, places=2)
         self.assertEqual(len(lead.carton_estimation_ids), 1)
+        estimation = lead.carton_estimation_ids
+        self.assertFalse(estimation.sales_price, "estimated, though the carton exists now")
+        self.assertAlmostEqual(estimation.unit_cost, wizard.unit_cost, places=2)
         # it exists now: the next lead gets its sales price
         again = self._wizard((600, 500, 400), '3 Ply', '150', '100', record=self._lead())
         self.assertTrue(again.use_existing)
@@ -768,7 +772,7 @@ class TestCartonEstimation(TransactionCase):
         """The proposal emailed straight from the sales price; then the customer's offer and the
         quotation, as after an estimation"""
         carton = self._carton()
-        self._price(carton, 0.323, sales_price=1.0)
+        self._price(carton, 0.323, listed=1.0)
         lead = self._lead()
         form = self._wizard((300, 200, 200), '3 Ply', '150', '100', quantity=2000, record=lead)
         self.assertTrue(form.use_existing)
@@ -790,16 +794,17 @@ class TestCartonEstimation(TransactionCase):
         self.assertEqual(composer.attachment_ids.mimetype, 'image/png')
         composer._action_send_mail()
         self.assertIn('0.323', str(lead.message_ids[:1].body))
-        self.assertIn('Proposal at the sales price', str(proposal.message_ids[:1].body))
+        self.assertIn('Proposal emailed to', str(proposal.message_ids[:1].body))
         # the saved form: the sales price, not an estimate
         view = Form(proposal)
         self.assertTrue(self._shown(view, 'sales_price'))
         self.assertFalse(self._shown(view, 'liner_price'))
         # the quotation at the price sent, also when the pricelist changed since
         self.pricelist.item_ids.fixed_price = 0.5
+        carton.lst_price = 0.4
         order = self.env['sale.order'].browse(proposal.action_create_quotation()['res_id'])
         self.assertEqual((order.order_line.product_id, order.order_line.price_unit), (carton, 0.323))
-        self.assertEqual(carton.lst_price, 1.0)
+        self.assertEqual(carton.lst_price, 0.4)
 
     def _bom(self, carton):
         """A BoM of 50 cartons (not the formula's quantities), with an operation and its scrap"""
@@ -848,13 +853,13 @@ class TestCartonEstimation(TransactionCase):
         """The cost shown with the sales price is the BoM's now, not the product's old one; the quotation
         or the proposal puts it on the product, as Compute Price from BoM; the sales price stays"""
         carton = self._carton()
-        self._price(carton, 50.0, sales_price=48.0)
+        self._price(carton, 50.0, listed=48.0)
         bom = self._bom(carton)
         cost = lambda: carton._compute_bom_price(bom)
         carton.standard_price = 5.0
         form = self._wizard((300, 200, 200), '3 Ply', '150', '100', record=self._lead())
         self.assertAlmostEqual(form.existing_cost, cost(), places=2)
-        self.assertAlmostEqual(form.existing_markup, 100 * (50 - cost()) / cost(), places=1)
+        self.assertAlmostEqual(form.existing_margin, 100 * (50 - cost()) / 50, places=1)
         self.assertFalse(form.existing_below_cost)
         self.assertTrue(self._shown(form, 'existing_cost'))
         self.assertEqual(carton.standard_price, 5.0, "looking changes nothing")
@@ -871,8 +876,8 @@ class TestCartonEstimation(TransactionCase):
         form.save().action_send_to_customer()
         self.assertAlmostEqual(carton.standard_price, cost(), places=2)
         self.assertAlmostEqual(lead.carton_estimation_ids.unit_cost, cost(), places=2)
-        self.assertEqual(carton.lst_price, 48.0)
-        self.assertEqual(self.pricelist._get_product_price(carton, 1.0), 50.0)
+        self.assertEqual(carton.lst_price, 50.0)
+        self.assertEqual(self.pricelist._get_product_price(carton, 1.0), 48.0)
 
     def test_existing_proposal_cost_without_bom(self):
         """No BoM yet: the formula's cost, not zero"""
@@ -934,19 +939,29 @@ class TestCartonEstimation(TransactionCase):
         self.assertTrue(estimation.breakdown)
 
     def test_existing_no_pricelist_price(self):
-        """No price on the pricelist: the product's Sales Price, in the pricelist's currency"""
+        """No price on the pricelist: the product's Sales Price as well"""
         self._carton().lst_price = 22.0
         form = self._wizard((300, 200, 200), '3 Ply', '150', '100', record=self._lead())
         self.assertTrue(form.use_existing)
         self.assertEqual(form.existing_price, 22.0)
 
     def test_existing_without_price(self):
-        """An existing carton without a sales price: estimated, and told so"""
+        """An existing carton without a price: estimated, and told so"""
+        self._carton().lst_price = 0.0
         form = self._wizard((300, 200, 200), '3 Ply', '150', '100', record=self._lead())
         self.assertEqual(form.variant_id, self._carton())
         self.assertFalse(form.has_existing_price)
         self.assertFalse(form.use_existing)
         self.assertTrue(form.unit_price)
+        # a price on the pricelist only: that one
+        self._price(self._carton(), 0.0, listed=20.0)
+        form = self._wizard((300, 200, 200), '3 Ply', '150', '100', record=self._lead())
+        self.assertTrue(form.use_existing)
+        self.assertEqual((form.existing_basis, form.existing_price), ('pricelist', 20.0))
+        form.existing_basis = 'sales_price'
+        self.assertTrue(form.use_existing)
+        with self.assertRaises(UserError):
+            form.save().action_send_to_customer()
 
     def test_existing_estimate_anyway(self):
         """An existing carton can still be estimated (new paper prices); its sales price stays"""
@@ -965,31 +980,146 @@ class TestCartonEstimation(TransactionCase):
         self.assertEqual(carton.lst_price, 20.0)
         self.assertEqual(self.pricelist._get_product_price(carton, 1.0), 20.0)
 
-    def test_existing_customer_pricelist(self):
-        """The price shown is the one the quotation gets: the customer's pricelist, the quantity"""
+    def test_existing_own_sales_price(self):
+        """Preselected: the carton's own Sales Price, whatever the customer's pricelist gives; the
+        quotation and the proposal are at it, with no pricelist discount off it, also after a change"""
         carton = self._carton()
-        self._price(carton, 20.0, sales_price=22.0)
-        self.pricelist.item_ids = [Command.create({
-            'applied_on': '0_product_variant', 'product_tmpl_id': self.carton.id, 'product_id': carton.id,
-            'compute_price': 'fixed', 'fixed_price': 18.0, 'min_quantity': 5000})]
-        special = self.env['product.pricelist'].create({
+        self._price(carton, 22.0, listed=20.0)
+        special = self._special_pricelist()
+        customer = self.env['res.partner'].create({'name': 'Key Account', 'property_product_pricelist': special.id})
+        for send in (False, True):
+            lead = self._lead(partner_id=customer.id)
+            form = self._wizard((300, 200, 200), '3 Ply', '150', '100', quantity=1000, record=lead)
+            self.assertEqual(form.existing_basis, 'sales_price')
+            self.assertEqual((form.existing_sales_price, form.existing_price, form.existing_amount), (22.0, 22.0, 22000.0))
+            order = self._quoted(form, lead, send)
+            self.assertEqual(order.pricelist_id, special)
+            line = order.order_line
+            self.assertEqual((line.price_unit, line.discount, order.amount_untaxed), (22.0, 0.0, 22000.0))
+            # the quantity changed on the quotation: the price stays
+            with Form(order) as order_form, order_form.order_line.edit(0) as line_form:
+                line_form.product_uom_qty = 3000
+            self.assertEqual((line.price_unit, line.discount, order.amount_untaxed), (22.0, 0.0, 66000.0))
+        # with the discounts shown on the lines: not taken off twice
+        self.env.ref('base.group_user').implied_ids = [Command.link(self.env.ref('sale.group_discount_per_so_line').id)]
+        for send in (False, True):
+            lead = self._lead(partner_id=customer.id)
+            form = self._wizard((300, 200, 200), '3 Ply', '150', '100', quantity=1000, record=lead)
+            self.assertEqual(self._quoted(form, lead, send).amount_untaxed, 22000.0)
+
+    def _special_pricelist(self):
+        """10 % off the carton pricelist"""
+        self.env.ref('base.group_user').implied_ids = [Command.link(self.env.ref('product.group_product_pricelist').id)]
+        return self.env['product.pricelist'].create({
             'name': 'Special', 'currency_id': self.pricelist.currency_id.id, 'item_ids': [Command.create({
                 'applied_on': '3_global', 'base': 'pricelist', 'base_pricelist_id': self.pricelist.id,
                 'compute_price': 'discount', 'price_discount': 10})]})
-        self.env.ref('base.group_user').implied_ids = [Command.link(self.env.ref('product.group_product_pricelist').id)]
-        customer = self.env['res.partner'].create({'name': 'Key Account', 'property_product_pricelist': special.id})
-        for quantity, price in ((1000, 18.0), (5000, 16.2)):
-            lead = self._lead(partner_id=customer.id)
-            form = self._wizard((300, 200, 200), '3 Ply', '150', '100', quantity=quantity, record=lead)
-            self.assertEqual(form.existing_pricelist_id, special)
-            self.assertAlmostEqual(form.existing_price, price)
-            order = self.env['sale.order'].browse(form.save().action_create_quotation()['res_id'])
-            self.assertEqual(order.pricelist_id, special)
-            self.assertAlmostEqual(order.order_line.price_unit, price)
-            self.assertAlmostEqual(order.amount_untaxed, price * quantity)
+
+    def _quoted(self, form, lead, send):
+        """The quotation of an Estimation: straight, or after the proposal is sent"""
+        action = form.save().action_send_to_customer() if send else form.save().action_create_quotation()
+        if send:
+            self.assertIn('%.2f' % form.existing_price,
+                          str(self.env['mail.compose.message'].browse(action['res_id']).body))
+            self.assertEqual(lead.carton_estimation_ids.sales_price, form.existing_price)
+            action = lead.carton_estimation_ids.action_create_quotation()
+        return self.env['sale.order'].browse(action['res_id'])
+
+    def test_existing_from_pricelist(self):
+        """The price of the pricelist chosen: the customer's by default, its discount and the quantity's
+        price included"""
+        carton = self._carton()
+        self._price(carton, 22.0, listed=20.0)
+        self.pricelist.item_ids = [Command.create({
+            'applied_on': '0_product_variant', 'product_tmpl_id': self.carton.id, 'product_id': carton.id,
+            'compute_price': 'fixed', 'fixed_price': 18.0, 'min_quantity': 5000})]
+        special = self._special_pricelist()
+        for send in (False, True):
+            lead = self._lead()
+            form = self._wizard((300, 200, 200), '3 Ply', '150', '100', quantity=1000, record=lead)
+            self.assertFalse(self._shown(form, 'existing_pricelist_id'))
+            form.existing_basis = 'pricelist'
+            self.assertTrue(self._shown(form, 'existing_pricelist_id'))
+            self.assertEqual((form.existing_pricelist_id, form.existing_price), (self.pricelist, 20.0))
+            form.existing_pricelist_id = special
+            self.assertEqual(form.existing_price, 18.0)
+            self.assertAlmostEqual(form.existing_margin, 100 * (18 - form.existing_cost) / 18, places=1)
+            form.quantity = 5000
+            self.assertEqual((form.existing_price, form.existing_amount), (16.2, 81000.0))
+            order = self._quoted(form, lead, send)
+            self.assertEqual((order.pricelist_id, order.order_line.price_unit), (self.pricelist, 16.2))
+            self.assertEqual(order.amount_untaxed, 81000.0)
+        self.assertEqual(carton.lst_price, 22.0)
+
+    def test_existing_from_margin(self):
+        """A margin on the cost, for this offer: price = cost / (1 - margin); the customer sees the price
+        only, the product's Sales Price stays"""
+        carton = self._carton()
+        self._price(carton, 50.0, listed=48.0)
+        cost = carton._compute_bom_price(self._bom(carton))
+        lead = self._lead()
+        form = self._wizard((300, 200, 200), '3 Ply', '150', '100', record=lead)
+        margin = 100 * (50 - cost) / 50
+        self.assertAlmostEqual(form.existing_margin, margin, places=1)
+        for fname in ('existing_cost', 'existing_margin', 'existing_price', 'existing_sales_price', 'existing_basis'):
+            self.assertTrue(self._shown(form, fname), fname)
+        self.assertTrue(form._get_modifier('existing_margin', 'readonly'))
+        form.existing_basis = 'margin'
+        self.assertFalse(form._get_modifier('existing_margin', 'readonly'))
+        self.assertAlmostEqual(form.existing_margin, margin, places=1, msg="starts from the Sales Price's")
+        self.assertAlmostEqual(form.existing_price, 50.0, places=1)
+        form.existing_margin = 30.0
+        price = form.existing_price
+        self.assertAlmostEqual(price, cost / 0.7, delta=0.011)
+        self.assertEqual(form.existing_margin, 30.0)
+        form.quantity = 2000
+        self.assertEqual((form.existing_margin, form.existing_price), (30.0, price), "the change stays")
+        self.assertAlmostEqual(form.existing_amount, price * 2000, places=2)
+        # below the cost: told; 100 % is refused
+        form.existing_margin = -10.0
+        self.assertTrue(form.existing_below_cost)
+        with self.assertRaises(ValidationError):
+            form.existing_margin = 100.0
+        form.existing_margin = 30.0
+        wizard = form.save()
+        action = wizard.action_send_to_customer()
+        proposal = lead.carton_estimation_ids
+        self.assertEqual((proposal.sales_price, proposal.unit_price), (price, price))
+        self.assertAlmostEqual(proposal.price_margin, 30.0, places=1)
+        body = str(self.env['mail.compose.message'].browse(action['res_id']).body)
+        self.assertIn('%.2f' % price, body)
+        for hidden in ('arkup', 'argin', 'Cost', '30.0', '%.2f' % proposal.unit_cost):
+            self.assertNotIn(hidden, body.replace('margin', '') if hidden == 'argin' else body)
+        # the popup again after the email: the same offer
+        self.assertEqual((wizard.existing_basis, wizard.existing_margin, wizard.existing_price), ('margin', 30.0, price))
+        order = self.env['sale.order'].browse(proposal.action_create_quotation()['res_id'])
+        self.assertEqual(order.order_line.price_unit, price)
+        # straight to a quotation, from a lead and on a quotation
+        for on_order in (False, True):
+            lead = self._lead()
+            form = self._wizard((300, 200, 200), '3 Ply', '150', '100', **({} if on_order else {'record': lead}))
+            form.existing_basis = 'margin'
+            form.existing_margin = 30.0
+            if on_order:
+                form.save().action_insert_order_line()
+                order = self.order
+            else:
+                order = self._quoted(form, lead, False)
+                self.assertAlmostEqual(lead.expected_revenue, price * 1000, places=2)
+            self.assertEqual(order.order_line.price_unit, price)
+        self.assertEqual(carton.lst_price, 50.0)
+        self.assertEqual(self.pricelist._get_product_price(carton, 1.0), 48.0)
+
+    def test_new_carton_margin(self):
+        """A new carton: the margin next to the markup"""
+        form = self._wizard((600, 500, 400), '3 Ply', '150', '100', record=self._lead())
+        self.assertTrue(self._shown(form, 'price_margin'))
+        form.margin_percent = 25.0
+        self.assertEqual(form.price_margin, 20.0)
 
     def test_existing_foreign_currency(self):
-        """A pricelist in another currency: the price in it, the lead's revenue in the company's"""
+        """Sold in another currency: the Sales Price in it at the rate, the markup on the company's cost,
+        the lead's revenue in the company's"""
         company = self.env.company
         foreign = self.env['res.currency'].create({'name': 'XFC', 'symbol': 'X', 'rounding': 0.01})
         self.env['res.currency.rate'].search([('currency_id', '=', company.currency_id.id)]).unlink()
@@ -997,15 +1127,27 @@ class TestCartonEstimation(TransactionCase):
                                               'name': '2026-01-01', 'rate': 0.01})
         self.pricelist.currency_id = foreign
         carton = self._carton()
-        self._price(carton, 0.25, sales_price=26.0)
+        self._price(carton, 26.0, listed=0.25)
         lead = self._lead()
-        self.env.ref('base.group_user').implied_ids = [Command.link(self.env.ref('product.group_product_pricelist').id)]
         form = self._wizard((300, 200, 200), '3 Ply', '150', '100', quantity=2000, record=lead)
         self.assertEqual(form.existing_currency_id, foreign)
-        self.assertEqual((form.existing_price, form.existing_amount), (0.25, 500.0))
+        self.assertEqual((form.existing_sales_price, form.existing_price, form.existing_amount), (26.0, 0.26, 520.0))
+        self.assertTrue(self._shown(form, 'existing_price_company'))
+        self.assertAlmostEqual(form.existing_price_company, 26.0)
+        self.assertAlmostEqual(form.existing_margin, 100 * (26 - form.existing_cost) / 26, places=1)
+        form.existing_basis = 'pricelist'
+        self.assertEqual(form.existing_price, 0.25)
+        local = self.env['product.pricelist'].create({
+            'name': 'Local', 'currency_id': company.currency_id.id, 'item_ids': [Command.create({
+                'applied_on': '0_product_variant', 'product_tmpl_id': self.carton.id, 'product_id': carton.id,
+                'compute_price': 'fixed', 'fixed_price': 28.0})]})
+        form.existing_pricelist_id = local
+        self.assertEqual(form.existing_price, 0.28, "a pricelist in the company's currency")
+        self.assertAlmostEqual(form.existing_price_company, 28.0)
         order = self.env['sale.order'].browse(form.save().action_create_quotation()['res_id'])
-        self.assertEqual((order.currency_id, order.order_line.price_unit), (foreign, 0.25))
-        self.assertAlmostEqual(lead.expected_revenue, 50000.0)
+        self.assertEqual((order.currency_id, order.order_line.price_unit), (foreign, 0.28))
+        self.assertAlmostEqual(lead.expected_revenue, 56000.0)
+        self.assertEqual(carton.lst_price, 26.0)
 
     def test_existing_on_quotation(self):
         """The quotation's Estimation too: the existing carton at its price, its BoM made when missing"""

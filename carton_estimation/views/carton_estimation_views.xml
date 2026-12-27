@@ -62,7 +62,7 @@
                     <field name="sale_currency_id" invisible="1"/>
                     <field name="foreign_currency" invisible="1"/>
                     <div class="alert alert-info" role="alert" invisible="not sales_price">
-                        This carton is in the products already: offered at its sales price, not estimated. The
+                        This carton is in the products already: offered at the price chosen, not estimated. The
                         cost is that of its bill of materials.
                     </div>
                     <group>
@@ -78,6 +78,7 @@
                             <field name="deckle_value_id" options="{'no_open': True}" invisible="sales_price"/>
                             <field name="quantity"/>
                             <field name="margin_percent"/>
+                            <field name="price_margin"/>
                             <field name="price_margin"/>
                             <field name="exchange_rate" invisible="not foreign_currency"/>
                             <field name="liner_price" widget="monetary" options="{'currency_field': 'currency_id'}" invisible="sales_price"/>

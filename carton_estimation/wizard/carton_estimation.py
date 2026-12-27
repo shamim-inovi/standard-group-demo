@@ -72,6 +72,8 @@ class CartonEstimationWizard(models.TransientModel):
                                   help="Added on the cost per carton: price = cost x (1 + markup). A 50 % markup "
                                        "is 33.3 % of the price.",
                                   default=lambda self: self.env.company.carton_margin)
+    price_margin = fields.Float(string="Margin on Price (%)", compute='_compute_price_margin', digits=(16, 2),
+                                help="The same as a share of the price: (price - cost) / price")
 
     # the reels, their cost per kg (editable) and the other materials' cost
     liner_reel_id = fields.Many2one('product.product', compute='_compute_estimate')
@@ -116,25 +118,42 @@ class CartonEstimationWizard(models.TransientModel):
     stock_warning = fields.Html(compute='_compute_estimate', sanitize=False,
                                 help="The materials this quantity needs that the free stock does not cover")
 
-    # the carton product of this size, ply and paper, when there is one: with a sales price it is sold
-    # at it, not estimated again (`use_existing`)
+    # the carton product of this size, ply and paper, when there is one: with a price it is offered at
+    # it, not estimated again (`use_existing`). The salesperson chooses where the price comes from
+    # (`existing_basis`), for this offer only: the product's Sales Price and the pricelists stay
     variant_id = fields.Many2one('product.product', string="Existing Carton", compute='_compute_variant_id',
                                  help="The carton variant of this ply, size and paper, when it exists already")
-    existing_pricelist_id = fields.Many2one('product.pricelist', string="Pricelist", compute='_compute_existing')
     existing_currency_id = fields.Many2one('res.currency', compute='_compute_existing')
-    existing_price = fields.Float(string="Sales Price per Carton", compute='_compute_existing',
-                                  min_display_digits='Product Price',
-                                  help="From the customer's pricelist, for this quantity: the price the quotation "
-                                       "gets. The product's own Sales Price when the pricelist has none.")
-    existing_amount = fields.Monetary(string="Amount", compute='_compute_existing',
-                                      currency_field='existing_currency_id')
+    existing_foreign = fields.Boolean(compute='_compute_existing')
+    existing_sales_price = fields.Float(string="Product's Sales Price", compute='_compute_existing',
+                                        min_display_digits='Product Price',
+                                        help="The Sales Price on the carton product: this offer never changes it")
     has_existing_price = fields.Boolean(compute='_compute_existing')
     existing_cost = fields.Monetary(string="Cost per Carton", compute='_compute_existing', currency_field='currency_id',
                                     help="Computed now from the carton's bill of materials, as Compute Price from BoM. "
                                          "It becomes the product's Cost with the quotation or the proposal.")
-    existing_markup = fields.Float(string="Markup on Cost (%)", compute='_compute_existing', digits=(16, 2),
-                                   help="What the sales price leaves on that cost: (price - cost) / cost")
-    existing_below_cost = fields.Boolean(compute='_compute_existing')
+    existing_basis = fields.Selection([
+        ('sales_price', "Sales Price"),
+        ('pricelist', "Pricelist"),
+        ('margin', "Margin"),
+    ], string="Price From", compute='_compute_existing_basis', store=True, readonly=False,
+        help="Sales Price: the product's own.\nPricelist: the price of the pricelist chosen, for this quantity, its "
+             "discount included.\nMargin: from the cost and the margin given, price = cost / (1 - margin).\n"
+             "For this offer only.")
+    existing_pricelist_id = fields.Many2one('product.pricelist', string="Pricelist",
+                                            compute='_compute_existing_pricelist_id', store=True, readonly=False,
+                                            domain="[('company_id', 'in', (False, company_id))]",
+                                            help="The customer's by default")
+    existing_margin = fields.Float(string="Margin (%)", compute='_compute_existing_margin', store=True, readonly=False,
+                                   digits=(16, 2),
+                                   help="The share of the price that is not cost: (price - cost) / price")
+    existing_price = fields.Float(string="Price per Carton", compute='_compute_existing_price',
+                                  min_display_digits='Product Price', help="What the customer is offered")
+    existing_price_company = fields.Monetary(string="Price per Carton  ", compute='_compute_existing_price',
+                                             currency_field='currency_id', help="In the company's currency, at the rate")
+    existing_amount = fields.Monetary(string="Amount", compute='_compute_existing_price',
+                                      currency_field='existing_currency_id')
+    existing_below_cost = fields.Boolean(compute='_compute_existing_price')
     estimate_anyway = fields.Boolean(string="Estimate it anyway",
                                      help="Work out the cost and price of this carton again, e.g. at new paper prices")
     use_existing = fields.Boolean(compute='_compute_use_existing')
@@ -598,29 +617,106 @@ class CartonEstimationWizard(models.TransientModel):
         partner = lead.partner_id or self.env['res.partner'].new({'country_id': lead.country_id.id})
         return partner.with_company(self.company_id).property_product_pricelist
 
-    def _pricelist_price(self, variant):
-        """(price per carton, currency) of a carton product for this customer and quantity, as Odoo
-        puts it on the quotation"""
-        variant = variant._origin  # pricelist rules compare ids: in an onchange the record has a new one
-        pricelist = self._customer_pricelist()
-        currency = pricelist.currency_id or self.order_id.currency_id or self.currency_id
+    def _variant_sales_price(self):
+        """The existing carton's own Sales Price, in the company's currency"""
+        variant = self.variant_id.with_company(self.company_id)
+        price, currency = variant.lst_price, variant.currency_id
+        if currency and currency != self.currency_id:
+            price = currency._convert(price, self.currency_id, self.company_id, fields.Date.context_today(self),
+                                      round=False)
+        return price
+
+    def _pricelist_price(self, pricelist):
+        """(price, currency) of the existing carton on a pricelist, for the quantity"""
+        variant = self.variant_id._origin  # pricelist rules compare ids: in an onchange the record has a new one
+        currency = pricelist.currency_id or self.currency_id
         return pricelist._get_product_price(
             variant, self.quantity or 1.0, currency=currency, date=fields.Datetime.now()), currency
 
-    @api.depends('variant_id', 'quantity', 'order_id', 'lead_id')
+    @api.depends('variant_id', 'order_id', 'lead_id', 'exchange_rate')
     def _compute_existing(self):
         for wizard in self:
-            variant = wizard.variant_id
-            price, currency = wizard._pricelist_price(variant) if variant else (0.0, wizard.currency_id)
-            wizard.existing_pricelist_id = wizard._customer_pricelist() if variant else False
+            pricelist = wizard._customer_pricelist()
+            currency = wizard.order_id.currency_id or pricelist.currency_id or wizard.currency_id
             wizard.existing_currency_id = currency
+            wizard.existing_foreign = currency != wizard.currency_id
+            price = wizard._variant_sales_price() if wizard.variant_id else 0.0
+            wizard.existing_sales_price = price
+            # without a rate it has no price in the sale currency: the Estimation asks for the rate
+            no_rate = wizard.existing_foreign and currency == wizard.sale_currency_id and not wizard.exchange_rate
+            wizard.has_existing_price = bool(wizard.variant_id) and not no_rate and (
+                price > 0 or wizard._pricelist_price(pricelist)[0] > 0)
+            wizard.existing_cost = (wizard._existing_cost_values(price)['unit_cost'] if wizard.has_existing_price
+                                    else 0.0)
+
+    @api.depends('variant_id')
+    def _compute_existing_basis(self):
+        """The product's Sales Price; the pricelist for a carton without one. Again for another carton"""
+        for wizard in self:
+            wizard.existing_basis = ('pricelist' if wizard.has_existing_price and wizard.existing_sales_price <= 0
+                                     else 'sales_price')
+
+    @api.depends('order_id', 'lead_id')
+    def _compute_existing_pricelist_id(self):
+        for wizard in self:
+            wizard.existing_pricelist_id = wizard._customer_pricelist()
+
+    def _basis_price(self):
+        """The price per carton of the Sales Price or of the pricelist, in the currency of the offer: as it
+        is in that currency (0.323), else converted and rounded"""
+        if not self.has_existing_price:
+            return 0.0
+        price, currency = self.existing_sales_price, self.currency_id
+        if self.existing_basis == 'pricelist':
+            price, currency = self._pricelist_price(self.existing_pricelist_id)
+        return price if currency == self.existing_currency_id else self._offer_price(price * self._rate_of(currency))
+
+    def _offer_price(self, price):
+        """A price per carton of the company's currency in the one the carton is offered in, rounded as a price"""
+        digits = self.env['decimal.precision'].precision_get('Product Price')
+        return float_round(price / self._existing_rate(), precision_digits=digits)
+
+    @api.depends('existing_basis', 'existing_pricelist_id', 'variant_id', 'quantity', 'order_id', 'lead_id',
+                 'exchange_rate')
+    def _compute_existing_margin(self):
+        """What the Sales Price or the pricelist leaves. With "Margin": the one given stays, starting from
+        what the price left before"""
+        for wizard in self:
+            if wizard.existing_basis == 'margin':
+                continue
+            price = wizard._basis_price() * wizard._existing_rate()
+            wizard.existing_margin = 100 * (price - wizard.existing_cost) / price if price > 0 else 0.0
+
+    @api.depends('existing_basis', 'existing_pricelist_id', 'existing_margin', 'variant_id', 'quantity', 'order_id',
+                 'lead_id', 'exchange_rate')
+    def _compute_existing_price(self):
+        for wizard in self:
+            if wizard.existing_basis == 'margin':
+                price = (wizard._offer_price(wizard.existing_cost / (1 - wizard.existing_margin / 100))
+                         if wizard.has_existing_price and wizard.existing_margin < 100 else 0.0)
+            else:
+                price = wizard._basis_price()
             wizard.existing_price = price
             wizard.existing_amount = price * wizard.quantity
-            wizard.has_existing_price = price > 0
-            cost = wizard._existing_cost_values(price * wizard._existing_rate()) if price > 0 else {}
-            wizard.existing_cost = cost.get('unit_cost', 0.0)
-            wizard.existing_markup = cost.get('margin_percent', 0.0)
-            wizard.existing_below_cost = wizard.existing_markup < 0
+            wizard.existing_price_company = price * wizard._existing_rate()
+            wizard.existing_below_cost = price > 0 and wizard.currency_id.compare_amounts(
+                wizard.existing_price_company, wizard.existing_cost) < 0
+
+    @api.onchange('existing_margin')
+    def _onchange_existing_margin(self):
+        if self.existing_basis == 'margin' and self.existing_margin >= 100:
+            raise ValidationError(self.env._("The margin is a share of the price: it stays below 100 %."))
+
+    @api.depends('margin_percent')
+    def _compute_price_margin(self):
+        for wizard in self:
+            markup = wizard.margin_percent
+            wizard.price_margin = 100 * markup / (100 + markup) if markup > -100 else 0.0
+
+    def _check_existing_price(self):
+        if self.existing_price <= 0:
+            raise UserError(self.env._("This carton has no price that way: choose the Sales Price, a pricelist with a "
+                                       "price for it, or a margin below 100 %."))
 
     @api.depends('has_existing_price', 'estimate_anyway')
     def _compute_use_existing(self):
@@ -686,9 +782,13 @@ class CartonEstimationWizard(models.TransientModel):
         }
 
     def _existing_rate(self):
-        """The company's currency per unit of the sales price's"""
-        currency, company_currency = self.existing_currency_id, self.currency_id
-        if currency == company_currency:
+        """The company's currency per unit of the offer's"""
+        return self._rate_of(self.existing_currency_id)
+
+    def _rate_of(self, currency):
+        """The company's currency per unit of `currency`: at the estimate's rate for the sale currency"""
+        company_currency = self.currency_id
+        if not currency or currency == company_currency:
             return 1.0
         if currency == self.sale_currency_id and self.exchange_rate:
             return self.exchange_rate
@@ -862,19 +962,23 @@ class CartonEstimationWizard(models.TransientModel):
             if other.operation_id:
                 byproduct.operation_id = operations[other.operation_id]
 
-    def _save_estimation(self):
+    def _save_estimation(self, existing=None):
         """Keep this estimation (its inputs and results) for the sales team: the saved one of this
-        Estimation is updated, else a new one"""
+        Estimation is updated, else a new one. `existing`: whether the carton is offered as an existing
+        one, for a caller that just created it (it exists now, but was estimated)"""
         self.ensure_one()
-        if self.error and not self.use_existing:
+        if existing is None:
+            existing = self.use_existing
+        if self.error and not existing:
             raise UserError(self.error)
-        if not self.deckle and not self.use_existing:
+        if not self.deckle and not existing:
             raise UserError(self.env._("Give the carton's size, ply and paper first."))
         vals = {'sales_price': 0.0}
         for fname in ESTIMATION_FIELDS:
             value = self[fname]
             vals[fname] = value.id if isinstance(value, models.BaseModel) else value
-        if self.use_existing:
+        if existing:
+            self._check_existing_price()
             vals.update(self._existing_values())
             self._update_existing_cost()
         vals['variant_id'] = self._find_variant().id  # the one just inserted too
@@ -902,8 +1006,9 @@ class CartonEstimationWizard(models.TransientModel):
         return self._save_estimation().action_send_to_customer()
 
     def action_insert_product(self):
+        existing = self.use_existing
         variant, created = self._ensure_product()
-        self._save_estimation()
+        self._save_estimation(existing)
         message = (self.env._("Carton created, with its BoM: %s", variant.display_name) if created
                    else self.env._("The carton exists already: %s", variant.display_name))
         return {
@@ -923,12 +1028,20 @@ class CartonEstimationWizard(models.TransientModel):
             lead._handle_partner_assignment(create_missing=True)
         if not lead.partner_id:
             raise UserError(self.env._("Set the lead's customer (or its contact name / company) first."))
+        existing = self.use_existing
+        # the price chosen, before the quotation: its currency can be another one
+        if existing:
+            self._check_existing_price()
+        price, currency, rate = self.existing_price, self.existing_currency_id, self._existing_rate()
+        amount = self.amount
         order = self.env['sale.order'].with_context(lead._prepare_opportunity_quotation_context()).create({})
         self.order_id = order
-        self.action_insert_order_line()  # saves the estimation, with the quotation
+        if existing:
+            self._insert_existing(price if self.existing_currency_id == currency else self._offer_price(price * rate))
+            amount = order.order_line.price_unit * self.quantity * self._existing_rate()
+        else:
+            self.action_insert_order_line()  # saves the estimation, with the quotation
         if not lead.expected_revenue:
-            amount = (self._to_company(self.existing_amount, self.existing_currency_id) if self.use_existing
-                      else self.amount)
             lead.expected_revenue = self.currency_id._convert(
                 amount, lead.company_currency or self.currency_id, lead.company_id or self.company_id,
                 fields.Date.context_today(self))
@@ -947,7 +1060,8 @@ class CartonEstimationWizard(models.TransientModel):
         if self.order_id.state not in ('draft', 'sent'):
             raise UserError(self.env._("Only a quotation can get new lines."))
         if self.use_existing:
-            return self._insert_existing()
+            self._check_existing_price()
+            return self._insert_existing(self.existing_price)
         variant, _created = self._ensure_product()
         order = self.order_id
         price = self._from_company(self.unit_price, order.currency_id)
@@ -957,18 +1071,19 @@ class CartonEstimationWizard(models.TransientModel):
             'product_uom_qty': self.quantity,
         })
         line.price_unit = price
-        self._save_estimation()
+        self._save_estimation(existing=False)
         return {'type': 'ir.actions.act_window_close'}
 
-    def _insert_existing(self):
-        """The existing carton on the quotation, at the price Odoo gives it there (the customer's
-        pricelist): no estimation is made or saved"""
+    def _insert_existing(self, price):
+        """The existing carton on the quotation, at the price of this offer, whatever the quotation's
+        pricelist gives: no estimation is made or saved"""
         variant = self._existing_product()
-        self.env['sale.order.line'].create({
+        line = self.env['sale.order.line'].create({
             'order_id': self.order_id.id,
             'product_id': variant.id,
             'product_uom_qty': self.quantity,
         })
+        line.write({'price_unit': price, 'discount': 0.0})
         return {'type': 'ir.actions.act_window_close'}
 
     def _existing_product(self):

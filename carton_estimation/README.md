@@ -47,20 +47,26 @@ The **Estimation** button on a quotation (draft or sent) or a lead / opportunity
 - **The same carton** = a variant of the carton product with the same size, ply, liner GSM and fluting GSM, all of
   them, by their numbers. The size alone is not enough: another ply or paper is a new carton, estimated.
 - **Exists** means in the products (not archived), not in stock.
-- **What is shown** instead of the cost, the price and the breakdown: the **Sales Price per Carton** and the
-  amount, from the pricelist of the quotation (or of the lead's customer) for the quantity; the product's own
-  Sales Price when that pricelist has none. Create Quotation / Insert into Sale Order Line use the same
-  price, as Odoo does for a line added by hand.
-  That saves no estimation, so the lead keeps its stage; its Expected Revenue, when not set, is the amount.
+- **What is shown** instead of the estimate (20.0.1.23.0): the product's Sales Price, its cost, and the offer: the
+  price per carton, its **margin** ((price - cost) / price) and the amount. **Price From** is one of three:
+  - **Sales Price** (preselected): the variant's own, in the quotation's currency at the rate;
+  - **Pricelist**: the price of the pricelist chosen (the customer's by default), its discount and the quantity's
+    price included;
+  - **Margin**: price = cost / (1 - margin), starting from the margin of the price shown before.
+  The choice is for this offer only: the product's Sales Price and the pricelists stay. The customer sees the price
+  only. The proposal and the quotation have that price, whatever pricelist the quotation has; a line added to a
+  quotation by hand, without the Estimation, still gets the quotation's pricelist, and *Update Prices* on the
+  quotation goes back to it. A carton with no Sales Price starts from the pricelist.
+  Create Quotation saves no estimation, so the lead keeps its stage; its Expected Revenue, when not set, is the amount.
 - **Its cost** (20.0.1.22.0): computed from the carton's BoM at that moment, as Odoo's Compute Price from BoM (a
-  material without a cost: its vendor's price), shown with the markup the sales price leaves; a warning when the
+  material without a cost: its vendor's price), shown with the margin the price leaves; a warning when the
   price is below the cost. Create Quotation, Insert and Send to Customer put it on the product's Cost. The sales
   price and the pricelist are never changed.
-- **Send to Customer** (from a lead): the proposal at the sales price, the same email as after an estimation. It is
+- **Send to Customer** (from a lead): the proposal at the price chosen, the same email as after an estimation. It is
   saved with the lead's estimations (`sales_price`), with the cost of the carton's own BoM at today's material
   prices (material, conversion, scrap, breakdown; no BoM: the formula's, 20.0.1.21.0), so the customer's offers, the chatter and
   Create Quotation (at the price sent, or the offer) work as for an estimation.
-- **No sales price yet** (0): a message, and the carton is estimated.
+- **No price yet** (neither a Sales Price nor one on the pricelist): a message, and the carton is estimated.
 - **Estimate it anyway**: the estimation as before, e.g. at new paper prices. It never changes the
   carton's sales price.
 - The pricelist price of a carton created from the Estimation is rounded as the estimation's price, so the

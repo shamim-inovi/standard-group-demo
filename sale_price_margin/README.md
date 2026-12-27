@@ -1,8 +1,11 @@
 # Sales Price from Cost (`sale_price_margin`)
 
-Select products or product variants. Then **Action > Update Sales Price**, and enter a **Markup %**
-between 1 and 100. The new sales price is cost x (1 + markup), rounded to the Product Price
-precision.
+Select products or product variants. Then **Action > Update Sales Price**, and enter a **Margin %**
+between 1 and 99. The new sales price is cost / (1 - margin), rounded to the Product Price
+precision: a margin of 30 % on a cost of 70 is a price of 100.
+
+Until 20.0.1.2.0 the % was a markup, cost x (1 + markup). The same % now gives a higher price: 30 was 30 % on the
+cost, a margin of 23.08 %.
 
 - **Every product and variant gets it as its own Sales Price** (`lst_price`). In Odoo 20 each
   variant stores its Sales Price, so the variants of a product with several variants each get

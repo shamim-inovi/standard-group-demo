@@ -7,7 +7,8 @@
             <form string="Update Sales Price">
                 <field name="product_ids" invisible="1"/>
                 <p class="text-muted">
-                    Sales Price = cost x (1 + markup), on each selected product and variant.
+                    Sales Price = cost / (1 - margin), on each selected product and variant. The margin is a % of the
+                    Sales Price: 30 % on a cost of 70 is a price of 100.
                 </p>
                 <group>
                     <field name="margin_percent"/>

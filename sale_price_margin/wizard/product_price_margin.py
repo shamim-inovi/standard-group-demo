@@ -5,7 +5,7 @@ from odoo.tools import float_round
 
 
 class ProductPriceMarginWizard(models.TransientModel):
-    """Sales Price = cost x (1 + margin %), for the selected products and variants.
+    """Sales Price = cost / (1 - margin %), for the selected products and variants.
 
     In Odoo 20 each variant stores its own Sales Price (`product.product.lst_price`): it is
     written there, also for the variants of a product with several variants. A product without a
@@ -14,7 +14,9 @@ class ProductPriceMarginWizard(models.TransientModel):
     _description = "Update Sales Price from Cost"
 
     product_ids = fields.Many2many('product.product', string="Products", required=True)
-    margin_percent = fields.Float(string="Markup %", required=True, default=30.0, digits=(16, 2))
+    margin_percent = fields.Float(string="Margin %", required=True, default=30.0, digits=(16, 2),
+                                  help="The share of the Sales Price that is not cost: price = cost / (1 - margin). "
+                                       "A margin of 30 % on a cost of 70 is a price of 100.")
     product_count = fields.Integer(compute='_compute_counts')
     no_cost_count = fields.Integer(compute='_compute_counts')
 
@@ -32,8 +34,8 @@ class ProductPriceMarginWizard(models.TransientModel):
     @api.constrains('margin_percent')
     def _check_margin_percent(self):
         for wizard in self:
-            if not 1 <= wizard.margin_percent <= 100:
-                raise ValidationError(self.env._("The markup is between 1 and 100 %."))
+            if not 1 <= wizard.margin_percent <= 99:
+                raise ValidationError(self.env._("The margin is between 1 and 99 % of the Sales Price."))
 
     @api.depends('product_ids')
     def _compute_counts(self):
@@ -42,10 +44,10 @@ class ProductPriceMarginWizard(models.TransientModel):
             wizard.no_cost_count = len(wizard.product_ids.filtered(lambda p: not p.standard_price))
 
     def _new_price(self, product):
-        """cost x (1 + margin), in the product's currency; 0 without a cost"""
+        """cost / (1 - margin), in the product's currency; 0 without a cost"""
         if not product.standard_price:
             return 0.0
-        price = product.standard_price * (1 + self.margin_percent / 100)
+        price = product.standard_price / (1 - self.margin_percent / 100)
         if product.cost_currency_id != product.currency_id:
             price = product.cost_currency_id._convert(
                 price, product.currency_id, self.env.company, fields.Date.context_today(self))
@@ -56,7 +58,7 @@ class ProductPriceMarginWizard(models.TransientModel):
         for product in self.product_ids:
             product.lst_price = self._new_price(product)
         no_cost = self.no_cost_count
-        message = self.env._("%(count)s sales prices updated (cost + %(margin)s %%).",
+        message = self.env._("%(count)s sales prices updated (a margin of %(margin)s %%).",
                              count=len(self.product_ids), margin=('%.2f' % self.margin_percent).rstrip('0').rstrip('.'))
         if no_cost:
             message += ' ' + self.env._("%s without a cost: Sales Price 0.", no_cost)
