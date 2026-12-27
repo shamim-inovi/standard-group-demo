@@ -129,6 +129,12 @@ class CartonEstimationWizard(models.TransientModel):
     existing_amount = fields.Monetary(string="Amount", compute='_compute_existing',
                                       currency_field='existing_currency_id')
     has_existing_price = fields.Boolean(compute='_compute_existing')
+    existing_cost = fields.Monetary(string="Cost per Carton", compute='_compute_existing', currency_field='currency_id',
+                                    help="Computed now from the carton's bill of materials, as Compute Price from BoM. "
+                                         "It becomes the product's Cost with the quotation or the proposal.")
+    existing_markup = fields.Float(string="Markup on Cost (%)", compute='_compute_existing', digits=(16, 2),
+                                   help="What the sales price leaves on that cost: (price - cost) / cost")
+    existing_below_cost = fields.Boolean(compute='_compute_existing')
     estimate_anyway = fields.Boolean(string="Estimate it anyway",
                                      help="Work out the cost and price of this carton again, e.g. at new paper prices")
     use_existing = fields.Boolean(compute='_compute_use_existing')
@@ -611,6 +617,10 @@ class CartonEstimationWizard(models.TransientModel):
             wizard.existing_price = price
             wizard.existing_amount = price * wizard.quantity
             wizard.has_existing_price = price > 0
+            cost = wizard._existing_cost_values(price * wizard._existing_rate()) if price > 0 else {}
+            wizard.existing_cost = cost.get('unit_cost', 0.0)
+            wizard.existing_markup = cost.get('margin_percent', 0.0)
+            wizard.existing_below_cost = wizard.existing_markup < 0
 
     @api.depends('has_existing_price', 'estimate_anyway')
     def _compute_use_existing(self):
@@ -675,16 +685,28 @@ class CartonEstimationWizard(models.TransientModel):
             'breakdown': self._breakdown_html(estimate) if estimate else False,
         }
 
-    def _existing_values(self):
-        """What a saved estimation has for an existing carton: its sales price, and the cost of its BoM"""
+    def _existing_rate(self):
+        """The company's currency per unit of the sales price's"""
         currency, company_currency = self.existing_currency_id, self.currency_id
         if currency == company_currency:
-            rate = 1.0
-        elif currency == self.sale_currency_id and self.exchange_rate:
-            rate = self.exchange_rate
-        else:
-            rate = currency._get_conversion_rate(currency, company_currency, self.company_id,
-                                                 fields.Date.context_today(self))
+            return 1.0
+        if currency == self.sale_currency_id and self.exchange_rate:
+            return self.exchange_rate
+        return currency._get_conversion_rate(currency, company_currency, self.company_id,
+                                             fields.Date.context_today(self))
+
+    def _update_existing_cost(self):
+        """The existing carton's Cost, as its Compute Price from BoM: the one shown with its sales price.
+        The sales price is not touched."""
+        variant = self.variant_id.sudo().with_company(self.company_id)
+        cost = self.existing_cost
+        if cost and self.env['mrp.bom'].sudo()._bom_find(variant, company_id=self.company_id.id).get(variant) \
+                and self.currency_id.compare_amounts(cost, variant.standard_price):
+            variant.standard_price = cost
+
+    def _existing_values(self):
+        """What a saved estimation has for an existing carton: its sales price, and the cost of its BoM"""
+        currency, rate = self.existing_currency_id, self._existing_rate()
         price = self.existing_price * rate
         weight = self.weight or self.variant_id.weight
         return {
@@ -854,6 +876,7 @@ class CartonEstimationWizard(models.TransientModel):
             vals[fname] = value.id if isinstance(value, models.BaseModel) else value
         if self.use_existing:
             vals.update(self._existing_values())
+            self._update_existing_cost()
         vals['variant_id'] = self._find_variant().id  # the one just inserted too
         vals['drawing'] = carton_drawing.drawing_png(self.length, self.width, self.height)
         if self.estimation_id:
@@ -954,4 +977,6 @@ class CartonEstimationWizard(models.TransientModel):
         if (not self.env['mrp.bom'].sudo()._bom_find(variant, company_id=self.company_id.id).get(variant)
                 and self.unit_cost and not self.error and self.liner_reel_id and self.fluting_reel_id):
             self._ensure_product()  # its price stays
+        if self.use_existing:
+            self._update_existing_cost()
         return variant

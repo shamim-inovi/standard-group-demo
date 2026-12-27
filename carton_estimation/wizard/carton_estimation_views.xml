@@ -19,6 +19,7 @@
                 <field name="deckle_ids" invisible="1"/>
                 <field name="has_existing_price" invisible="1"/>
                 <field name="use_existing" invisible="1"/>
+                <field name="existing_below_cost" invisible="1"/>
                 <field name="existing_currency_id" invisible="1"/>
                 <group>
                     <group string="Carton">
@@ -53,6 +54,8 @@
                         <field name="existing_price" class="fw-bold fs-5" widget="monetary"
                                options="{'currency_field': 'existing_currency_id', 'field_digits': True}"/>
                         <field name="existing_amount" class="fw-bold"/>
+                        <field name="existing_cost"/>
+                        <field name="existing_markup" invisible="not existing_cost" decoration-danger="existing_below_cost"/>
                         <field name="existing_pricelist_id" options="{'no_open': True}"
                                invisible="not existing_pricelist_id" groups="product.group_product_pricelist"/>
                         <field name="drawing" nolabel="1" colspan="2" readonly="1" invisible="not drawing"/>
@@ -78,6 +81,10 @@
                 </div>
                 <div class="alert alert-warning" role="alert" invisible="not error or use_existing">
                     <field name="error" nolabel="1"/>
+                </div>
+                <div class="alert alert-danger" role="alert" invisible="not use_existing or not existing_below_cost">
+                    The sales price is below the cost per carton, from its bill of materials at today's material
+                    costs. Check the cost of its papers, or its price on the pricelist.
                 </div>
                 <div class="alert alert-warning" role="alert"
                      invisible="not variant_id or has_existing_price">

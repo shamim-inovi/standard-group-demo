@@ -11,7 +11,7 @@ estimated: its sales price, for the quotation or a proposal to the lead's custom
     """,
     'author': "Shamim Hossen",
     'category': 'Sales/Sales',
-    'version': '20.0.1.21.0',
+    'version': '20.0.1.22.0',
     'license': 'LGPL-3',
     'depends': ['sale', 'mrp_account', 'sale_crm'],
     'data': [

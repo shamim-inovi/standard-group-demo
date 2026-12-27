@@ -52,6 +52,10 @@ The **Estimation** button on a quotation (draft or sent) or a lead / opportunity
   Sales Price when that pricelist has none. Create Quotation / Insert into Sale Order Line use the same
   price, as Odoo does for a line added by hand.
   That saves no estimation, so the lead keeps its stage; its Expected Revenue, when not set, is the amount.
+- **Its cost** (20.0.1.22.0): computed from the carton's BoM at that moment, as Odoo's Compute Price from BoM (a
+  material without a cost: its vendor's price), shown with the markup the sales price leaves; a warning when the
+  price is below the cost. Create Quotation, Insert and Send to Customer put it on the product's Cost. The sales
+  price and the pricelist are never changed.
 - **Send to Customer** (from a lead): the proposal at the sales price, the same email as after an estimation. It is
   saved with the lead's estimations (`sales_price`), with the cost of the carton's own BoM at today's material
   prices (material, conversion, scrap, breakdown; no BoM: the formula's, 20.0.1.21.0), so the customer's offers, the chatter and

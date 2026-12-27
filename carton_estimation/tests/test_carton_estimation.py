@@ -844,6 +844,36 @@ class TestCartonEstimation(TransactionCase):
         carton.button_bom_cost()
         self.assertAlmostEqual(carton.standard_price, proposal.unit_cost, places=2)
 
+    def test_existing_cost_from_bom(self):
+        """The cost shown with the sales price is the BoM's now, not the product's old one; the quotation
+        or the proposal puts it on the product, as Compute Price from BoM; the sales price stays"""
+        carton = self._carton()
+        self._price(carton, 50.0, sales_price=48.0)
+        bom = self._bom(carton)
+        cost = lambda: carton._compute_bom_price(bom)
+        carton.standard_price = 5.0
+        form = self._wizard((300, 200, 200), '3 Ply', '150', '100', record=self._lead())
+        self.assertAlmostEqual(form.existing_cost, cost(), places=2)
+        self.assertAlmostEqual(form.existing_markup, 100 * (50 - cost()) / cost(), places=1)
+        self.assertFalse(form.existing_below_cost)
+        self.assertTrue(self._shown(form, 'existing_cost'))
+        self.assertEqual(carton.standard_price, 5.0, "looking changes nothing")
+        form.save().action_create_quotation()
+        self.assertAlmostEqual(carton.standard_price, cost(), places=2)
+        # the paper gets dearer: the next proposal has the new cost
+        reels = self.reel.product_variant_ids.filtered(
+            lambda p: 'Liner' in p.product_template_attribute_value_ids.mapped('name'))
+        reels.standard_price = 920.0
+        lead = self._lead()
+        form = self._wizard((300, 200, 200), '3 Ply', '150', '100', record=lead)
+        self.assertGreater(form.existing_cost, 150)
+        self.assertTrue(form.existing_below_cost, "told: the price is below the cost")
+        form.save().action_send_to_customer()
+        self.assertAlmostEqual(carton.standard_price, cost(), places=2)
+        self.assertAlmostEqual(lead.carton_estimation_ids.unit_cost, cost(), places=2)
+        self.assertEqual(carton.lst_price, 48.0)
+        self.assertEqual(self.pricelist._get_product_price(carton, 1.0), 50.0)
+
     def test_existing_proposal_cost_without_bom(self):
         """No BoM yet: the formula's cost, not zero"""
         self._price(self._carton(), 50.0)
@@ -1016,9 +1046,11 @@ class TestCartonEstimation(TransactionCase):
         form.liner_gsm_value_id = self.value(self.gsm, '150')
         form.fluting_gsm_value_id = self.value(self.gsm, '100')
         self.assertEqual(form.existing_price, 20.0)
+        self._bom(self._carton())
         wizard = form.save()
         order = self.env['sale.order'].browse(wizard.action_create_quotation()['res_id'])
         self.assertEqual(order.order_line.price_unit, 20.0)
+        self.assertTrue(self._carton().standard_price, "its cost updated too")
         wizard.order_id = False
         self.assertTrue(wizard.action_send_to_customer()['res_id'])
         self.assertEqual(lead.carton_estimation_ids.sales_price, 20.0)
